@@ -11402,7 +11402,7 @@ return {
     cmd = "SetBg",
     param = {
       0,
-      "story_main_10001_005_b",
+      "story_main_10001_005_c",
       "0",
       "Linear",
       0.0,
@@ -13169,7 +13169,7 @@ return {
     cmd = "SetBg",
     param = {
       0,
-      "story_main_10001_005_b",
+      "story_main_10001_005_c",
       "0",
       "OutCubic",
       1.0,
@@ -14225,7 +14225,7 @@ return {
     cmd = "SetBg",
     param = {
       0,
-      "story_main_10001_005_b",
+      "story_main_10001_005_c",
       "0",
       "OutCubic",
       1.0,
@@ -16711,7 +16711,7 @@ return {
     cmd = "SetBg",
     param = {
       0,
-      "story_main_10001_005_b",
+      "story_main_10001_005_c",
       "0",
       "Linear",
       0.0,
@@ -18640,7 +18640,7 @@ return {
     cmd = "SetBg",
     param = {
       0,
-      "story_main_10001_005_b",
+      "story_main_10001_005_c",
       "0",
       "OutQuint",
       1.0,
@@ -19235,6 +19235,19 @@ return {
   {
     cmd = "Wait",
     param = {0.3}
+  },
+  {
+    cmd = "SetBg",
+    param = {
+      0,
+      "story_main_10001_005_b",
+      "0",
+      "Linear",
+      1.0,
+      false,
+      "default",
+      0
+    }
   },
   {
     cmd = "CtrlBg",
