@@ -10119,7 +10119,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg3_225",
+      "성녀 레이야",
       "",
       0,
       "",
@@ -11234,7 +11234,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg3_225",
+      "성녀 레이야",
       "",
       0,
       "",

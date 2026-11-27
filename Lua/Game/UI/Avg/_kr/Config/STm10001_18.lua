@@ -3994,7 +3994,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -4213,7 +4213,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -4433,7 +4433,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -4587,7 +4587,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -4849,7 +4849,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -5313,7 +5313,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -5568,7 +5568,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -6448,7 +6448,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -6735,7 +6735,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
@@ -7463,7 +7463,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg1_162",
+      "avg1_112",
       "",
       0,
       "",
