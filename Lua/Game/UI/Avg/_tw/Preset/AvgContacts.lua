@@ -416,11 +416,18 @@ return {
     signature = "封鎖不退群，退群不封鎖"
   },
   {
+    id = 988,
+    icon = "Icon/Head/head_group_S",
+    name = "花令這一家",
+    landmark = "",
+    signature = "現在的我們，什麼都不缺啦～"
+  },
+  {
     id = 9152,
     icon = "Icon/Head/head_npc15201_S",
     name = "貝修莉娜",
     landmark = "埃摩心相商店總店",
-    signature = "正職轉任流程已啟動~"
+    signature = "正職轉任流程已啟動～"
   },
   {
     id = 9999,

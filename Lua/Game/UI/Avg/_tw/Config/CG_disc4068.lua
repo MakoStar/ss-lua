@@ -9897,10 +9897,10 @@ return {
     cmd = "SetBGM",
     param = {
       0,
-      "music_avg_volume100_0s",
+      "music_avg_volume100_3s",
       0,
       "m166",
-      "none",
+      "4000ms",
       0.0,
       false
     }
@@ -10779,7 +10779,7 @@ return {
       "music_avg_volume100_0s",
       0,
       "",
-      "1000ms",
+      "1500ms",
       0.0,
       false
     }
