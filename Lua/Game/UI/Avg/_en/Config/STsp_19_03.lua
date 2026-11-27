@@ -953,15 +953,6 @@ return {
     cmd = "SetAudio",
     param = {
       0,
-      "se_188",
-      0.0,
-      false
-    }
-  },
-  {
-    cmd = "SetAudio",
-    param = {
-      0,
       "se_529",
       0.0,
       false

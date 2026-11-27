@@ -12875,7 +12875,7 @@ return {
       "",
       false,
       "",
-      "But...==W== You aren't a real Acolyte, and Elis threw away her title as a Saintess.==PLAYER_NAME== Why aren't good people like you walking the noble path everyone praises?",
+      "But...==W== You aren't a real Acolyte, and Elis threw away her title as a Saintess. ==PLAYER_NAME==, why aren't good people like you walking the noble path everyone praises?",
       ""
     }
   },

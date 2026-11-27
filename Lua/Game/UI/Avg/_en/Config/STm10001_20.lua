@@ -30566,12 +30566,25 @@ return {
       0,
       "avg1_103",
       "",
-      0,
+      1,
       "",
       false,
       "",
       "Boss...",
       ""
+    }
+  },
+  {
+    cmd = "Wait",
+    param = {1}
+  },
+  {
+    cmd = "Clear",
+    param = {
+      false,
+      0,
+      false,
+      true
     }
   },
   {
@@ -30660,12 +30673,25 @@ return {
       0,
       "avg1_111",
       "",
-      0,
+      1,
       "",
       false,
       "",
       "I knew it, I just knew it... I knew you'd never leave us behind!",
       ""
+    }
+  },
+  {
+    cmd = "Wait",
+    param = {1}
+  },
+  {
+    cmd = "Clear",
+    param = {
+      false,
+      0,
+      false,
+      true
     }
   },
   {
@@ -30692,7 +30718,7 @@ return {
       0,
       nil,
       true,
-      0.7,
+      0.8,
       false,
       nil
     }
@@ -30711,7 +30737,7 @@ return {
       nil,
       "none",
       "OutCubic",
-      0.7,
+      0.8,
       false
     }
   },
@@ -30724,7 +30750,7 @@ return {
       "OutQuad",
       true,
       true,
-      0.71,
+      0.82,
       true,
       "default"
     }
@@ -30779,6 +30805,10 @@ return {
       0.0,
       true
     }
+  },
+  {
+    cmd = "Wait",
+    param = {0.25}
   },
   {
     cmd = "SetTrans",
@@ -30843,7 +30873,7 @@ return {
   },
   {
     cmd = "Wait",
-    param = {1}
+    param = {2.0}
   },
   {
     cmd = "SetTrans",
@@ -30854,7 +30884,7 @@ return {
       "OutSine",
       false,
       false,
-      0.7,
+      1.0,
       true,
       "default"
     }
@@ -30894,6 +30924,10 @@ return {
     }
   },
   {
+    cmd = "Wait",
+    param = {0.45}
+  },
+  {
     cmd = "SetTrans",
     param = {
       1,
@@ -30902,14 +30936,14 @@ return {
       "OutSine",
       false,
       false,
-      0.75,
+      1.0,
       false,
       "default"
     }
   },
   {
     cmd = "Wait",
-    param = {1.8}
+    param = {2.5}
   },
   {
     cmd = "SetTrans",
@@ -30920,7 +30954,7 @@ return {
       "OutSine",
       false,
       false,
-      0.9,
+      1.0,
       true,
       "default"
     }
@@ -30995,7 +31029,7 @@ return {
   },
   {
     cmd = "Wait",
-    param = {0.15}
+    param = {0.5}
   },
   {
     cmd = "SetTrans",
@@ -31006,7 +31040,7 @@ return {
       "OutSine",
       false,
       false,
-      0.9,
+      0.95,
       false,
       "default"
     }
@@ -31043,7 +31077,7 @@ return {
   },
   {
     cmd = "Wait",
-    param = {0.8}
+    param = {2.0}
   },
   {
     cmd = "Clear",
@@ -31051,33 +31085,25 @@ return {
       false,
       0,
       false,
-      false
-    }
-  },
-  {
-    cmd = "Wait",
-    param = {0.4}
-  },
-  {
-    cmd = "Clear",
-    param = {
-      true,
-      0.0,
-      true,
       true
     }
   },
   {
-    cmd = "PlayVideo",
+    cmd = "Wait",
+    param = {0.5}
+  },
+  {
+    cmd = "SetTrans",
     param = {
-      1,
+      0,
+      0,
       "0",
       "OutSine",
-      "default",
       true,
       true,
-      1.2,
-      "CH10001ED/CH10001ED"
+      1.0,
+      true,
+      "default"
     }
   },
   {
@@ -31092,6 +31118,53 @@ return {
       "default",
       0
     }
+  },
+  {
+    cmd = "SetFx",
+    param = {
+      0,
+      "fx_avg_bling",
+      1,
+      0,
+      nil,
+      nil,
+      nil,
+      0.0,
+      false,
+      false,
+      0.0
+    }
+  },
+  {
+    cmd = "PlayVideo",
+    param = {
+      0,
+      "0",
+      "OutSine",
+      "default",
+      true,
+      true,
+      0.9,
+      "CH10001ED/CH10001ED"
+    }
+  },
+  {
+    cmd = "SetTrans",
+    param = {
+      1,
+      0,
+      "0",
+      "Linear",
+      false,
+      false,
+      0.85,
+      false,
+      "default"
+    }
+  },
+  {
+    cmd = "Wait",
+    param = {0.15}
   },
   {
     cmd = "SetTalk",
