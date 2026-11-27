@@ -651,6 +651,9 @@ function MainlineEx_DustDawnStoryCtrl:OnEvent_Activity_Story_RewardClosed()
   self:RefreshPanel()
   if self.curIndex == #self.tbChapterStoryNumIds then
     self:SetChapterCompleteVisible(true)
+    self:AddTimer(1, 0.3, function()
+      self:RefreshStoryList()
+    end, true, true, true)
   end
 end
 

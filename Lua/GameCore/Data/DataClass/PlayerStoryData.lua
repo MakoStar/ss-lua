@@ -75,6 +75,12 @@ function PlayerStoryData:GetRecentStoryInfo()
 end
 
 function PlayerStoryData:SetRecentStoryInfo(type, chapterId, storyId)
+  if type == GameEnum.StoryPreviewType.ActivityStory then
+    local bInReview = PlayerData.StoryReview:CheckStoryInReview(chapterId)
+    if not bInReview then
+      return
+    end
+  end
   self.tbRecentStoryInfo.Type = type
   self.tbRecentStoryInfo.ChapterId = chapterId
   self.tbRecentStoryInfo.StoryId = storyId

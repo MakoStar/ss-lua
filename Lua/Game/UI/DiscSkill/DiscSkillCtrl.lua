@@ -178,8 +178,10 @@ function DiscSkillCtrl:Refresh()
       end
     end
   end
-  local nTempIdx = table.indexof(self.tbDisc, self.nCurId)
-  nDiscToSelect = 0 < nTempIdx and nTempIdx or nDiscToSelect
+  if 0 < self.nCurId then
+    local nTempIdx = table.indexof(self.tbDisc, self.nCurId)
+    nDiscToSelect = 0 < nTempIdx and nTempIdx or nDiscToSelect
+  end
   if nDiscToSelect ~= 0 then
     self:OnBtnClick_DiscItem(nil, nDiscToSelect)
   end
