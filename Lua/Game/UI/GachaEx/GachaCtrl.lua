@@ -93,7 +93,7 @@ GachaCtrl._mapNodeConfig = {
     callback = "OnBtnClick_NewBieJumpRecord"
   },
   rootAnim = {
-    sNodeName = "-----SafeAreaRoot-----",
+    sNodeName = "----SafeAreaRoot----",
     sComponentName = "Animator"
   },
   GachaOpenDoor = {},
