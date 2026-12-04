@@ -53,6 +53,9 @@ end
 function FilterPopupCtrl:OnEnable()
   local tbParam = self:GetPanelParam()
   self.tbOption = tbParam[1]
+  self._objFilter = tbParam[2] or PlayerData.Filter
+  self._funcFilterConfirm = tbParam[3]
+  self._bFilterApplied = false
   self.mapGridCtrl = {}
   self._mapNode.blur:SetActive(true)
   self:Open()
@@ -94,7 +97,7 @@ function FilterPopupCtrl:OnGridRefresh(goGrid, gridIndex)
     objCtrl = self:BindCtrlByNode(goGrid, "Game.UI.Filter.FilterItemCtrl")
     self.mapGridCtrl[nInstanceId] = objCtrl
   end
-  objCtrl:Refresh(self.tbOption[index])
+  objCtrl:Refresh(self.tbOption[index], self._objFilter)
   objCtrl:ShowLine(index ~= 1)
 end
 
@@ -109,19 +112,30 @@ function FilterPopupCtrl:PlayOutAni()
 end
 
 function FilterPopupCtrl:OnBtnClick_Reset()
-  PlayerData.Filter:Reset(self.tbOption)
+  self._objFilter:Reset(self.tbOption)
   self:RefreshView()
 end
 
+function FilterPopupCtrl:ApplyFilter()
+  if self._bFilterApplied then
+    return
+  end
+  self._bFilterApplied = true
+  self._objFilter:SyncFilterByCache()
+  if self._funcFilterConfirm ~= nil then
+    self._funcFilterConfirm()
+  else
+    EventManager.Hit(EventId.FilterConfirm)
+  end
+end
+
 function FilterPopupCtrl:OnBtnClick_Confirm()
-  PlayerData.Filter:SyncFilterByCache()
-  EventManager.Hit(EventId.FilterConfirm)
+  self:ApplyFilter()
   EventManager.Hit(EventId.ClosePanel, PanelId.FilterPopupPanel)
 end
 
 function FilterPopupCtrl:OnBtnClick_Close()
-  PlayerData.Filter:SyncFilterByCache()
-  EventManager.Hit(EventId.FilterConfirm)
+  self:ApplyFilter()
   self:PlayOutAni()
   self._mapNode.aniBlur:SetTrigger("tOut")
   self:AddTimer(1, 0.2, function()

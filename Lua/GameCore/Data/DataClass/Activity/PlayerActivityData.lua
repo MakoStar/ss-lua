@@ -45,6 +45,8 @@ local DustDawn_20104Data = require("GameCore.Data.DataClass.Activity.DustDawn_20
 local MailBindActData = require("GameCore.Data.DataClass.Activity.MailBindActData")
 local MallCheckInActData = require("GameCore.Data.DataClass.Activity.MallCheckInActData")
 local UnchartedMap_10113Data = require("GameCore.Data.DataClass.Activity.UnchartedMap_10113Data")
+local MapleLeaf_10114Data = require("GameCore.Data.DataClass.Activity.MapleLeaf_10114Data")
+local GingerbreadData = require("GameCore.Data.DataClass.Activity.GingerbreadData")
 
 function PlayerActivityData:Init()
   self.bCacheActData = false
@@ -181,6 +183,8 @@ function PlayerActivityData:CacheAllActivityData(mapNetMsg)
           self:RefreshMailBindActData(nActId, v.MailBind)
         elseif actCfg.ActivityType == GameEnum.activityType.MallLogin then
           self:RefreshMallLoginActData(nActId, v.MallLogin)
+        elseif actCfg.ActivityType == GameEnum.activityType.Gingerbread then
+          self:RefreshGingerbreadActData(nActId, v.Gingerbread)
         end
       end
     end
@@ -298,6 +302,8 @@ function PlayerActivityData:CreateActivityIns(actData)
     actIns = MailBindActData.new(actData)
   elseif actCfg.ActivityType == GameEnum.activityType.MallLogin then
     actIns = MallCheckInActData.new(actData)
+  elseif actCfg.ActivityType == GameEnum.activityType.Gingerbread then
+    actIns = GingerbreadData.new(actData)
   end
   if actIns ~= nil then
     self.tbAllActivity[actData.Id] = actIns
@@ -324,6 +330,10 @@ function PlayerActivityData:RefreshActivityRedDot()
       local bNewRedDot = nValue == 0 and not bTabRedDot
       if bNewRedDot then
         bHasNewRedDot = true
+      end
+      local specialParam = v:ParseSpecialParam()
+      if specialParam ~= nil and specialParam[1] == "SeasonTower" then
+        bNewRedDot = v:CheckActReddot_New_Show()
       end
       RedDotManager.SetValid(RedDotDefine.Activity_New_Tab, v:GetActId(), bNewRedDot)
       local nEntranceId = v:GetActCfgData().EntranceId or 0
@@ -514,6 +524,8 @@ function PlayerActivityData:CreateActivityGroupIns(actData)
       actIns = DustDawn_20104Data.new(actData)
     elseif actCfg.ActivityThemeType == GameEnum.activityThemeType.UnchartedMap_10113 then
       actIns = UnchartedMap_10113Data.new(actData)
+    elseif actCfg.ActivityThemeType == GameEnum.activityThemeType.MapleLeaf_10114 then
+      actIns = MapleLeaf_10114Data.new(actData)
     end
     self.tbAllActivityGroup[actData.Id] = actIns
     PlayerData.ActivityAvg:RefreshAvgRedDot()
@@ -917,6 +929,12 @@ end
 function PlayerActivityData:RefreshMathParkourActData(nActId, msgData)
   if nil ~= self.tbAllActivity[nActId] then
     self.tbAllActivity[nActId]:RefreshMathParkourActData(nActId, msgData)
+  end
+end
+
+function PlayerActivityData:RefreshGingerbreadActData(nActId, msgData)
+  if nil ~= self.tbAllActivity[nActId] then
+    self.tbAllActivity[nActId]:RefreshGingerbreadActData(nActId, msgData)
   end
 end
 

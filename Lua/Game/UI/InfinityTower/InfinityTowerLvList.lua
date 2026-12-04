@@ -589,7 +589,11 @@ function InfinityTowerLvList:OnClickGo()
   PlayerData.InfinityTower:SetAutoNextLv(false)
   self._mapNode.lvmsgRoot:SetActive(false)
   NovaAPI.SetRectMaskPadding(self._mapNode.lvListMsgView, 0, 0, 0, 0)
-  EventManager.Hit(EventId.OpenPanel, PanelId.RegionBossFormation, AllEnum.RegionBossFormationType.InfinityTower, lvData.Id, {})
+  EventManager.Hit(EventId.OpenPanel, PanelId.RegionBossFormation, AllEnum.RegionBossFormationType.InfinityTower, lvData.Id, {
+    self.selectTowerId,
+    1,
+    7301
+  })
 end
 
 function InfinityTowerLvList:CloseLvList()

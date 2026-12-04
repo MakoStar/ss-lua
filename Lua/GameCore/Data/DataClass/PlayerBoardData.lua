@@ -11,6 +11,8 @@ function PlayerBoardData:Init()
   self.nBoardPanelShowId = 0
   self.nBoardPanelCGType = 0
   self.nCurBoardIdx = 1
+  self.bRandomBoard = false
+  self.bRandomSwitched = false
 end
 
 function PlayerBoardData:CacheBoardData(mapMagData)
@@ -19,8 +21,10 @@ function PlayerBoardData:CacheBoardData(mapMagData)
     LocalData.SetPlayerLocalData("MainBoardIndex", "1")
   end
   self.nCurBoardIdx = tonumber(LocalData.GetPlayerLocalData("MainBoardIndex"))
+  self.bRandomBoard = LocalData.GetPlayerLocalData("MainBoardRandom") == "1"
   self.tbSelectBoardList = mapMagData
   self:ResetBoardList()
+  self:TryRandomBoardIndex()
 end
 
 function PlayerBoardData:GetSelectBoardData()
@@ -92,6 +96,36 @@ end
 
 function PlayerBoardData:ResetBoardIndex()
   self.nCurBoardIdx = 1
+  LocalData.SetPlayerLocalData("MainBoardIndex", tostring(self.nCurBoardIdx))
+end
+
+function PlayerBoardData:GetRandomBoard()
+  return self.bRandomBoard
+end
+
+function PlayerBoardData:SetRandomBoard(bRandom)
+  self.bRandomBoard = bRandom == true
+  LocalData.SetPlayerLocalData("MainBoardRandom", self.bRandomBoard and "1" or "0")
+  self.bRandomSwitched = true
+end
+
+function PlayerBoardData:TryRandomBoardIndex()
+  if not self.bRandomBoard then
+    return
+  end
+  local nCount = #self.tbSelectBoardList
+  if nCount <= 1 then
+    return
+  end
+  local nCurIdx = self.nCurBoardIdx
+  if nCurIdx == nil or nCurIdx < 1 or nCount < nCurIdx then
+    nCurIdx = 1
+  end
+  local nNewIdx = math.random(1, nCount - 1)
+  if nCurIdx <= nNewIdx then
+    nNewIdx = nNewIdx + 1
+  end
+  self.nCurBoardIdx = nNewIdx
   LocalData.SetPlayerLocalData("MainBoardIndex", tostring(self.nCurBoardIdx))
 end
 
@@ -221,6 +255,10 @@ function PlayerBoardData:SendBoardSet(callback)
           break
         end
       end
+      if self.bRandomSwitched then
+        self.bRandomSwitched = false
+        self:TryRandomBoardIndex()
+      end
       if nil ~= callback then
         callback()
       end
@@ -308,7 +346,7 @@ function PlayerBoardData:ChooseBoardList()
   end
   local remaining = #tbAllCharHandBook
   local tbResult = {}
-  for i = 1, math.min(remaining, 5) do
+  for i = 1, math.min(remaining, max_select_count) do
     local index = math.random(1, remaining)
     table.insert(tbResult, tbAllCharHandBook[index]:GetId())
     tbAllCharHandBook[index] = tbAllCharHandBook[remaining]

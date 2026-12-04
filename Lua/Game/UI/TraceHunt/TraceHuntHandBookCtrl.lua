@@ -32,12 +32,14 @@ function TraceHuntHandBookCtrl:RefreshData()
       bFind = false,
       bSp = false,
       nCompleteHuntCount = 0,
-      nAssistHuntCount = 0
+      nAssistHuntCount = 0,
+      mapDifficultyStars = {}
     }
     if mapBossData then
       self.tbBoss[i].bFind = true
       self.tbBoss[i].nCompleteHuntCount = mapBossData.nCompleteHuntCount
       self.tbBoss[i].nAssistHuntCount = mapBossData.nAssistHuntCount
+      self.tbBoss[i].mapDifficultyStars = mapBossData.mapDifficultyStars
     end
     if mapBossCfg then
       self.tbBoss[i].bSp = mapBossCfg.IsSpecial
@@ -63,10 +65,14 @@ function TraceHuntHandBookCtrl:OnGridRefresh(goGrid, gridIndex)
   local txtActivity = goGrid.transform:Find("btnGrid/AnimRoot/goActivity/txtActivity"):GetComponent("TMP_Text")
   local goOn = goGrid.transform:Find("btnGrid/AnimRoot/goOn").gameObject
   local goOff = goGrid.transform:Find("btnGrid/AnimRoot/goOff").gameObject
-  local txtCompleteTitle = goGrid.transform:Find("btnGrid/AnimRoot/goOn/txtCompleteTitle"):GetComponent("TMP_Text")
-  local txtHelpTitle = goGrid.transform:Find("btnGrid/AnimRoot/goOn/txtHelpTitle"):GetComponent("TMP_Text")
-  local txtCompleteCount = goGrid.transform:Find("btnGrid/AnimRoot/goOn/txtCompleteCount"):GetComponent("TMP_Text")
-  local txtHelpCount = goGrid.transform:Find("btnGrid/AnimRoot/goOn/txtHelpCount"):GetComponent("TMP_Text")
+  local txtCompleteTitle = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle1/txtCompleteTitle"):GetComponent("TMP_Text")
+  local txtCompleteCount = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle1/txtCompleteCount"):GetComponent("TMP_Text")
+  local txtHelpTitle = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle2/txtHelpTitle"):GetComponent("TMP_Text")
+  local txtHelpCount = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle2/txtHelpCount"):GetComponent("TMP_Text")
+  local txtEasyTitle = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle3/txtEasyTitle"):GetComponent("TMP_Text")
+  local txtEasyCount = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle3/txtEasyCount"):GetComponent("TMP_Text")
+  local txtDifficultTitle = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle4/txtDifficultTitle"):GetComponent("TMP_Text")
+  local txtDifficultCount = goGrid.transform:Find("btnGrid/AnimRoot/goOn/rtTitle4/txtDifficultCount"):GetComponent("TMP_Text")
   local mapBossCfg = ConfigTable.GetData("TraceHuntBoss", mapData.nId)
   if mapData.bFind and mapBossCfg then
     local mData = ConfigTable.GetData("Monster", mapBossCfg.MonsterId)
@@ -86,6 +92,10 @@ function TraceHuntHandBookCtrl:OnGridRefresh(goGrid, gridIndex)
   NovaAPI.SetTMPText(txtCompleteCount, mapData.nCompleteHuntCount)
   NovaAPI.SetTMPText(txtHelpTitle, ConfigTable.GetUIText("TraceHunt_HandBook_HelpTitle"))
   NovaAPI.SetTMPText(txtHelpCount, mapData.nAssistHuntCount)
+  NovaAPI.SetTMPText(txtEasyTitle, orderedFormat(ConfigTable.GetUIText("TraceHunt_HandBook_DifficultyTitle"), ConfigTable.GetUIText("TraceHunt_Difficulty1")))
+  NovaAPI.SetTMPText(txtEasyCount, "×" .. (mapData.mapDifficultyStars[1] or 0))
+  NovaAPI.SetTMPText(txtDifficultTitle, orderedFormat(ConfigTable.GetUIText("TraceHunt_HandBook_DifficultyTitle"), ConfigTable.GetUIText("TraceHunt_Difficulty2")))
+  NovaAPI.SetTMPText(txtDifficultCount, "×" .. (mapData.mapDifficultyStars[2] or 0))
   imgIcon.gameObject:SetActive(mapData.bFind)
   imgIconGray.gameObject:SetActive(not mapData.bFind)
   goOn:SetActive(mapData.bFind)

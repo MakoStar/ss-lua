@@ -1277,4 +1277,260 @@ function PlayerBuildData:SetBuildReportInfo(nBuildId)
   NovaAPI.SetBuildReportInfo(RapidJson.encode(mapEncode), mapDetailData.sName or "", tbCharData, tbDiscData, tbSkills, tbNotes)
 end
 
+function PlayerBuildData:GenerateBuild(mapMsg, callback)
+  local function msgCallback(_, msgData)
+    self:RefreshBuildInfo(msgData.Info)
+    
+    if callback ~= nil then
+      callback()
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.star_tower_build_generator_req, mapMsg, nil, msgCallback)
+end
+
+local SHARE_EXT_MAGIC = 183
+
+local function CalcBaseByteLen(tbCharPotential)
+  local nBits = 32 * #tbCharPotential
+  for k, v in ipairs(tbCharPotential) do
+    local cfg = ConfigTable.GetData("CharPotential", v.nCharId)
+    if cfg ~= nil then
+      local tbSpecial = k == 1 and cfg.MasterSpecificPotentialIds or cfg.AssistSpecificPotentialIds
+      local tbNormal = k == 1 and cfg.MasterNormalPotentialIds or cfg.AssistNormalPotentialIds
+      nBits = nBits + #tbSpecial + (#tbNormal + #cfg.CommonPotentialIds) * 3
+    end
+  end
+  return math.ceil(nBits / 8)
+end
+
+local function PackShareCodeImpl(tbCharPotential, tbDisc, tbNote)
+  local sBase = PlayerData.PotentialPreselection:PackPotentialData(tbCharPotential)
+  if sBase == nil then
+    return
+  end
+  local ok, baseBytes = pcall(function()
+    return CS.System.Convert.FromBase64String(sBase)
+  end)
+  if not ok then
+    printError("PackShareCode 基础段解码失败")
+    return
+  end
+  local tbByte = {}
+  for i = 1, #baseBytes do
+    tbByte[i] = string.byte(baseBytes, i)
+  end
+  local bit_buffer, nPos = {}, 0
+  
+  local function write_bits(value, num_bits)
+    value = math.floor(value or 0)
+    for i = num_bits - 1, 0, -1 do
+      bit_buffer[nPos] = value >> i & 1
+      nPos = nPos + 1
+    end
+  end
+  
+  write_bits(SHARE_EXT_MAGIC, 8)
+  for i = 1, 6 do
+    write_bits(tbDisc[i] or 0, 32)
+  end
+  local tbNoteList = {}
+  for nNoteId, nCount in pairs(tbNote) do
+    if 0 < nCount then
+      table.insert(tbNoteList, {
+        nId = nNoteId,
+        nCount = math.min(nCount, 255)
+      })
+    end
+  end
+  table.sort(tbNoteList, function(a, b)
+    return a.nId < b.nId
+  end)
+  if 255 < #tbNoteList then
+    printError("PackShareCode 失败：音符种类超过255")
+    return
+  end
+  write_bits(#tbNoteList, 8)
+  for _, v in ipairs(tbNoteList) do
+    write_bits(v.nId, 32)
+    write_bits(v.nCount, 8)
+  end
+  for i = 0, nPos - 1, 8 do
+    local byte = 0
+    for j = 0, 7 do
+      byte = byte * 2 + (bit_buffer[i + j] or 0)
+    end
+    table.insert(tbByte, byte)
+  end
+  local tbChar = {}
+  for i, b in ipairs(tbByte) do
+    tbChar[i] = string.char(b)
+  end
+  return CS.System.Convert.ToBase64String(table.concat(tbChar))
+end
+
+function PlayerBuildData:PackShareCodeByBuild(mapBuildData)
+  if type(mapBuildData) ~= "table" then
+    printError("PackShareCodeByBuild 失败：参数不是build数据")
+    return
+  end
+  if not mapBuildData.bDetail then
+    printError("PackShareCodeByBuild 失败：build缺少详情数据")
+    return
+  end
+  local tbCharPotential = {}
+  for i = 1, 3 do
+    local mapChar = mapBuildData.tbChar[i]
+    if mapChar == nil or mapChar.nTid == nil or mapChar.nTid == 0 then
+      printError("PackShareCodeByBuild 失败：角色不足3个")
+      return
+    end
+    local tbPotential = {}
+    for _, v in ipairs(mapBuildData.tbPotentials[mapChar.nTid] or {}) do
+      table.insert(tbPotential, {
+        nId = v.nPotentialId,
+        nLevel = v.nLevel
+      })
+    end
+    table.insert(tbCharPotential, {
+      nCharId = mapChar.nTid,
+      tbPotential = tbPotential
+    })
+  end
+  local tbNote = {}
+  for nNoteId, nCount in pairs(mapBuildData.tbNotes or {}) do
+    tbNote[nNoteId] = nCount
+  end
+  for i = 4, 6 do
+    local nDiscId = mapBuildData.tbDisc[i]
+    if nDiscId ~= nil and nDiscId ~= 0 then
+      local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
+      if mapDiscData == nil then
+        mapDiscData = PlayerData.Disc:GenerateLocalDiscData(nDiscId)
+      end
+      if mapDiscData == nil or mapDiscData.tbSubNoteSkills == nil then
+        printError("PackShareCodeByBuild 失败：无法获取副位星盘音符数据 " .. tostring(nDiscId))
+        return
+      end
+      for _, mapNeedNote in ipairs(mapDiscData.tbSubNoteSkills) do
+        local nLeft = (tbNote[mapNeedNote.nId] or 0) - mapNeedNote.nCount
+        tbNote[mapNeedNote.nId] = 0 < nLeft and nLeft or nil
+      end
+    end
+  end
+  return PackShareCodeImpl(tbCharPotential, mapBuildData.tbDisc, tbNote)
+end
+
+function PlayerBuildData:PackShareCodeByGenerator(mapCharInfo, mapDisc, mapNote)
+  local tbCharPotential = {}
+  for i = 1, 3 do
+    local mapChar = mapCharInfo[i]
+    if mapChar == nil or mapChar.nTid == nil or mapChar.nTid == 0 then
+      printError("PackShareCodeByGenerator 失败：角色不足3个")
+      return
+    end
+    local tbPotential = {}
+    for _, v in ipairs(mapChar.tbPotentials or {}) do
+      table.insert(tbPotential, {
+        nId = v.nId,
+        nLevel = v.nLevel
+      })
+    end
+    table.insert(tbCharPotential, {
+      nCharId = mapChar.nTid,
+      tbPotential = tbPotential
+    })
+  end
+  return PackShareCodeImpl(tbCharPotential, mapDisc or {}, mapNote or {})
+end
+
+function PlayerBuildData:UnPackShareCode(sCode)
+  local tbCharPotential = PlayerData.PotentialPreselection:UnPackPotentialData(sCode)
+  if tbCharPotential == nil then
+    return
+  end
+  local mapResult = {
+    tbCharPotential = tbCharPotential,
+    tbDisc = {},
+    tbNote = {}
+  }
+  for i = 1, 6 do
+    mapResult.tbDisc[i] = 0
+  end
+  local sB64 = sCode:gsub("-", "+"):gsub("_", "/")
+  if #sB64 % 4 ~= 0 then
+    sB64 = sB64 .. string.rep("=", 4 - #sB64 % 4)
+  end
+  local ok, packed = pcall(function()
+    return CS.System.Convert.FromBase64String(sB64)
+  end)
+  if not ok then
+    return mapResult
+  end
+  local tbForLen = {}
+  for _, v in ipairs(tbCharPotential) do
+    table.insert(tbForLen, {
+      nCharId = v.CharId
+    })
+  end
+  local nOffset = CalcBaseByteLen(tbForLen)
+  if (#packed - nOffset) * 8 < 8 then
+    return mapResult
+  end
+  local bit_index = nOffset * 8
+  local nEndBit = #packed * 8
+  
+  local function read_bits(num_bits)
+    local value = 0
+    for _ = 1, num_bits do
+      if bit_index >= nEndBit then
+        return nil
+      end
+      local byte = string.byte(packed, (bit_index >> 3) + 1)
+      value = value << 1 | byte >> 7 - (bit_index & 7) & 1
+      bit_index = bit_index + 1
+    end
+    return value
+  end
+  
+  if read_bits(8) ~= SHARE_EXT_MAGIC then
+    return mapResult
+  end
+  local tbDisc = {}
+  for i = 1, 6 do
+    local nDiscId = read_bits(32)
+    if nDiscId == nil then
+      printError("UnPackShareCode 星盘数据不完整")
+      return
+    end
+    if nDiscId ~= 0 and ConfigTable.GetData("Disc", nDiscId) == nil then
+      printError("UnPackShareCode 星盘id错误: " .. tostring(nDiscId))
+      return
+    end
+    tbDisc[i] = nDiscId
+  end
+  local tbNote = {}
+  local nNoteKinds = read_bits(8)
+  if nNoteKinds == nil then
+    printError("UnPackShareCode 音符数据不完整")
+    return
+  end
+  for _ = 1, nNoteKinds do
+    local nNoteId = read_bits(32)
+    local nCount = read_bits(8)
+    if nNoteId == nil or nCount == nil then
+      printError("UnPackShareCode 音符数据不完整")
+      return
+    end
+    if ConfigTable.GetData("SubNoteSkill", nNoteId) == nil then
+      printError("UnPackShareCode 音符id错误: " .. tostring(nNoteId))
+      return
+    end
+    tbNote[nNoteId] = nCount
+  end
+  mapResult.tbDisc = tbDisc
+  mapResult.tbNote = tbNote
+  return mapResult
+end
+
 return PlayerBuildData

@@ -38,10 +38,11 @@ local function clamp(x, min, max)
   return math.max(math.min(x, max), min)
 end
 
-function BoardSortCtrl:InitSortingOrder(nSortOrder, goDragMin, goDragMax)
+function BoardSortCtrl:InitSortingOrder(nSortOrder, goDragMin, goDragMax, tbOrderItem)
   self.nInitSortingOrder = nSortOrder
   self.goDragMin = goDragMin
   self.goDragMax = goDragMax
+  self.tbOrderItem = tbOrderItem
 end
 
 function BoardSortCtrl:RefreshSortItem(nId, nIndex)
@@ -71,42 +72,84 @@ function BoardSortCtrl:GetItemBtnInstanceId()
 end
 
 function BoardSortCtrl:PlayItemMoveAnim(nIndex)
-  local nEndPosX = (self.nItemWidth + item_spacing) * (nIndex - self.nIndex)
-  local endPos = Vector2(nEndPosX, 0)
+  local endPos
+  local targetItem = self.tbOrderItem ~= nil and self.tbOrderItem[nIndex] or nil
+  if targetItem ~= nil then
+    local localPos = self.gameObject.transform:InverseTransformPoint(targetItem.gameObject.transform.position)
+    endPos = Vector2(localPos.x, localPos.y)
+  else
+    endPos = Vector2((self.nItemWidth + item_spacing) * (nIndex - self.nIndex), 0)
+  end
   self.tweener = self._mapNode.trSortItem:DOAnchorPos(endPos, 0.1):SetUpdate(true)
+end
+
+function BoardSortCtrl:GetSlotLocalPos(nIndex)
+  local slotItem = self.tbOrderItem ~= nil and self.tbOrderItem[nIndex] or nil
+  if slotItem == nil then
+    return 0, 0
+  end
+  local localPos = self.gameObject.transform:InverseTransformPoint(slotItem.gameObject.transform.position)
+  return localPos.x, localPos.y
 end
 
 function BoardSortCtrl:SetItemPos(dragPos)
   local localPos = GameUIUtils.ScreenPointToLocalPoint(dragPos, self.gameObject.transform)
-  localPos.x = clamp(localPos.x, self.nDragMinPosX, self.nDragMaxPosX)
-  self._mapNode.trSortItem.localPosition = Vector3(localPos.x, self.nItemHeight * 0.25, 0)
+  local nPosX = clamp(localPos.x, self.nDragMinPosX, self.nDragMaxPosX)
+  local nPosY = clamp(localPos.y, self.nDragMinPosY, self.nDragMaxPosY)
+  self._mapNode.trSortItem.localPosition = Vector3(nPosX, nPosY + self.nItemHeight * 0.25, 0)
+  return nPosX, nPosY
+end
+
+function BoardSortCtrl:GetNearestSlot(nPosX, nPosY)
+  local nNearestIdx, nNearestDist
+  for nIdx, item in ipairs(self.tbOrderItem or {}) do
+    if item.gameObject.activeSelf then
+      local nSlotX, nSlotY = self:GetSlotLocalPos(nIdx)
+      local nDist = (nSlotX - nPosX) ^ 2 + (nSlotY - nPosY) ^ 2
+      if nNearestDist == nil or nNearestDist > nDist then
+        nNearestIdx, nNearestDist = nIdx, nDist
+      end
+    end
+  end
+  return nNearestIdx
 end
 
 function BoardSortCtrl:CalDragRange()
-  if nil == self.nDragMinPosX or nil == self.nDragMaxPosX then
-    local transform = self.gameObject:GetComponent("Transform")
+  local transform = self.gameObject:GetComponent("Transform")
+  if self.tbOrderItem == nil then
     self.nDragMinPosX = transform:InverseTransformPoint(self.goDragMin.position).x + item_Width / 2
     self.nDragMaxPosX = transform:InverseTransformPoint(self.goDragMax.position).x - item_Width / 2
+    self.nDragMinPosY = 0
+    self.nDragMaxPosY = 0
+    return
+  end
+  self.nDragMinPosX, self.nDragMaxPosX = 0, 0
+  self.nDragMinPosY, self.nDragMaxPosY = 0, 0
+  for _, item in ipairs(self.tbOrderItem) do
+    if item.gameObject.activeSelf then
+      local localPos = transform:InverseTransformPoint(item.gameObject.transform.position)
+      self.nDragMinPosX = math.min(self.nDragMinPosX, localPos.x)
+      self.nDragMaxPosX = math.max(self.nDragMaxPosX, localPos.x)
+      self.nDragMinPosY = math.min(self.nDragMinPosY, localPos.y)
+      self.nDragMaxPosY = math.max(self.nDragMaxPosY, localPos.y)
+    end
   end
 end
 
 function BoardSortCtrl:OnUIDrag_Drag(mDrag)
   if mDrag.DragEventType == AllEnum.UIDragType.DragStart then
-    self.nLastPointerInsId = nil
+    self.nLastTargetIdx = self.nIndex
     self:CalDragRange()
     self:SetItemPos(mDrag.EventData.position)
     self._mapNode.raySortItem.enabled = false
     self._mapNode.rayDragEvent.enabled = false
     EventManager.Hit(EventId.BoardItemDragStart, self.gameObject:GetInstanceID())
   elseif mDrag.DragEventType == AllEnum.UIDragType.Drag then
-    self:SetItemPos(mDrag.EventData.position)
-    local pointerObj = mDrag.EventData.pointerCurrentRaycast
-    if nil ~= pointerObj and nil ~= pointerObj.gameObject then
-      local nPointerInsId = pointerObj.gameObject:GetInstanceID()
-      if nPointerInsId ~= self.nLastPointerInsId then
-        self.nLastPointerInsId = nPointerInsId
-        EventManager.Hit(EventId.BoardItemDragging, self:GetItemBtnInstanceId(), nPointerInsId)
-      end
+    local nPosX, nPosY = self:SetItemPos(mDrag.EventData.position)
+    local nTargetIdx = self:GetNearestSlot(nPosX, nPosY)
+    if nTargetIdx ~= nil and nTargetIdx ~= self.nLastTargetIdx then
+      self.nLastTargetIdx = nTargetIdx
+      EventManager.Hit(EventId.BoardItemDragging, self:GetItemBtnInstanceId(), nTargetIdx)
     end
   elseif mDrag.DragEventType == AllEnum.UIDragType.DragEnd then
     EventManager.Hit(EventId.BoardSelectItem, self.nId)

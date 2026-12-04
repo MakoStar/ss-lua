@@ -22,43 +22,70 @@ function MallPackageCtrl:Refresh(bResetPos)
   end
   NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgSv, 0)
   
-  local function callback(tbList, nTime)
-    self:RefreshData(tbList)
+  local function onAllLoaded(tbList, tbCustomList)
+    self:RefreshData(tbList, tbCustomList)
     self:RefreshTab()
     self:RefreshList(bResetPos)
-    self:SetTimer(nTime)
+    self:SetTimer()
     if self.nAutoSelectPackageId then
-      local nIndex = 1
-      for k, v in ipairs(self.tbPackagePage[1]) do
-        if v.sId == self.nAutoSelectPackageId then
-          nIndex = k
+      local mapAuto
+      for _, tbPage in ipairs(self.tbPackagePage) do
+        for _, v in ipairs(tbPage) do
+          if v.sId == self.nAutoSelectPackageId then
+            mapAuto = v
+            break
+          end
+        end
+        if mapAuto then
           break
         end
       end
-      EventManager.Hit(EventId.OpenPanel, PanelId.MallPopup, AllEnum.MallToggle.Package, self.tbPackagePage[1][nIndex], {
-        AllEnum.CoinItemId.FREESTONE
-      })
+      mapAuto = mapAuto or (self.tbPackagePage[self.nCurTab] or {})[1]
+      if mapAuto then
+        EventManager.Hit(EventId.OpenPanel, PanelId.MallPopup, AllEnum.MallToggle.Package, mapAuto, {
+          AllEnum.CoinItemId.FREESTONE
+        })
+      end
       self.nAutoSelectPackageId = nil
     end
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgSv, 1)
   end
   
+  local function callback(tbList, nTime)
+    self.nPackageAutoTime = nTime
+    if PlayerData.Mall:CheckHasCustomPackageInTime() then
+      PlayerData.Mall:SendMallCustomPackageListReq(function(tbCustomList, nCustomTime)
+        self.nCustomAutoTime = nCustomTime
+        onAllLoaded(tbList, tbCustomList)
+      end)
+    else
+      self.nCustomAutoTime = 0
+      onAllLoaded(tbList, {})
+    end
+  end
+  
   PlayerData.Mall:SendMallPackageListReq(callback)
 end
 
-function MallPackageCtrl:RefreshData(tbList)
+function MallPackageCtrl:RefreshData(tbList, tbCustomList)
   local tbPage = PlayerData.Mall:GetPackagePage(GameEnum.MallItemType.Package)
-  local tbAllList = {}
   local tbPackageToPage = {}
-  for _, v in pairs(tbList) do
+  
+  local function addToPage(nGroupId, mapData)
+    if not tbPackageToPage[nGroupId] then
+      tbPackageToPage[nGroupId] = {}
+    end
+    table.insert(tbPackageToPage[nGroupId], mapData)
+  end
+  
+  for _, v in ipairs(tbCustomList) do
+    local mapCfg = ConfigTable.GetData("MallCustomPackage", v.sId)
+    addToPage(mapCfg.GroupId, v)
+  end
+  for _, v in ipairs(tbList) do
     local mapCfg = ConfigTable.GetData("MallPackage", v.sId)
     if mapCfg.Tag == GameEnum.MallItemType.Package then
-      local nGroupId = mapCfg.GroupId
-      if not tbPackageToPage[nGroupId] then
-        tbPackageToPage[nGroupId] = {}
-      end
-      table.insert(tbPackageToPage[nGroupId], v)
-      table.insert(tbAllList, v)
+      addToPage(mapCfg.GroupId, v)
     end
   end
   self.tbPackagePage, self.tbPages = {}, {}
@@ -96,7 +123,7 @@ function MallPackageCtrl:RefreshList(bResetPos)
     self:UnbindCtrlByNode(objCtrl)
     self.tbGridCtrl[nInstanceId] = nil
   end
-  local tbCur = self.tbPackagePage[self.nCurTab]
+  local tbCur = self.tbPackagePage[self.nCurTab] or {}
   self._mapNode.sv:SetAnim(0.04)
   self._mapNode.sv:Init(#tbCur, self, self.OnGridRefresh, self.OnGridBtnClick, not bResetPos)
 end
@@ -129,10 +156,15 @@ function MallPackageCtrl:RefreshTab()
   end
 end
 
-function MallPackageCtrl:SetTimer(nTime)
+function MallPackageCtrl:SetTimer()
   if self.timer ~= nil then
     self.timer:Cancel(false)
     self.timer = nil
+  end
+  local nTime = self.nPackageAutoTime or 0
+  local nCustomTime = self.nCustomAutoTime or 0
+  if 0 < nCustomTime and (nTime <= 0 or nTime > nCustomTime) then
+    nTime = nCustomTime
   end
   if 0 < nTime then
     self.timer = self:AddTimer(1, nTime, function()
@@ -165,7 +197,8 @@ end
 
 function MallPackageCtrl:OnGridBtnClick(goGrid, gridIndex)
   local nIndex = gridIndex + 1
-  EventManager.Hit(EventId.OpenPanel, PanelId.MallPopup, AllEnum.MallToggle.Package, self.tbPackagePage[self.nCurTab][nIndex], {
+  local mapData = self.tbPackagePage[self.nCurTab][nIndex]
+  EventManager.Hit(EventId.OpenPanel, PanelId.MallPopup, AllEnum.MallToggle.Package, mapData, {
     AllEnum.CoinItemId.FREESTONE
   })
 end
@@ -196,9 +229,17 @@ function MallPackageCtrl:GetCurSort()
   return self.tbPages[self.nCurTab].Sort
 end
 
+function MallPackageCtrl:RemoveCurTabNew()
+  local nSort = self:GetCurSort()
+  PlayerData.Mall:RemovePackageNew(GameEnum.MallItemType.Package, nSort)
+  PlayerData.Mall:RemoveCustomPackageNew(nSort)
+end
+
 function MallPackageCtrl:Awake()
   self.tbGridCtrl = {}
   self._mapNode.svTab.gameObject:SetActive(false)
+  self.nPackageAutoTime = 0
+  self.nCustomAutoTime = 0
 end
 
 function MallPackageCtrl:OnEnable()
@@ -227,8 +268,7 @@ function MallPackageCtrl:OnBtnClick_ChangeSheet(btn, nIndex)
   if nIndex == self.nCurTab then
     return
   end
-  local nSort = self:GetCurSort()
-  PlayerData.Mall:RemovePackageNew(GameEnum.MallItemType.Package, nSort)
+  self:RemoveCurTabNew()
   local nState = self:GetTabState(self.nCurTab)
   self.ctrlTab[self.nCurTab]:SetSelect(false, nState)
   if self.nCurTab > 1 then
@@ -256,7 +296,11 @@ function MallPackageCtrl:OnEvent_OpenMallPackageDetail(sPackageId)
       end
     end
   end
-  EventManager.Hit(EventId.OpenPanel, PanelId.MallPopup, AllEnum.MallToggle.Package, self.tbPackagePage[nPage][nIndex], {
+  local mapData = self.tbPackagePage[nPage] and self.tbPackagePage[nPage][nIndex]
+  if mapData == nil then
+    return
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.MallPopup, AllEnum.MallToggle.Package, mapData, {
     AllEnum.CoinItemId.FREESTONE
   })
 end

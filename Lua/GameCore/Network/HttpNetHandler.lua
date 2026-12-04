@@ -276,10 +276,6 @@ local function activity_trial_reward_receive_succeed_ack(mapMsgData)
   HttpNetHandler.ProcChangeInfo(tbDecodeChange)
 end
 
-local function phone_contacts_info_succeed_ack(mapMsgData)
-  PlayerData.Phone:CacheAddressBookData(mapMsgData.List)
-end
-
 local function phone_contacts_report_succeed_ack(mapMsgData)
   PlayerData.Phone:PhoneContactReportSuc(mapMsgData)
 end
@@ -1254,10 +1250,12 @@ local function BindProcessFunction()
     [NetMsgId.Id.activity_malllogin_reward_receive_succeed_ack] = HttpNetHandlerPlus.activity_malllogin_reward_receive_succeed_ack,
     [NetMsgId.Id.activity_trial_reward_receive_succeed_ack] = activity_trial_reward_receive_succeed_ack,
     [NetMsgId.Id.activity_shop_purchase_succeed_ack] = HttpNetHandlerPlus.activity_shop_purchase_succeed_ack,
-    [NetMsgId.Id.phone_contacts_info_succeed_ack] = phone_contacts_info_succeed_ack,
+    [NetMsgId.Id.phone_contacts_info_succeed_ack] = HttpNetHandlerPlus.phone_contacts_info_succeed_ack,
     [NetMsgId.Id.phone_contacts_info_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.phone_contacts_report_succeed_ack] = phone_contacts_report_succeed_ack,
     [NetMsgId.Id.phone_contacts_report_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.phone_set_dating_top_succeed_ack] = HttpNetHandlerPlus.phone_set_dating_top_succeed_ack,
+    [NetMsgId.Id.phone_set_dating_top_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.battle_pass_info_succeed_ack] = battle_pass_info_succeed_ack,
     [NetMsgId.Id.battle_pass_info_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.battle_pass_quest_reward_receive_succeed_ack] = battle_pass_quest_reward_receive_succeed_ack,
@@ -1283,6 +1281,8 @@ local function BindProcessFunction()
     [NetMsgId.Id.disc_strengthen_succeed_ack] = disc_strengthen_succeed_ack,
     [NetMsgId.Id.disc_strengthen_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.disc_promote_succeed_ack] = disc_promote_succeed_ack,
+    [NetMsgId.Id.disc_promote_auto_succeed_ack] = HttpNetHandlerPlus.disc_promote_auto_succeed_ack,
+    [NetMsgId.Id.char_advance_auto_succeed_ack] = HttpNetHandlerPlus.char_advance_auto_succeed_ack,
     [NetMsgId.Id.disc_promote_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.disc_limit_break_succeed_ack] = disc_limit_break_succeed_ack,
     [NetMsgId.Id.disc_limit_break_failed_ack] = NOTHING_NEED_TO_BE_DONE,
@@ -1399,6 +1399,7 @@ local function BindProcessFunction()
     [NetMsgId.Id.week_boss_apply_failed_ack] = week_boss_apply_failed_ack,
     [NetMsgId.Id.week_boss_settle_succeed_ack] = week_boss_settle_succeed_ack,
     [NetMsgId.Id.week_boss_settle_failed_ack] = week_boss_settle_failed_ack,
+    [NetMsgId.Id.week_boss_sweep_succeed_ack] = HttpNetHandlerPlus.week_boss_sweep_succeed_ack,
     [NetMsgId.Id.week_boss_refresh_ticket_notify] = week_boss_refresh_ticket_notify,
     [NetMsgId.Id.player_learn_succeed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.player_learn_failed_ack] = NOTHING_NEED_TO_BE_DONE,
@@ -1512,6 +1513,9 @@ local function BindProcessFunction()
     [NetMsgId.Id.trace_hunt_settle_failed_ack] = HttpNetHandlerPlus.trace_hunt_settle_failed_ack,
     [NetMsgId.Id.trace_hunt_trace_succeed_ack] = HttpNetHandlerPlus.trace_hunt_trace_succeed_ack,
     [NetMsgId.Id.trace_hunt_boss_reward_receive_succeed_ack] = HttpNetHandlerPlus.trace_hunt_boss_reward_receive_succeed_ack,
+    [NetMsgId.Id.trace_hunt_npc_settle_succeed_ack] = HttpNetHandlerPlus.trace_hunt_npc_settle_succeed_ack,
+    [NetMsgId.Id.trace_hunt_npc_settle_failed_ack] = HttpNetHandlerPlus.trace_hunt_npc_settle_failed_ack,
+    [NetMsgId.Id.trace_hunt_sweep_succeed_ack] = HttpNetHandlerPlus.trace_hunt_sweep_succeed_ack,
     [NetMsgId.Id.trace_hunt_new_control_notify] = HttpNetHandlerPlus.trace_hunt_new_control_notify,
     [NetMsgId.Id.trace_hunt_state_notify] = HttpNetHandlerPlus.trace_hunt_state_notify,
     [NetMsgId.Id.trace_hunt_item_change_notify] = HttpNetHandlerPlus.trace_hunt_item_change_notify,
@@ -1566,7 +1570,12 @@ local function BindProcessFunction()
     [NetMsgId.Id.activity_mail_bind_reward_receive_succeed_ack] = HttpNetHandlerPlus.activity_mail_bind_reward_receive_succeed_ack,
     [NetMsgId.Id.activity_mail_bind_reward_receive_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.handbook_complete_notify] = HttpNetHandlerPlus.handbook_complete_notify,
-    [NetMsgId.Id.guide_mission_state_notify] = HttpNetHandlerPlus.guide_mission_state_notify
+    [NetMsgId.Id.guide_mission_state_notify] = HttpNetHandlerPlus.guide_mission_state_notify,
+    [NetMsgId.Id.star_tower_build_generator_succeed_ack] = HttpNetHandlerPlus.star_tower_build_generator_succeed_ack,
+    [NetMsgId.Id.star_tower_build_generator_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.infinity_tower_season_level_settle_succeed_ack] = HttpNetHandlerPlus.infinity_tower_season_level_settle_succeed_ack,
+    [NetMsgId.Id.infinity_tower_season_complete_notify] = HttpNetHandlerPlus.infinity_tower_season_complete_notify,
+    [NetMsgId.Id.infinity_tower_season_reset_notify] = HttpNetHandlerPlus.infinity_tower_season_reset_notify
   }
 end
 
@@ -1774,6 +1783,7 @@ function HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
   PlayerData.HeadData:ChangePlayerHead(mapDecodedChangeInfo["proto.HeadIcon"])
   PlayerData.TraceHunt:ChangeItem(mapDecodedChangeInfo["proto.TraceHuntItem"])
   PlayerData.PlayerDormData:CacheFurnitureChange(mapDecodedChangeInfo["proto.DormItem"])
+  PlayerData.BattlePass:ChangeBattlePassExp(mapDecodedChangeInfo["proto.BattlePassExp"])
 end
 
 return HttpNetHandler

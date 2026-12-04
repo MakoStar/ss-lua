@@ -588,6 +588,8 @@ GameTableDefine.CommonTable = {
   },
   GamepadAction = {Key = true},
   GamepadButton = {Key = true},
+  GingerbreadControl = {Key = true},
+  GingerbreadType = {Key = true},
   GMBuild = {Key = true},
   GMOrder = {},
   GMSuperman = {Key = true},
@@ -673,6 +675,19 @@ GameTableDefine.CommonTable = {
     Lang = {"Title", "Content"}
   },
   InfinityTowerPlot = {Key = true},
+  InfinityTowerSeasonControl = {
+    Key = true,
+    Lang = {"Name"}
+  },
+  InfinityTowerSeasonControlStarReward = {Key = true},
+  InfinityTowerSeasonFloor = {Key = true},
+  InfinityTowerSeasonScorePhase = {Key = true},
+  infinityTowerSeasonScoreSwitch = {Key = true},
+  InfinityTowerSeasonStage = {
+    Key = true,
+    Lang = {"Name"}
+  },
+  InfinityTowerSeasonStageStarReward = {Key = true},
   InteractiveAction = {
     Key = true,
     Lang = {"Title0", "Title1"}
@@ -763,6 +778,18 @@ GameTableDefine.CommonTable = {
     Lang = {"Name"}
   },
   MallAdvRecommend = {Key = true},
+  MallCustomPackage = {
+    Key = true,
+    Lang = {
+      "Name",
+      "DetailName",
+      "SimpleName"
+    }
+  },
+  MallCustomPackagePool = {
+    Key = true,
+    Lang = {"Name"}
+  },
   MallGem = {
     Key = true,
     Lang = {"Name", "Desc"}
@@ -1469,6 +1496,10 @@ GameTableDefine.CommonTable = {
   TraceHuntLogEntryTemplate = {
     Key = true,
     Lang = {"Desc"}
+  },
+  TraceHuntNpcBoss = {
+    Key = true,
+    Lang = {"Title"}
   },
   TraceHuntScoreSwitch = {Key = true},
   TraceHuntSelfHuntExtraCost = {},

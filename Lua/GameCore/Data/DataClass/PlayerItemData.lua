@@ -400,6 +400,8 @@ function PlayerItemData:GetCYODisplayItem(nId)
 end
 
 function PlayerItemData:AutoFillMat(tbNeedItem)
+  local nStartClock = os.clock()
+  local nFillNodeCount = 0
   local bAllNone = true
   local tbEmptyItem = {}
   for _, v in ipairs(tbNeedItem) do
@@ -431,6 +433,7 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
   local tbAlreadyItem = {}
   local tbGetItem = {}
   local tbReadyLog = {}
+  local bLog = NovaAPI.IsEditorPlatform()
   for _, v in ipairs(tbNeedItem) do
     local nId = v.nId
     local nHasCount = self:GetItemCountByID(v.nId)
@@ -457,6 +460,9 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
     tbReadyToUseItem[nId] = tbReadyToUseItem[nId] + nNeed
   end
   
+  local bProbe = false
+  local nProbeCount = 0
+  
   local function useCYO(mapHelperCfg, nNeedCYO)
     if nNeedCYO == 0 then
       return
@@ -465,18 +471,26 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
       local nCurCYORemain = tbRemainCount[nCYOId] - tbReadyToUseItem[nCYOId]
       if 0 < nCurCYORemain then
         if nNeedCYO <= nCurCYORemain then
-          table.insert(tbReadyLog, "快捷养成-自选包 道具ID:" .. mapHelperCfg.Id .. " 自选包ID:" .. nCYOId .. " 使用次数:" .. nNeedCYO .. " 名称:" .. ConfigTable.GetData_Item(mapHelperCfg.Id).Title)
-          local tbList = self:GetAutoFillPickList(nCYOId, mapHelperCfg.Id, nNeedCYO)
-          for _, v in ipairs(tbList) do
-            table.insert(tbReadyToPick, v)
+          if bLog then
+            table.insert(tbReadyLog, "快捷养成-自选包 道具ID:" .. mapHelperCfg.Id .. " 自选包ID:" .. nCYOId .. " 使用次数:" .. nNeedCYO .. " 名称:" .. ConfigTable.GetData_Item(mapHelperCfg.Id).Title)
+          end
+          if not bProbe then
+            local tbList = self:GetAutoFillPickList(nCYOId, mapHelperCfg.Id, nNeedCYO)
+            for _, v in ipairs(tbList) do
+              table.insert(tbReadyToPick, v)
+            end
           end
           readyUse(nCYOId, nNeedCYO)
           return
         else
-          table.insert(tbReadyLog, "快捷养成-自选包 道具ID:" .. mapHelperCfg.Id .. " 自选包ID:" .. nCYOId .. " 使用次数:" .. nCurCYORemain .. " 名称:" .. ConfigTable.GetData_Item(mapHelperCfg.Id).Title)
-          local tbList = self:GetAutoFillPickList(nCYOId, mapHelperCfg.Id, nCurCYORemain)
-          for _, v in ipairs(tbList) do
-            table.insert(tbReadyToPick, v)
+          if bLog then
+            table.insert(tbReadyLog, "快捷养成-自选包 道具ID:" .. mapHelperCfg.Id .. " 自选包ID:" .. nCYOId .. " 使用次数:" .. nCurCYORemain .. " 名称:" .. ConfigTable.GetData_Item(mapHelperCfg.Id).Title)
+          end
+          if not bProbe then
+            local tbList = self:GetAutoFillPickList(nCYOId, mapHelperCfg.Id, nCurCYORemain)
+            for _, v in ipairs(tbList) do
+              table.insert(tbReadyToPick, v)
+            end
           end
           readyUse(nCYOId, nCurCYORemain)
           nNeedCYO = nNeedCYO - nCurCYORemain
@@ -486,16 +500,21 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
   end
   
   local function fill(nId, nNeed, bUseCYO)
+    nFillNodeCount = nFillNodeCount + 1
     buildCountData(nId)
     local nCurRemain = tbRemainCount[nId] - tbReadyToUseItem[nId]
     if nNeed <= nCurRemain then
-      table.insert(tbReadyLog, "快捷养成-道具直接满足 道具ID:" .. nId .. " 数量:" .. nNeed .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+      if bLog then
+        table.insert(tbReadyLog, "快捷养成-道具直接满足 道具ID:" .. nId .. " 数量:" .. nNeed .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+      end
       readyUse(nId, nNeed)
       return true
     end
     local mapHelperCfg = ConfigTable.GetData("ProduceHelper", nId, true)
     if not mapHelperCfg then
-      printLog("自动填充失败，该道具无ProduceHelper配置：" .. nId)
+      if bLog then
+        printLog("自动填充失败，该道具无ProduceHelper配置：" .. nId)
+      end
       return false
     end
     
@@ -531,7 +550,9 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
       if nNeedCrafting < nCraftedCount then
         readyUse(nId, nNeedCrafting - nCraftedCount)
       end
-      table.insert(tbReadyLog, "快捷养成-合成 道具ID:" .. nId .. " 配方ID:" .. mapHelperCfg.ProductionId .. " 合成次数:" .. nCraftTimes .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+      if bLog then
+        table.insert(tbReadyLog, "快捷养成-合成 道具ID:" .. nId .. " 配方ID:" .. mapHelperCfg.ProductionId .. " 合成次数:" .. nCraftTimes .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+      end
       local msgData = {}
       msgData.Product = {
         Id = mapHelperCfg.ProductionId,
@@ -551,7 +572,9 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
         local nNeedCYO = nNeed - nCurRemain
         useCYO(mapHelperCfg, nNeedCYO)
         if 0 < nCurRemain then
-          table.insert(tbReadyLog, "快捷养成-道具满足部分 道具ID:" .. nId .. " 数量:" .. nCurRemain .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+          if bLog then
+            table.insert(tbReadyLog, "快捷养成-道具满足部分 道具ID:" .. nId .. " 数量:" .. nCurRemain .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+          end
           readyUse(nId, nCurRemain)
         end
         return true
@@ -561,7 +584,9 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
         if bAble then
           useCYO(mapHelperCfg, nAllCYOCount)
           if 0 < nCurRemain then
-            table.insert(tbReadyLog, "快捷养成-道具满足部分 道具ID:" .. nId .. " 数量:" .. nCurRemain .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+            if bLog then
+              table.insert(tbReadyLog, "快捷养成-道具满足部分 道具ID:" .. nId .. " 数量:" .. nCurRemain .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+            end
             readyUse(nId, nCurRemain)
           end
         end
@@ -571,19 +596,21 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
       local nNeedCrafting = nNeed - nCurRemain
       local bAble = Crafting(nNeedCrafting)
       if bAble and 0 < nCurRemain then
-        table.insert(tbReadyLog, "快捷养成-道具满足部分 道具ID:" .. nId .. " 数量:" .. nCurRemain .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+        if bLog then
+          table.insert(tbReadyLog, "快捷养成-道具满足部分 道具ID:" .. nId .. " 数量:" .. nCurRemain .. " 名称:" .. ConfigTable.GetData_Item(nId).Title)
+        end
         readyUse(nId, nCurRemain)
       end
       return bAble
     end
   end
   
-  local function addUse(bAddAble, nAddId)
+  local function addUse(bAddAble, nAddId, nAddCount)
     if bAddAble then
       if not tbGetItem[nAddId] then
         tbGetItem[nAddId] = 0
       end
-      tbGetItem[nAddId] = tbGetItem[nAddId] + 1
+      tbGetItem[nAddId] = tbGetItem[nAddId] + nAddCount
       for nUseId, nUseCount in pairs(tbReadyToUseItem) do
         tbRemainCount[nUseId] = tbRemainCount[nUseId] - nUseCount
         if not tbUseItem[nUseId] then
@@ -629,17 +656,44 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
     tbReadyLog = {}
   end
   
+  local function probe(nId, nCount, bUseCYO)
+    nProbeCount = nProbeCount + 1
+    bProbe = true
+    local bAble = fill(nId, nCount, bUseCYO)
+    bProbe = false
+    addUse(false)
+    return bAble
+  end
+  
+  local function fillBatch(nId, nNeed, bUseCYO)
+    if nNeed <= 0 then
+      return 0
+    end
+    if fill(nId, nNeed, bUseCYO) then
+      addUse(true, nId, nNeed)
+      return nNeed
+    end
+    addUse(false)
+    local nLow, nHigh = 0, nNeed - 1
+    while nLow < nHigh do
+      local nMid = math.floor((nLow + nHigh + 1) / 2)
+      if probe(nId, nMid, bUseCYO) then
+        nLow = nMid
+      else
+        nHigh = nMid - 1
+      end
+    end
+    if 0 < nLow then
+      addUse(fill(nId, nLow, bUseCYO), nId, nLow)
+    end
+    return nLow
+  end
+  
   for _, v in ipairs(tbNeedItem) do
     local nId = v.nId
     if not tbAlreadyItem[nId] and not tbEmptyItem[nId] then
-      for _ = 1, tbNeedCount[nId] do
-        local bAble = fill(nId, 1)
-        addUse(bAble, nId)
-        if not bAble then
-          local bAbleAfterCYO = fill(nId, 1, true)
-          addUse(bAbleAfterCYO, nId)
-        end
-      end
+      local nFilled = fillBatch(nId, tbNeedCount[nId])
+      fillBatch(nId, tbNeedCount[nId] - nFilled, true)
     end
   end
   table.sort(tbFillStep, function(a, b)
@@ -670,21 +724,24 @@ function PlayerItemData:AutoFillMat(tbNeedItem)
       })
     end
   end
-  local sUseLog = "消耗的道具：\n"
-  for nId, nCount in pairs(tbUseItem) do
-    sUseLog = sUseLog .. "id:" .. nId .. " count:" .. nCount .. " 名称:" .. ConfigTable.GetData_Item(nId).Title .. "\n"
+  if bLog then
+    local sUseLog = "消耗的道具：\n"
+    for nId, nCount in pairs(tbUseItem) do
+      sUseLog = sUseLog .. "id:" .. nId .. " count:" .. nCount .. " 名称:" .. ConfigTable.GetData_Item(nId).Title .. "\n"
+    end
+    printLog(sUseLog)
+    local sRemainLog = "剩余的道具：\n"
+    for nId, nCount in pairs(tbRemainCount) do
+      sRemainLog = sRemainLog .. "id:" .. nId .. " count:" .. nCount .. " 名称:" .. ConfigTable.GetData_Item(nId).Title .. "\n"
+    end
+    printLog(sRemainLog)
+    local sGetLog = "目标获得的道具：\n"
+    for nId, nCount in pairs(tbGetItem) do
+      sGetLog = sGetLog .. "id:" .. nId .. " count:" .. nCount .. " 名称:" .. ConfigTable.GetData_Item(nId).Title .. "\n"
+    end
+    printLog(sGetLog)
   end
-  printLog(sUseLog)
-  local sRemainLog = "剩余的道具：\n"
-  for nId, nCount in pairs(tbRemainCount) do
-    sRemainLog = sRemainLog .. "id:" .. nId .. " count:" .. nCount .. " 名称:" .. ConfigTable.GetData_Item(nId).Title .. "\n"
-  end
-  printLog(sRemainLog)
-  local sGetLog = "目标获得的道具：\n"
-  for nId, nCount in pairs(tbGetItem) do
-    sGetLog = sGetLog .. "id:" .. nId .. " count:" .. nCount .. " 名称:" .. ConfigTable.GetData_Item(nId).Title .. "\n"
-  end
-  printLog(sGetLog)
+  printLog(string.format("快捷养成-耗时 %.2fms，需求道具:%d种，合成树节点访问:%d次，二分试算:%d次，合成步骤:%d个", (os.clock() - nStartClock) * 1000, #tbNeedItem, nFillNodeCount, nProbeCount, #tbFillStep - 1))
   return tbFillStep, tbUseItem, tbShowNeedItem
 end
 
@@ -944,6 +1001,14 @@ function PlayerItemData:ProcessRewardChangeInfo(mapChangeInfo)
         local itemInfo = ConfigTable.GetData_Item(mapData.Tid)
         if itemInfo then
           add_reward(mapData.Tid, mapData.Qty)
+        end
+      end
+    end
+    if type(mapDecodeInfo["proto.BattlePassExp"]) == "table" then
+      for _, mapData in ipairs(mapDecodeInfo["proto.BattlePassExp"]) do
+        local itemInfo = ConfigTable.GetData_Item(mapData.Item.Tid)
+        if itemInfo then
+          add_reward(mapData.Item.Tid, mapData.Item.Qty)
         end
       end
     end

@@ -232,6 +232,10 @@ function AvgPanel:BindCmdProcFunc()
     ctrl = self,
     func = self.Clear
   }
+  self.mapProcFunc.ClearStage = {
+    ctrl = self,
+    func = self.ClearStage
+  }
   self.mapProcFunc.End = {
     ctrl = self,
     func = self.End
@@ -1178,6 +1182,34 @@ function AvgPanel:Clear(tbParam)
   else
     return 0
   end
+end
+
+function AvgPanel:ClearStage(tbParam)
+  EventManager.Hit(EventId.AvgResetSpeed, true)
+  EventManager.Hit(EventId.AvgClearStage)
+  EventManager.Hit(EventId.AvgClearAllChar)
+  EventManager.Hit(EventId.AvgClearTalk)
+  WwiseAudioMgr:WwiseVoice_StopInAVG()
+  WwiseAudioMgr:PlaySound("avg_sfx_all_stop")
+  self:SetBGM({
+    1,
+    "",
+    0,
+    "",
+    "1000ms",
+    0,
+    false
+  })
+  self:SetBGM({
+    1,
+    "",
+    1,
+    "",
+    "1000ms",
+    0,
+    false
+  })
+  return 0
 end
 
 function AvgPanel:GetCharEmojiIndex(sEmoji)

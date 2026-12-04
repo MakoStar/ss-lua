@@ -22,14 +22,15 @@ RankBuildDetailCtrl._mapNodeConfig = {
   txtBtnSave = {
     sComponentName = "TMP_Text",
     sLanguageId = "Rank_Build_Save_Preselection"
+  },
+  btnShare = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Share"
   }
 }
 RankBuildDetailCtrl._mapEventConfig = {}
 
-function RankBuildDetailCtrl:InitPanel()
-  if self.mapBuild == nil then
-    return
-  end
+function RankBuildDetailCtrl:CreateBuildData()
   local mapBuildData = {
     sName = ConfigTable.GetUIText("Rank_Build_Detail_Name"),
     tbChar = {},
@@ -78,6 +79,14 @@ function RankBuildDetailCtrl:InitPanel()
   mapBuildData.tbNotes = tbNotes
   mapBuildData.tbDisc = self.mapBuild.Discs
   mapBuildData.tbSecondarySkill = self.mapBuild.ActiveSecondaryIds
+  return mapBuildData
+end
+
+function RankBuildDetailCtrl:InitPanel()
+  if self.mapBuild == nil then
+    return
+  end
+  local mapBuildData = self:CreateBuildData()
   self._mapNode.BuildDetail:Refresh(mapBuildData)
   self._mapNode.ContentList:Refresh(mapBuildData)
 end
@@ -91,6 +100,7 @@ end
 
 function RankBuildDetailCtrl:OnEnable()
   self:InitPanel()
+  self._mapNode.btnShare.gameObject:SetActive(false)
 end
 
 function RankBuildDetailCtrl:OnDisable()
@@ -131,6 +141,21 @@ function RankBuildDetailCtrl:OnBtnClick_Save()
   end
   
   PlayerData.PotentialPreselection:SavePreselectionFromRank(sName, false, tbCharPotential, callback)
+end
+
+function RankBuildDetailCtrl:OnBtnClick_Share()
+  local sCode
+  if self.mapBuild ~= nil then
+    local mapBuildData = self:CreateBuildData()
+    mapBuildData.bDetail = true
+    sCode = PlayerData.Build:PackShareCodeByBuild(mapBuildData)
+  end
+  if sCode == nil then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_CodePackErr"))
+    return
+  end
+  CS.UnityEngine.GUIUtility.systemCopyBuffer = sCode
+  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Share_Suc"))
 end
 
 return RankBuildDetailCtrl

@@ -51,7 +51,8 @@ function MainBattleCtrl:OnEnable()
     local sKey = "PlayerAutoBattleState" .. self.battleType
     local sData = LocalData.GetPlayerLocalData(sKey)
     local nState = tonumber(sData == nil and "0" or sData)
-    self._mapNode.InfinityAutoPanel.gameObject:SetActive(nState == 1)
+    local isSeason = PlayerData.InfinityTower:GetIsSeasonLevel()
+    self._mapNode.InfinityAutoPanel.gameObject:SetActive(nState == 1 and isSeason == false)
   end
 end
 
@@ -87,13 +88,16 @@ end
 
 function MainBattleCtrl:OnEvent_ChangeAutoBattleState(isAuto)
   if self.battleType == GameEnum.worldLevelType.InfinityTower then
-    if isAuto then
-      self._mapNode.InfinityAutoPanel.gameObject:SetActive(true)
-      self._mapNode.InfinityAutoPanel:PlayAin(true)
-    else
-      PlayerData.InfinityTower:SetAutoNextLv(false)
-      self._mapNode.InfinityAutoPanel:SetAutoLevelState(false)
-      self._mapNode.InfinityAutoPanel:PlayAin(false)
+    local isSeason = PlayerData.InfinityTower:GetIsSeasonLevel()
+    if isSeason == false then
+      if isAuto then
+        self._mapNode.InfinityAutoPanel.gameObject:SetActive(true)
+        self._mapNode.InfinityAutoPanel:PlayAin(true)
+      else
+        PlayerData.InfinityTower:SetAutoNextLv(false)
+        self._mapNode.InfinityAutoPanel:SetAutoLevelState(false)
+        self._mapNode.InfinityAutoPanel:PlayAin(false)
+      end
     end
   end
 end

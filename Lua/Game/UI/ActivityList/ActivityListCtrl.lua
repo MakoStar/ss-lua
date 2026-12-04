@@ -558,6 +558,14 @@ function ActivityListCtrl:RefreshSelectActivity(bResetDay)
     self:AddActivityGroupCtrl(actData.actData)
   end
   if self._panel.nSelectActId ~= nil then
+    if actData.nType == AllEnum.ActivityMainType.Activity then
+      local specialParam = actData.actData:ParseSpecialParam()
+      if specialParam ~= nil and specialParam[1] == "SeasonTower" then
+        local bShowRedDot = actData.actData:CheckActReddot_New_Show()
+        RedDotManager.SetValid(RedDotDefine.Activity_New_Tab, self._panel.nSelectActId, bShowRedDot)
+        return
+      end
+    end
     LocalData.SetPlayerLocalData("Activity_Tab_New_" .. self._panel.nSelectActId, 1)
     RedDotManager.SetValid(RedDotDefine.Activity_New_Tab, self._panel.nSelectActId, false)
   end

@@ -15,6 +15,8 @@ function PlayerPhoneData:Init()
   self.tbHistorySelection = {}
   self.tbNewChatList = {}
   self.bInitChatData = false
+  self._mapAffinityCharTop = {}
+  self._mapAffinityCharTopPending = {}
   self:InitCfg()
   EventManager.Add(EventId.AfterEnterMain, self, self.OnEvent_AfterEnterMain)
 end
@@ -899,6 +901,95 @@ function PlayerPhoneData:GetTopCount()
     end
   end
   return nTopCount
+end
+
+function PlayerPhoneData:IsAffinityCharTop(nCharId)
+  return self._mapAffinityCharTop[nCharId] == true
+end
+
+function PlayerPhoneData:GetAffinityCharTopCount()
+  local nTopCount = 0
+  for _, bTop in pairs(self._mapAffinityCharTop) do
+    if bTop then
+      nTopCount = nTopCount + 1
+    end
+  end
+  for nCharId, mapRequest in pairs(self._mapAffinityCharTopPending) do
+    if mapRequest.bTop and not self:IsAffinityCharTop(nCharId) then
+      nTopCount = nTopCount + 1
+    end
+  end
+  return nTopCount
+end
+
+function PlayerPhoneData:CacheAffinityCharTopData(tbData, nChangedCharId)
+  self._mapAffinityCharTop = {}
+  for _, nCharId in ipairs(tbData or {}) do
+    self._mapAffinityCharTop[nCharId] = true
+  end
+  EventManager.Hit("PhoneAffinityCharTopChanged", nChangedCharId)
+end
+
+function PlayerPhoneData:SetAffinityCharTopStatus(nCharId, bTop)
+  self._mapAffinityCharTop[nCharId] = bTop == true
+  EventManager.Hit("PhoneAffinityCharTopChanged", nCharId)
+end
+
+function PlayerPhoneData:RequestSetAffinityCharTop(nCharId, bTop)
+  if nCharId == nil or PlayerData.Char:GetCharAffinityData(nCharId) == nil or self._mapAffinityCharTopPending[nCharId] then
+    return
+  end
+  if bTop and not self:IsAffinityCharTop(nCharId) and self:GetAffinityCharTopCount() >= ConfigTable.GetConfigNumber("PhoneChatTopLimit") then
+    EventManager.Hit("PhoneChatTopLimit")
+    return
+  end
+  local mapPending = self._mapAffinityCharTopPending
+  local mapRequest = {bTop = bTop}
+  mapPending[nCharId] = mapRequest
+  
+  local function func_Done(bSuccess, tbServerTop)
+    if PlayerData.Phone ~= self or self._mapAffinityCharTopPending ~= mapPending or mapPending[nCharId] ~= mapRequest then
+      return
+    end
+    mapPending[nCharId] = nil
+    if bSuccess then
+      if type(tbServerTop) == "table" then
+        self:CacheAffinityCharTopData(tbServerTop, nCharId)
+      else
+        self:SetAffinityCharTopStatus(nCharId, tbServerTop == nil and bTop or tbServerTop)
+      end
+    end
+  end
+  
+  if self:SendAffinityCharTopReq(nCharId, bTop, func_Done) == false then
+    func_Done(true, bTop)
+  end
+end
+
+function PlayerPhoneData:SendAffinityCharTopReq(nCharId, bTop, func_Done)
+  local function callback(_, mapMsgData)
+    local tbTopDatingCharIds = mapMsgData and mapMsgData.TopDatingCharIds or nil
+    
+    if func_Done ~= nil then
+      func_Done(true, tbTopDatingCharIds)
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.phone_set_dating_top_req, {CharId = nCharId, IsTop = bTop}, nil, callback)
+  return true
+end
+
+function PlayerPhoneData:SendAffinityCharTopListReq(func_Done)
+  local function callback(_, mapMsgData)
+    local tbTopDatingCharIds = mapMsgData and mapMsgData.TopDatingCharIds or {}
+    
+    if func_Done ~= nil then
+      func_Done(tbTopDatingCharIds)
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.phone_contacts_info_req, {}, nil, callback)
+  return true
 end
 
 function PlayerPhoneData:SetPhoneTopStatus(nAddressId, bTop)

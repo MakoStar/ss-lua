@@ -746,4 +746,22 @@ function PlayerRogueBossData:Sweep(nLevelId, nTimes, callback)
   HttpNetHandler.SendMsg(NetMsgId.Id.region_boss_level_sweep_req, msg, nil, successCallback)
 end
 
+function PlayerRogueBossData:SendWeekBossSweepReq(nLevelId, nTimes, callback)
+  local msg = {
+    Id = nLevelId,
+    Times = nTimes,
+    Events = {
+      List = {}
+    }
+  }
+  
+  local function successCallback(_, mapMainData)
+    if callback ~= nil then
+      callback(mapMainData.Rewards, mapMainData.Change)
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.week_boss_sweep_req, msg, nil, successCallback)
+end
+
 return PlayerRogueBossData

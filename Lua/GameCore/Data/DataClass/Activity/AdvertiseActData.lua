@@ -68,4 +68,13 @@ function AdvertiseActData:isFinishAllTasks()
   return false
 end
 
+function AdvertiseActData:CheckActReddot_New_Show()
+  local specialParam = self:ParseSpecialParam()
+  if specialParam ~= nil and specialParam[1] == "SeasonTower" then
+    local bReddot = RedDotManager.GetValid(RedDotDefine.Map_InfinityTowerSeason_New)
+    return bReddot
+  end
+  return false
+end
+
 return AdvertiseActData

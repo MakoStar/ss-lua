@@ -149,14 +149,10 @@ function ActivityStoryReviewCtrl:OnGridLineRefresh(goGrid, nGridIndex)
     RedDotManager.RegisterNode(RedDotDefine.StoryReview_StoryLine, nLineId, goRedDot, nil, nil, true)
     local mapCfg = ConfigTable.GetData("ActivityStoryLine", nLineId)
     if mapCfg ~= nil then
-      local txtStoryLine = goGrid.transform:Find("btnGrid/AnimRoot/goDeselect/txtStoryLine"):GetComponent("TMP_Text")
-      local txtStoryLineSelect = goGrid.transform:Find("btnGrid/AnimRoot/goSelect/txtStoryLineSelect"):GetComponent("TMP_Text")
-      local goSelect = goGrid.transform:Find("btnGrid/AnimRoot/goSelect")
-      local goDeselect = goGrid.transform:Find("btnGrid/AnimRoot/goDeselect")
+      local imgIcon = goGrid.transform:Find("btnGrid/AnimRoot/imgIcon"):GetComponent("Image")
+      local goSelect = goGrid.transform:Find("btnGrid/AnimRoot/Select")
       goSelect.gameObject:SetActive(nLineId == self.nSelectLineId)
-      goDeselect.gameObject:SetActive(nLineId ~= self.nSelectLineId)
-      NovaAPI.SetTMPText(txtStoryLine, mapCfg.Title)
-      NovaAPI.SetTMPText(txtStoryLineSelect, mapCfg.Title)
+      self:SetPngSprite(imgIcon, mapCfg.Icon)
     end
   end
 end
@@ -168,17 +164,11 @@ function ActivityStoryReviewCtrl:OnGridLineBtnClick(goGrid, nGridIndex)
   end
   local goLastGrid = self.tbStoryLineGrid[self.nSelectLineId]
   if goLastGrid ~= nil then
-    local imgLastSelect = goLastGrid.transform:Find("btnGrid/AnimRoot/goSelect")
-    local imgLastUnSelect = goLastGrid.transform:Find("btnGrid/AnimRoot/goDeselect")
+    local imgLastSelect = goLastGrid.transform:Find("btnGrid/AnimRoot/Select")
     imgLastSelect.gameObject:SetActive(false)
-    imgLastUnSelect.gameObject:SetActive(true)
   end
-  local goSelect = goGrid.transform:Find("btnGrid/AnimRoot/goSelect")
-  local goDeselect = goGrid.transform:Find("btnGrid/AnimRoot/goDeselect")
-  local ani = goGrid.transform:Find("btnGrid/AnimRoot"):GetComponent("Animator")
+  local goSelect = goGrid.transform:Find("btnGrid/AnimRoot/Select")
   goSelect.gameObject:SetActive(true)
-  goDeselect.gameObject:SetActive(false)
-  ani:Play("rtLineList_in", 0, 0)
   self.ani:Play("ActivityStoryReview_switch", 0, 0)
   self.nSelectLineId = nSelectLine
   self.nScrollPos = nil

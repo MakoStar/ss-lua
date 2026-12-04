@@ -184,4 +184,15 @@ function ActivityDataBase:GetSpecialParam()
   return self.actCfg.SpecialParam
 end
 
+function ActivityDataBase:ParseSpecialParam()
+  local tbParam = {}
+  local sSpecialParam = self.actCfg.SpecialParam
+  if sSpecialParam ~= nil and sSpecialParam ~= "" then
+    for _, v in ipairs(string.split(sSpecialParam, ";")) do
+      table.insert(tbParam, v)
+    end
+  end
+  return tbParam
+end
+
 return ActivityDataBase

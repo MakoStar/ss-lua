@@ -45,6 +45,9 @@ local function OnEvent_AvgSTStart(_, sAvgId, sLanguage, sVoLan, sGroupId, nStart
     end
   end
   bInAvg = true
+  if PlayerData.Board ~= nil and PanelManager.GetCurPanelId() ~= PanelId.MainView then
+    PlayerData.Board:TryRandomBoardIndex()
+  end
   
   local function func_DoStart()
     if sLanguage == nil then

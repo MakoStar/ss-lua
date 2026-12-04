@@ -1,5 +1,13 @@
 local HttpNetHandlerPlus = {}
 
+function HttpNetHandlerPlus.phone_contacts_info_succeed_ack(mapMsgData)
+  PlayerData.Phone:CacheAddressBookData(mapMsgData.List)
+  PlayerData.Phone:CacheAffinityCharTopData(mapMsgData.TopDatingCharIds)
+end
+
+function HttpNetHandlerPlus.phone_set_dating_top_succeed_ack(mapMsgData)
+end
+
 function HttpNetHandlerPlus.char_gem_generate_succeed_ack(mapMsgData)
   local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
@@ -423,6 +431,21 @@ function HttpNetHandlerPlus.activity_share_reward_receive_succeed_ack(mapMsgData
   UTILS.OpenReceiveByChangeInfo(mapMsgData)
 end
 
+function HttpNetHandlerPlus.char_advance_auto_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.Change)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+function HttpNetHandlerPlus.disc_promote_auto_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.Change)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+function HttpNetHandlerPlus.week_boss_sweep_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.Change)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
 function HttpNetHandlerPlus.trace_hunt_settle_succeed_ack(mapMsgData)
   local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
@@ -430,6 +453,20 @@ end
 
 function HttpNetHandlerPlus.trace_hunt_settle_failed_ack(mapMsgData)
   PlayerData.TraceHunt:ReceiveTraceHuntSettleFailed()
+end
+
+function HttpNetHandlerPlus.trace_hunt_npc_settle_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+function HttpNetHandlerPlus.trace_hunt_npc_settle_failed_ack(mapMsgData)
+  PlayerData.TraceHunt:ReceiveTraceHuntSettleFailed()
+end
+
+function HttpNetHandlerPlus.trace_hunt_sweep_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
 end
 
 function HttpNetHandlerPlus.trace_hunt_trace_succeed_ack(mapMsgData)
@@ -601,6 +638,34 @@ end
 
 function HttpNetHandlerPlus.guide_mission_state_notify(mapMsgData)
   RedDotManager.SetValid(RedDotDefine.GuideMission_Server, nil, mapMsgData.New)
+end
+
+function HttpNetHandlerPlus.star_tower_build_generator_succeed_ack(mapMsgData)
+  local tbDecodeChange = UTILS.DecodeChangeInfo(mapMsgData.Change)
+  HttpNetHandler.ProcChangeInfo(tbDecodeChange)
+end
+
+function HttpNetHandlerPlus.infinity_tower_season_level_settle_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+local function CacheInfinitySeasonFromGm(mapMsgData)
+  if mapMsgData == nil then
+    mapMsgData = {}
+  end
+  if mapMsgData.Seasons == nil then
+    mapMsgData.Seasons = {}
+  end
+  PlayerData.InfinityTower:CacheInfinitySeasonData(mapMsgData)
+end
+
+function HttpNetHandlerPlus.infinity_tower_season_complete_notify(mapMsgData)
+  CacheInfinitySeasonFromGm(mapMsgData)
+end
+
+function HttpNetHandlerPlus.infinity_tower_season_reset_notify(mapMsgData)
+  CacheInfinitySeasonFromGm(mapMsgData)
 end
 
 return HttpNetHandlerPlus

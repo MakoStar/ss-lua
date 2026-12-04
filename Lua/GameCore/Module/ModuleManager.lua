@@ -23,6 +23,9 @@ local function OnEvent_EnterModule(moduleMgr, sExitModuleName, sEnterModuleName)
     PanelManager.Release()
     actor2dManager.ClearAll()
     PanelManager.ClearInputState()
+    if PlayerData.Board ~= nil then
+      PlayerData.Board:TryRandomBoardIndex()
+    end
   end
 end
 

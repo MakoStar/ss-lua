@@ -180,6 +180,14 @@ function PotentialCardItemCtrl:ChangeDesc(bSimpleDesc)
   self._mapNode.SpContent.anchoredPosition = Vector2(0, 0)
 end
 
+function PotentialCardItemCtrl:ClearDesc()
+  NovaAPI.SetTMPText(self._mapNode.txtDesc, "")
+  NovaAPI.SetTMPText(self._mapNode.txtSpDesc, "")
+  local LayoutRebuilder = CS.UnityEngine.UI.LayoutRebuilder
+  LayoutRebuilder.ForceRebuildLayoutImmediate(self._mapNode.txtDesc.transform)
+  LayoutRebuilder.ForceRebuildLayoutImmediate(self._mapNode.Content)
+end
+
 function PotentialCardItemCtrl:ActiveRollEffect()
   if not self.itemCfg then
     return

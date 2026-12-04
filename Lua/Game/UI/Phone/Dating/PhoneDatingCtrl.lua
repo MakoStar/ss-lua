@@ -80,6 +80,11 @@ PhoneDatingCtrl._mapNodeConfig = {
   btnClose = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Close"
+  },
+  goDatingEmpty = {},
+  txtDatingEmpty = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Phone_Chat_None_Selection"
   }
 }
 PhoneDatingCtrl._mapEventConfig = {}
@@ -87,6 +92,21 @@ PhoneDatingCtrl._mapRedDotConfig = {}
 
 function PhoneDatingCtrl:Refresh(nCharId)
   self.nCharId = nCharId
+  local bHasSelection = nCharId ~= nil
+  local goDatingContent = self.gameObject.transform:Find("AnimRoot")
+  if goDatingContent ~= nil then
+    goDatingContent.gameObject:SetActive(bHasSelection)
+  end
+  self._mapNode.goDatingEmpty:SetActive(not bHasSelection)
+  if nCharId == nil then
+    self.mapEvent = {}
+    self.mapUnlockEvent = {}
+    self._mapNode.goEventDetail:SetActive(false)
+    self._mapNode.btnStartDating.gameObject:SetActive(false)
+    self._mapNode.btnDatingGray.gameObject:SetActive(false)
+    self._mapNode.datingEventLSV:Init(0, self, self.OnGridRefresh, self.OnGridClick)
+    return
+  end
   local mapCharacter = ConfigTable.GetData_Character(nCharId)
   if mapCharacter ~= nil then
     local nSkinId = mapCharacter.DefaultSkinId
@@ -324,6 +344,9 @@ function PhoneDatingCtrl:OnBtnClick_CharDetail()
 end
 
 function PhoneDatingCtrl:OnBtnClick_StartDating()
+  if self.nCharId == nil then
+    return
+  end
   local nCount, nAllCount = PlayerData.Dating:GetDatingCount()
   if not PlayerData.Dating:IsFreeDating() and nAllCount <= nCount then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Dating_Day_Count_Max"))

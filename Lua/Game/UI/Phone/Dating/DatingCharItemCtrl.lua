@@ -1,5 +1,11 @@
 local DatingCharItemCtrl = class("DatingCharItemCtrl", BaseCtrl)
 DatingCharItemCtrl._mapNodeConfig = {
+  btnTop = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Top"
+  },
+  imgArrow = {},
+  imgSelArrow = {},
   imgBg = {},
   imgSelectBg = {},
   imgHeadIcon = {sComponentName = "Image"},
@@ -10,6 +16,11 @@ DatingCharItemCtrl._mapNodeConfig = {
 DatingCharItemCtrl._mapEventConfig = {}
 
 function DatingCharItemCtrl:SetSelect(bSelect)
+  self._bSelected = bSelect
+  self.bTop = PlayerData.Phone:IsAffinityCharTop(self.nCharId)
+  self._mapNode.imgArrow:SetActive(self.bTop)
+  self._mapNode.imgSelArrow:SetActive(not self.bTop)
+  self._mapNode.btnTop.gameObject:SetActive(self.bTop or bSelect)
   self._mapNode.imgBg.gameObject:SetActive(not bSelect)
   self._mapNode.imgSelectBg.gameObject:SetActive(bSelect)
 end
@@ -21,7 +32,7 @@ function DatingCharItemCtrl:SetDatingCharItem(nCharId)
     local nSkinId = mapCharacter.DefaultSkinId
     local mapSkin = ConfigTable.GetData_CharacterSkin(nSkinId)
     if mapSkin ~= nil then
-      self:SetPngSprite(self._mapNode.imgHeadIcon, mapSkin.Icon, AllEnum.CharHeadIconSurfix.S)
+      self:SetPngSprite(self._mapNode.imgHeadIcon, mapSkin.Icon, AllEnum.CharHeadIconSurfix.SS)
     end
     local sName = self:_temp_proc_name(mapCharacter.Name)
     NovaAPI.SetTMPText(self._mapNode.txtCharName[1], sName)
@@ -55,6 +66,12 @@ function DatingCharItemCtrl:OnDisable()
 end
 
 function DatingCharItemCtrl:OnDestroy()
+end
+
+function DatingCharItemCtrl:OnBtnClick_Top()
+  if self.nCharId ~= nil then
+    PlayerData.Phone:RequestSetAffinityCharTop(self.nCharId, not PlayerData.Phone:IsAffinityCharTop(self.nCharId))
+  end
 end
 
 return DatingCharItemCtrl

@@ -1,5 +1,5 @@
 
-¿§
+Í»
 client_table.protonova.client"Ÿ
 Achievement
 Id (RId
@@ -220,7 +220,7 @@ CharPoolId
 FirstCompleteReward2Qty (RFirstCompleteReward2Qty"
 DictionaryId (RDictionaryId"U
 table_ActivityIceCreamLevel6
-list (2".nova.client.ActivityIceCreamLevelRlist"Ω
+list (2".nova.client.ActivityIceCreamLevelRlist"·
 ActivityLevelsFloor
 Id (RId
 	MonsterLv (R	MonsterLv
@@ -232,7 +232,8 @@ CharPoolId
 LeaveTriggerEvent (	RLeaveTriggerEvent$
 IntroCutscene	 (	RIntroCutscene 
 LevelScript
- (	RLevelScript"Q
+ (	RLevelScript"
+DungeonDelay (RDungeonDelay"Q
 table_ActivityLevelsFloor4
 list (2 .nova.client.ActivityLevelsFloorRlist"◊
 ActivityLevelsLevel
@@ -3051,7 +3052,27 @@ ATypeGroup
 XboxIcon (	RXboxIcon(
 PlayStationIcon (	RPlayStationIcon"E
 table_GamepadButton.
-list (2.nova.client.GamepadButtonRlist"7
+list (2.nova.client.GamepadButtonRlist"¯
+GingerbreadControl
+Id (RId
+UIAssets (	RUIAssets
+CtrlName (	RCtrlName
+	TrayCount (R	TrayCount
+BakeTime (RBakeTime
+ItemId (RItemId
+
+CookieList (R
+CookieList(
+TargetScoreList (RTargetScoreList"O
+table_GingerbreadControl3
+list (2.nova.client.GingerbreadControlRlist"]
+GingerbreadType
+Id (RId
+Name (	RName
+Icon (	RIcon
+Desc (	RDesc"I
+table_GingerbreadType0
+list (2.nova.client.GingerbreadTypeRlist"7
 GMBuild
 Id (RId
 	BuildData (	R	BuildData"9
@@ -3499,21 +3520,24 @@ OptionType
 OpenDay (ROpenDay 
 OpenDayDesc (	ROpenDayDesc"E
 table_InfinityTower.
-list (2.nova.client.InfinityTowerRlist"∆
+list (2.nova.client.InfinityTowerRlist"Ê
 InfinityTowerAffix
 Id (RId
 Name (	RName
-Desc (	RDesc
-AddCamp (RAddCamp*
-TriggerCondition (RTriggerCondition"
-TriggerParam (	RTriggerParam
-Param1 (	RParam1
-Param2 (	RParam2
-Param3	 (	RParam3
-Param4
- (	RParam4
-Param5 (	RParam5
-Param6 (	RParam6"O
+Desc (	RDesc
+
+AffixImage (	R
+AffixImage
+AddCamp (RAddCamp*
+TriggerCondition (RTriggerCondition"
+TriggerParam (	RTriggerParam
+Param1 (	RParam1
+Param2	 (	RParam2
+Param3
+ (	RParam3
+Param4 (	RParam4
+Param5 (	RParam5
+Param6 (	RParam6"O
 table_InfinityTowerAffix3
 list (2.nova.client.InfinityTowerAffixRlist"®
 InfinityTowerBountyLevel
@@ -3567,20 +3591,21 @@ UnlockTips
 LevelChange (RLevelChange.
 CommonGameplayType (RCommonGameplayType"U
 table_InfinityTowerEnemySet6
-list (2".nova.client.InfinityTowerEnemySetRlist"¿
+list (2".nova.client.InfinityTowerEnemySetRlist"ﬁ
 InfinityTowerFloor
 Id (RId
 LvId (RLvId
 MapId (RMapId
 BattleLv (RBattleLv
 	FloorFunc (R	FloorFunc
-	MonsterLv (R	MonsterLv
-Stage (RStage
-SetId (RSetId
-	LimitTime	 (R	LimitTime4
-PreviewMonsterGroupId
- (RPreviewMonsterGroupId
-AffixId (RAffixId"O
+	FloorTyoe (R	FloorTyoe
+	MonsterLv (R	MonsterLv
+Stage (RStage
+SetId	 (RSetId
+	LimitTime
+ (R	LimitTime4
+PreviewMonsterGroupId (RPreviewMonsterGroupId
+AffixId (RAffixId"O
 table_InfinityTowerFloor3
 list (2.nova.client.InfinityTowerFloorRlist"∞
 InfinityTowerLevel
@@ -3638,7 +3663,130 @@ UnlockCond
 RewardItemQty
  (RRewardItemQty"M
 table_InfinityTowerPlot2
-list (2.nova.client.InfinityTowerPlotRlist"ù
+list (2.nova.client.InfinityTowerPlotRlist"æ
+InfinityTowerSeasonControl
+Id (RId
+Name (	RName
+OpenTime (	ROpenTime
+EndTime (	REndTime"
+StageGroupId (RStageGroupId"
+QuestGroupId (RQuestGroupId"_
+ table_InfinityTowerSeasonControl;
+list (2'.nova.client.InfinityTowerSeasonControlRlist"∆
+$InfinityTowerSeasonControlStarReward
+Id (RId
+Index (RIndex
+	ControlId (R	ControlId
+StarNeed (RStarNeed
+
+Reward1Tid (R
+Reward1Tid
+
+Reward1Qty (R
+Reward1Qty"s
+*table_InfinityTowerSeasonControlStarRewardE
+list (21.nova.client.InfinityTowerSeasonControlStarRewardRlist"Ñ
+InfinityTowerSeasonFloor
+Id (RId
+GroupId (RGroupId
+
+FloorOrder (R
+FloorOrder
+	StageType (R	StageType
+FloorId (RFloorId
+BossId (RBossId
+
+LevelImage (	R
+LevelImage"
+MonsterImage (	RMonsterImage
+EET	 (REET
+NotEET
+ (RNotEET 
+NormalScore (RNormalScore
+
+EliteScore (R
+EliteScore
+	BossScore (R	BossScore,
+ScorePhaseGroupId (RScorePhaseGroupId0
+ScoreGetSwitchGroup (RScoreGetSwitchGroup
+
+StarScore1 (R
+StarScore1
+
+StarScore2 (R
+StarScore2
+
+StarScore3 (R
+StarScore3
+
+StarScore4 (R
+StarScore4 
+LevelScript (	RLevelScript"[
+table_InfinityTowerSeasonFloor9
+list (2%.nova.client.InfinityTowerSeasonFloorRlist"°
+InfinityTowerSeasonScorePhase
+Id (RId
+GroupId (RGroupId
+
+PhaseOrder (R
+PhaseOrder
+	TimeStart (R	TimeStart(
+ScoreMultiplier (RScoreMultiplier0
+TimeScoreMultiplier (RTimeScoreMultiplier
+AffixId (RAffixId"
+LevelMessage (	RLevelMessage"e
+#table_InfinityTowerSeasonScorePhase>
+list (2*.nova.client.InfinityTowerSeasonScorePhaseRlist"à
+infinityTowerSeasonScoreSwitch
+Id (RId
+GroupId (RGroupId
+	MonsterID (R	MonsterID
+
+SwitchRate (R
+SwitchRate"g
+$table_infinityTowerSeasonScoreSwitch?
+list (2+.nova.client.infinityTowerSeasonScoreSwitchRlist" 
+InfinityTowerSeasonStage
+Id (RId
+GroupId (RGroupId
+
+StageOrder (R
+StageOrder
+	StageType (R	StageType$
+SeasonFloorId (RSeasonFloorId
+Name (	RName 
+PrevStageId (RPrevStageId
+MaxStar (RMaxStar 
+RecommendLv	 (RRecommendLv.
+RecommendBuildRank
+ (RRecommendBuildRank
+
+StarScore1 (R
+StarScore1
+
+StarScore2 (R
+StarScore2
+
+StarScore3 (R
+StarScore3
+
+StarScore4 (R
+StarScore4"[
+table_InfinityTowerSeasonStage9
+list (2%.nova.client.InfinityTowerSeasonStageRlist"¿
+"InfinityTowerSeasonStageStarReward
+Id (RId
+Index (RIndex
+StageId (RStageId
+StarNeed (RStarNeed
+
+Reward1Tid (R
+Reward1Tid
+
+Reward1Qty (R
+Reward1Qty"o
+(table_InfinityTowerSeasonStageStarRewardC
+list (2/.nova.client.InfinityTowerSeasonStageStarRewardRlist"ù
 InteractiveAction
 Id (RId
 	PlayerAni (R	PlayerAni
@@ -4100,7 +4248,50 @@ ActivityId
 ItemId (	RItemId
 ItemType (RItemType"K
 table_MallAdvRecommend1
-list (2.nova.client.MallAdvRecommendRlist"ı
+list (2.nova.client.MallAdvRecommendRlist"„
+MallCustomPackage
+Id (	RId
+Name (	RName
+
+DetailName (	R
+DetailName
+GroupId (RGroupId*
+StatisticalGroup (	RStatisticalGroup
+SaleRate (RSaleRate
+Sort (RSort
+Price (RPrice
+	ShowPrice	 (	R	ShowPrice
+Stock
+ (RStock
+Items (	RItems 
+CustomPools (RCustomPools
+ListTime (	RListTime
+
+DeListTime (	R
+DeListTime$
+ProDeListTime (	RProDeListTime
+
+IsSaleSkin (R
+IsSaleSkin
+	BasePrice (R	BasePrice4
+CurrencyShowBasePrice (	RCurrencyShowBasePrice 
+ContentIcon (RContentIcon 
+DisplayMode (RDisplayMode
+Icon (	RIcon
+IconBg (	RIconBg
+
+SimpleName (	R
+SimpleName
+Rarity (RRarity
+IsNew (RIsNew"M
+table_MallCustomPackage2
+list (2.nova.client.MallCustomPackageRlist"Q
+MallCustomPackagePool
+Id (RId
+Name (	RName
+Items (	RItems"U
+table_MallCustomPackagePool6
+list (2".nova.client.MallCustomPackagePoolRlist"ı
 MallGem
 Id (	RId
 Name (	RName
@@ -7742,7 +7933,15 @@ WorldClass
 Type (RType
 Template (RTemplate"]
 table_TraceHuntLogEntryTemplate:
-list (2&.nova.client.TraceHuntLogEntryTemplateRlist"p
+list (2&.nova.client.TraceHuntLogEntryTemplateRlist"Ç
+TraceHuntNpcBoss
+Id (RId
+	ControlId (R	ControlId
+BossId (RBossId
+Title (	RTitle
+Icon (	RIcon"K
+table_TraceHuntNpcBoss1
+list (2.nova.client.TraceHuntNpcBossRlist"p
 TraceHuntScoreSwitch
 Id (RId
 GroupId (RGroupId

@@ -269,8 +269,7 @@ function MallCtrl:OnBtnClick_ChangeSheet(btn, nIndex)
   self._mapNode.ctrlTog[self._panel.nCurTog]:SetTrigger(false)
   local lastTog = self._panel.nCurTog
   if lastTog == AllEnum.MallToggle.Package then
-    local nCurSort = self._mapNode.Package:GetCurSort()
-    PlayerData.Mall:RemovePackageNew(GameEnum.MallItemType.Package, nCurSort)
+    self._mapNode.Package:RemoveCurTabNew()
   elseif lastTog == AllEnum.MallToggle.Skin then
     local nCurSort = self._mapNode.Skin:GetCurSort()
     PlayerData.Mall:RemovePackageNew(GameEnum.MallItemType.Skin, nCurSort)

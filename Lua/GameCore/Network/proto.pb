@@ -6,7 +6,7 @@
 value (Rvalue!
 NextPackageˇ (RNextPackageBv
 com.google.protobufBAnyProtoPZ,google.golang.org/protobuf/types/known/anypb¢GPB™Google.Protobuf.WellKnownTypesbproto3
-∏‘
+Ó‹
 public.protoprotogoogle/protobuf/any.proto"(
 Nil!
 NextPackageˇ (RNextPackage">
@@ -332,6 +332,11 @@ CreateTime!
 Honor
 NewId (RNewId
 Level (RLevel!
+NextPackageˇ (RNextPackage"x
+BattlePassExp"
+Item (2.proto.ItemTplRItem
+Lv (RLv
+Exp (RExp!
 NextPackageˇ (RNextPackage"[
 
 ChangeInfo*
@@ -883,11 +888,18 @@ IdleValues"
 NextPackageˇ (RNextPackage"H
 ActivityShare
 State (RState!
-NextPackageˇ (RNextPackage"î
+NextPackageˇ (RNextPackage"Ñ
+%TraceHuntBossCollectionDifficultyStar
+
+Difficulty (R
+Difficulty
+MaxStar (RMaxStar!
+NextPackageˇ (RNextPackage"Ï
 TraceHuntBossCollection
 Id (RId
 	HuntCount (R	HuntCount(
-AssistHuntCount (RAssistHuntCount!
+AssistHuntCount (RAssistHuntCountV
+DifficultyStars (2,.proto.TraceHuntBossCollectionDifficultyStarRDifficultyStars!
 NextPackageˇ (RNextPackage"\
 TraceHuntLogEntry
 Tid (RTid
@@ -1008,6 +1020,28 @@ ActivityId
 DormOutInfo
 DormName (	RDormName(
 CollectionValue (RCollectionValue!
+NextPackageˇ (RNextPackage"Ø
+InfinityTowerSeason
+SeasonId (RSeasonId 
+StarRewards (RStarRewards7
+Stages (2.proto.InfinityTowerSeasonStageRStages!
+NextPackageˇ (RNextPackage"≤
+InfinityTowerSeasonStage
+StageId (RStageId 
+StarRewards (RStarRewards7
+Levels (2.proto.InfinityTowerSeasonLevelRLevels!
+NextPackageˇ (RNextPackage"ä
+InfinityTowerSeasonLevel
+Id (RId
+BuildId (RBuildId.
+	BuildType (2.proto.BuildTypeR	BuildType
+Score (RScore9
+Chars (2#.proto.InfinityTowerSeasonLevelCharRChars 
+CostSeconds (RCostSeconds!
+NextPackageˇ (RNextPackage"g
+InfinityTowerSeasonLevelChar
+Id (RId
+Level (RLevel!
 NextPackageˇ (RNextPackage*≠
 	QuestType
 UnknownQuest 
@@ -2308,6 +2342,18 @@ AwardItems (2.proto.ItemTplR
 AwardItems
 Number (RNumber!
 NextPackageˇ (RNextPackageP bproto3
+◊
+char_advance_auto.protoprotopublic.proto"u
+CharAdvanceAutoReq
+CharId (RCharId$
+Items (2.proto.ItemTplRItems!
+NextPackageˇ (RNextPackage"•
+CharAdvanceAutoResp
+Level (RLevel
+Exp (RExp
+Advance (RAdvance)
+Change (2.proto.ChangeInfoRChange!
+NextPackageˇ (RNextPackageP bproto3
 π
 !char_advance_reward_receive.protoprotopublic.proto"r
 CharAdvanceRewardReceiveReq
@@ -2628,6 +2674,18 @@ RewardType
 DiscLimitBreakResp
 Star (RStar)
 Change (2.proto.ChangeInfoRChange!
+NextPackageˇ (RNextPackageP bproto3
+”
+disc_promote_auto.protoprotopublic.proto"u
+DiscPromoteAutoReq
+DiscId (RDiscId$
+Items (2.proto.ItemTplRItems!
+NextPackageˇ (RNextPackage"°
+DiscPromoteAutoResp
+Phase (RPhase
+Level (RLevel
+Exp (RExp)
+Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
 Ô
 disc_promote.protoprotopublic.proto"C
@@ -3153,6 +3211,44 @@ UnlockTime%
 Show (2.proto.ItemTplRShow)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
+π
+ infinity_tower_season_info.protoprotopublic.proto"v
+InfinityTowerSeasonInfoResp4
+Seasons (2.proto.InfinityTowerSeasonRSeasons!
+NextPackageˇ (RNextPackageP bproto3
+ç
+'infinity_tower_season_level_apply.protoprotopublic.proto"¬
+ InfinityTowerSeasonLevelApplyReq
+SeasonId (RSeasonId
+StageId (RStageId
+LevelId (RLevelId+
+UseBuild (2.proto.UseBuildRUseBuild!
+NextPackageˇ (RNextPackageP bproto3
+∑
+(infinity_tower_season_level_settle.protoprotopublic.proto"¡
+!InfinityTowerSeasonLevelSettleReq
+SeasonId (RSeasonId
+Score (RScore%
+Events (2.proto.EventsREvents 
+CostSeconds (RCostSeconds!
+NextPackageˇ (RNextPackage"ß
+"InfinityTowerSeasonLevelSettleResp1
+
+ChangeInfo (2.proto.ChangeInfoR
+ChangeInfo+
+ItemTpls (2.proto.ItemTplsRItemTpls!
+NextPackageˇ (RNextPackageP bproto3
+‡
+5infinity_tower_season_stage_star_reward_receive.protoprotopublic.proto"á
+,InfinityTowerSeasonStageStarRewardReceiveReq
+SeasonId (RSeasonId
+StageId (RStageId!
+NextPackageˇ (RNextPackageP bproto3
+∫
+/infinity_tower_season_star_reward_receive.protoprotopublic.proto"h
+'InfinityTowerSeasonStarRewardReceiveReq
+SeasonId (RSeasonId!
+NextPackageˇ (RNextPackageP bproto3
 ç
 infinity_tower_settle.protoprotopublic.proto"x
 InfinityTowerSettleReq
@@ -3404,6 +3500,28 @@ y
 NextPackageˇ (RNextPackageP bproto3
 :
 mall_activity_order.protoprotopublic.protoP bproto3
+á
+mall_custom_package_list.protoprotopublic.proto"\
+CustomPackageInfo
+Id (	RId
+Stock (RStock!
+NextPackageˇ (RNextPackage"h
+MallCustomPackageList,
+List (2.proto.CustomPackageInfoRList!
+NextPackageˇ (RNextPackageP bproto3
+±
+mall_gem_order.protoprotopublic.proto"z
+	OrderInfo
+Id (	RId
+	ExtraData (	R	ExtraData
+	NotifyUrl (	R	NotifyUrl!
+NextPackageˇ (RNextPackageP bproto3
+…
+mall_custom_package_order.protoprotopublic.protomall_gem_order.proto"q
+CustomPackageOrderReq
+Id (2.proto.StringRId
+ItemId (RItemId!
+NextPackageˇ (RNextPackageP bproto3
 ‡
 mall_gem_list.protoprotopublic.proto"T
 GemInfo
@@ -3412,13 +3530,6 @@ y
 NextPackageˇ (RNextPackage"T
 MallGemList"
 List (2.proto.GemInfoRList!
-NextPackageˇ (RNextPackageP bproto3
-±
-mall_gem_order.protoprotopublic.proto"z
-	OrderInfo
-Id (	RId
-	ExtraData (	R	ExtraData
-	NotifyUrl (	R	NotifyUrl!
 NextPackageˇ (RNextPackageP bproto3
 ¢
 mall_monthlycard_list.protoprotopublic.proto"~
@@ -4231,10 +4342,18 @@ ActivityId
 Show (2.proto.ItemTplRShow)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
-õ
-phone_contacts_info.protoprotopublic.proto"_
+ô
+phone_contacts_info.protoprotopublic.proto"ã
 PhoneContactsInfoResp#
-List (2.proto.ContactsRList!
+List (2.proto.ContactsRList*
+TopDatingCharIds (RTopDatingCharIds!
+NextPackageˇ (RNextPackage"g
+PhoneSetDatingTopReq
+CharId (RCharId
+IsTop (RIsTop!
+NextPackageˇ (RNextPackage"f
+PhoneSetDatingTopResp*
+TopDatingCharIds (RTopDatingCharIds!
 NextPackageˇ (RNextPackageP bproto3
 ÿ
 phone_contacts_report.protoprotopublic.proto"ô
@@ -4394,7 +4513,7 @@ AssistInfo
 player_last_read_update.protoprotopublic.protoP bproto3
 3
 player_learn.protoprotopublic.protoP bproto3
-“
+›
 player_login.protoprotopublic.proto"Ñ
 LoginReq*
 Account (2.proto.RegularH RAccount-
@@ -4422,13 +4541,14 @@ AssistInfo
 NextPackageˇ (RNextPackage"D
 	LoginResp
 Token (	RToken!
-NextPackageˇ (RNextPackage*D
+NextPackageˇ (RNextPackage*O
 Platform
 Unknown 
 Ios
 Android
 PC
-	HarmonyosP bproto3
+	Harmonyos	
+SteamP bproto3
 7
 player_music_set.protoprotopublic.protoP bproto3
 Ù
@@ -5245,6 +5365,25 @@ ChangeInfo!
 TraceLog (2.proto.TraceHuntLogEntryRTraceLog2
 HuntLog (2.proto.TraceHuntLogEntryRHuntLog!
 NextPackageˇ (RNextPackageP bproto3
+¬
+trace_hunt_npc_settle.protoprotopublic.proto"Í
+TraceHuntNpcSettleReq
+BossID (RBossID%
+Build (2.proto.UseBuildRBuild
+
+Difficulty (R
+Difficulty
+Score (RScore
+Star (RStar%
+Events (2.proto.EventsREvents!
+NextPackageˇ (RNextPackage"ñ
+TraceHuntNpcSettleResp1
+
+ChangeInfo (2.proto.ChangeInfoR
+ChangeInfo
+Level (RLevel
+Exp (RExp!
+NextPackageˇ (RNextPackageP bproto3
 µ
 trace_hunt_recommend.protoprotopublic.proto"Ô
 TraceHuntRecommendation
@@ -5274,6 +5413,23 @@ ChangeInfo$
 SelfHuntTimes (RSelfHuntTimes&
 BossCreateTime (RBossCreateTime2
 HuntLog (2.proto.TraceHuntLogEntryRHuntLog!
+NextPackageˇ (RNextPackageP bproto3
+Å
+trace_hunt_sweep.protoprotopublic.proto"≤
+TraceHuntSweepReq
+OwnerUID (ROwnerUID
+BossID (RBossID&
+BossCreateTime (RBossCreateTime
+
+Difficulty (R
+Difficulty!
+NextPackageˇ (RNextPackage"í
+TraceHuntSweepResp1
+
+ChangeInfo (2.proto.ChangeInfoR
+ChangeInfo
+Level (RLevel
+Exp (RExp!
 NextPackageˇ (RNextPackageP bproto3
 Ú
 trace_hunt_trace.protoprotopublic.proto"∏
@@ -5528,4 +5684,20 @@ AwardItems.
 
 FirstItems (2.proto.ItemTplR
 FirstItems!
+NextPackageˇ (RNextPackageP bproto3
+¡
+week_boss_sweep.protoprotopublic.proto"Ç
+WeekBossSweepReq
+Id (RId
+Times (RTimes%
+Events (2.proto.EventsREvents!
+NextPackageˇ (RNextPackage"ò
+WeekBossSweepResp)
+Change (2.proto.ChangeInfoRChange5
+Rewards (2.proto.WeekBossSweepRewardsRRewards!
+NextPackageˇ (RNextPackage"i
+WeekBossSweepRewards.
+
+AwardItems (2.proto.ItemTplR
+AwardItems!
 NextPackageˇ (RNextPackageP bproto3

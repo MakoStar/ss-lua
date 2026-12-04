@@ -40,6 +40,8 @@ local AvgPreset = {
     "city_park_dusk",
     "city_park_night",
     "city_park_night_winter",
+    "city_park_statue_daylight_winter_FP",
+    "city_park_statue_daylight_winter_MP",
     "city_prison",
     "city_room_inside_daylight",
     "city_room_inside_daylight_winter",

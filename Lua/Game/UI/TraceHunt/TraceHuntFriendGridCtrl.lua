@@ -19,6 +19,7 @@ TraceHuntFriendGridCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "TraceHunt_Help_Stranger"
   },
+  goFriend = {},
   imgHead = {sComponentName = "Image"},
   txtWorldClass = {sComponentName = "TMP_Text"},
   txtRankCn = {
@@ -31,17 +32,64 @@ TraceHuntFriendGridCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Friend_TitleTag"
   },
-  imgStarFriend = {}
+  imgStarFriend = {},
+  goNpc = {},
+  imgNpcHead = {sComponentName = "Image"},
+  txtQuestName = {sComponentName = "TMP_Text"},
+  txtQuestBossName = {sComponentName = "TMP_Text"}
 }
 TraceHuntFriendGridCtrl._mapEventConfig = {}
 
 function TraceHuntFriendGridCtrl:Refresh(mapData)
   self.mapData = mapData
   self.mapFriend = mapData.mapFriend
-  self:SetTimer()
-  self:RefreshInfo()
-  self:RefreshHonorTitle()
+  local bNpc = mapData.bNpc == true
+  self._mapNode.goFriend:SetActive(not bNpc)
+  self._mapNode.goNpc:SetActive(bNpc)
+  if bNpc then
+    self:RefreshNpc()
+  else
+    self:SetTimer()
+    self:RefreshInfo()
+    self:RefreshHonorTitle()
+  end
+  self:RefreshBossIcon()
   self:SetSelect(false)
+end
+
+function TraceHuntFriendGridCtrl:RefreshBossIcon()
+  local mapBossCfg = ConfigTable.GetData("TraceHuntBoss", self.mapData.nBossId)
+  if mapBossCfg then
+    self:SetPngSprite(self._mapNode.imgFriendBoss, mapBossCfg.HeadIcon)
+  end
+end
+
+function TraceHuntFriendGridCtrl:RefreshNpc()
+  if self.timerCountDownHunt ~= nil then
+    self.timerCountDownHunt:Pause(true)
+  end
+  if self.mapData.sNpcIcon ~= nil and self.mapData.sNpcIcon ~= "" then
+    self:SetPngSprite(self._mapNode.imgNpcHead, self.mapData.sNpcIcon)
+  end
+  NovaAPI.SetTMPText(self._mapNode.txtQuestName, self.mapData.sNpcName or "")
+  NovaAPI.SetTMPText(self._mapNode.txtQuestBossName, self:GetBossName(self.mapData.nBossId))
+end
+
+function TraceHuntFriendGridCtrl:GetBossName(nBossId)
+  local mapBossCfg = ConfigTable.GetData("TraceHuntBoss", nBossId)
+  if not mapBossCfg then
+    return ""
+  end
+  local mData = ConfigTable.GetData("Monster", mapBossCfg.MonsterId)
+  if not mData then
+    return ""
+  end
+  local mSkin = ConfigTable.GetData("MonsterSkin", mData.FAId)
+  if not mSkin then
+    return ""
+  end
+  local mManual = ConfigTable.GetData("MonsterManual", mSkin.MonsterManual)
+  return mManual and mManual.Name or ""
 end
 
 function TraceHuntFriendGridCtrl:SetTimer()
@@ -104,10 +152,6 @@ function TraceHuntFriendGridCtrl:RefreshInfo()
   NovaAPI.SetTMPText(self._mapNode.txtTitle, self.mapFriend.nTitlePrefix == 0 and "" or sTitle)
   self._mapNode.imgStarFriend:SetActive(self.mapData.bStar)
   self._mapNode.goStranger:SetActive(not self.mapData.bFriend)
-  local mapBossCfg = ConfigTable.GetData("TraceHuntBoss", self.mapData.nBossId)
-  if mapBossCfg then
-    self:SetPngSprite(self._mapNode.imgFriendBoss, mapBossCfg.HeadIcon)
-  end
 end
 
 function TraceHuntFriendGridCtrl:RefreshHonorTitle()
@@ -139,6 +183,9 @@ function TraceHuntFriendGridCtrl:OnDestroy()
 end
 
 function TraceHuntFriendGridCtrl:OnBtnClick_Detail(btn)
+  if self.mapData.bNpc then
+    return
+  end
   if self.mapData.bFriend == false then
     local bDone = false
     for _, v in pairs(self._panel.tbAddCache) do

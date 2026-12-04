@@ -420,6 +420,10 @@ function JumpUtil.DoJump(jumpId, ...)
     EventManager.Hit(EventId.OpenPanel, PanelId.InfinityTowerSelectTower)
   elseif nType == GameEnum.jumpType.InfinityTowerGroup then
     local nStarTowerId = mapJumpTo.Param[1]
+    if nStarTowerId == 8 and not PlayerData.InfinityTower:CheckTowerUnLock(8, ConfigTable.GetConfigNumber("InfinityTowerSeasonPrevLevelId")) then
+      EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("InfinityTower_Season_Not_Unlock"))
+      return
+    end
     EventManager.Hit(EventId.OpenPanel, PanelId.InfinityTowerSelectTower, nStarTowerId)
     CS.WwiseAudioManager.Instance:PlaySound("ui_level_select")
   elseif nType == GameEnum.jumpType.Agent then

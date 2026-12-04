@@ -41,6 +41,11 @@ local tabItemIndex = {
     "diffListView_in_white",
     "diffListView_out_white",
     "InfinitylvList_out_white"
+  },
+  [8] = {
+    "diffListView_in",
+    "diffListView_out",
+    "InfinitylvList_out"
   }
 }
 local rabbitRightId = 917302
@@ -52,8 +57,10 @@ local tabNPCTowerId = {
   [4] = rabbitRightId,
   [5] = rabbitRightId,
   [6] = rabbitLeftId,
-  [7] = rabbitLeftId
+  [7] = rabbitLeftId,
+  [8] = rabbitRightId
 }
+local SEASON_TOWER_ID = 8
 InfinityTowerSelectTowerCtrl._mapNodeConfig = {
   ImgBG = {sNodeName = "----BG----", sComponentName = "Image"},
   towerList = {},
@@ -61,6 +68,10 @@ InfinityTowerSelectTowerCtrl._mapNodeConfig = {
     sNodeName = "item_",
     sCtrlName = "Game.UI.InfinityTower.InfinityTowerSelectTowerItem",
     nCount = 7
+  },
+  item_Season = {
+    sNodeName = "item_Season",
+    sCtrlName = "Game.UI.InfinityTower.InfinityTowerSelectTowerSeasonItem"
   },
   btnBountyLevel = {
     sComponentName = "UIButton",
@@ -95,6 +106,11 @@ InfinityTowerSelectTowerCtrl._mapNodeConfig = {
     sComponentName = "LoopScrollView"
   },
   tex_WeekTips = {sComponentName = "TMP_Text"},
+  diffSeasonListView = {},
+  diffListSeason = {
+    sComponentName = "LoopScrollView"
+  },
+  tex_WeekSeasonTips = {sComponentName = "TMP_Text"},
   lvList = {},
   lvListInfo = {
     sNodeName = "lvList",
@@ -170,6 +186,11 @@ InfinityTowerSelectTowerCtrl._mapNodeConfig = {
   btnActor = {
     sComponentName = "Button",
     callback = "OnBtnClick_Actor"
+  },
+  activityBg = {},
+  dlv_Season_Select = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "InfinityTower_Season_Select"
   }
 }
 InfinityTowerSelectTowerCtrl._mapEventConfig = {
@@ -196,6 +217,7 @@ function InfinityTowerSelectTowerCtrl:Awake()
   self._mapNode.towerList:SetActive(false)
   self.pageType = PlayerData.InfinityTower:GetPageState()
   self.mapDiffGrid = {}
+  self.mapSeasonGrid = {}
   if not PlayerData.InfinityTower:GetInitInfoState() then
     PlayerData.InfinityTower:GetITInfoReq()
   end
@@ -244,6 +266,9 @@ function InfinityTowerSelectTowerCtrl:OnEnable()
   end
   self:AddTimer(1, 0.2, function()
     self:LoadRabbit()
+    if self.pageType == 2 and self.selectTowerId == SEASON_TOWER_ID then
+      self:SetLightActive(true)
+    end
   end, true, true, true, nil)
   local sortingOrder = NovaAPI.GetCanvasSortingOrder(self.gameObject:GetComponent("Canvas"))
   NovaAPI.SetCanvasSortingName(self._mapNode.goBubbleRootLeftCanvas, self._panel._sSortingLayerName)
@@ -257,6 +282,7 @@ function InfinityTowerSelectTowerCtrl:OnInitPanelInfo()
   if self.pageType == 1 then
     self._mapNode.towerList:SetActive(true)
     self._mapNode.diffListView:SetActive(false)
+    self._mapNode.diffSeasonListView:SetActive(false)
     self._mapNode.lvList:SetActive(false)
     self._mapNode.tv:SetActive(false)
     self._mapNode.bgLvList:SetActive(false)
@@ -272,6 +298,7 @@ function InfinityTowerSelectTowerCtrl:OnInitPanelInfo()
   elseif self.pageType == 3 then
     self._mapNode.towerList:SetActive(false)
     self._mapNode.diffListView:SetActive(false)
+    self._mapNode.diffSeasonListView:SetActive(false)
     self._mapNode.lvList:SetActive(true)
     self._mapNode.tv:SetActive(true)
     self._mapNode.bgLvList:SetActive(true)
@@ -341,7 +368,36 @@ function InfinityTowerSelectTowerCtrl:InitTower()
   for i = 1, 7 do
     self._mapNode.itemCtrl[i]:InitTowerMsg(i)
   end
+  self._mapNode.item_Season:InitSeasonMsg()
   NovaAPI.SetTMPText(self._mapNode.btn_texBountyLevel, tostring(PlayerData.InfinityTower.BountyLevel))
+  local openDayActivityId = ConfigTable.GetConfigNumber("InfinityOpenDayActivityId")
+  local activityData = PlayerData.Activity:GetActivityDataById(openDayActivityId)
+  if activityData ~= nil then
+    local curTimeStamp = CS.ClientManager.Instance.serverTimeStamp
+    if curTimeStamp > activityData.nOpenTime and curTimeStamp < activityData.nEndTime then
+      self.activityRemainTime = activityData.nEndTime - curTimeStamp
+      local tex_Activity = self._mapNode.activityBg.transform:Find("imgActTipsBg/tex_Activity"):GetComponent("TMP_Text")
+      local txtActTime = self._mapNode.activityBg.transform:Find("imgActTimeBg/txtActTime"):GetComponent("TMP_Text")
+      NovaAPI.SetTMPText(tex_Activity, ConfigTable.GetUIText("Infinity_OpenDay_Activity"))
+      NovaAPI.SetTMPText(txtActTime, self:GetTimeStr(self.activityRemainTime))
+      
+      local function refreshTime()
+        self.activityRemainTime = self.activityRemainTime - 1
+        NovaAPI.SetTMPText(txtActTime, self:GetTimeStr(self.activityRemainTime))
+        if self.activityRemainTime <= 0 and self.timer ~= nil then
+          self.timer:Cancel()
+          self.timer = nil
+        end
+      end
+      
+      self.timer = self:AddTimer(0, 1, refreshTime, true, true, true)
+      self._mapNode.activityBg:SetActive(true)
+    else
+      self._mapNode.activityBg:SetActive(false)
+    end
+  else
+    self._mapNode.activityBg:SetActive(false)
+  end
 end
 
 function InfinityTowerSelectTowerCtrl:InitBottomRollMsg()
@@ -391,29 +447,11 @@ function InfinityTowerSelectTowerCtrl:OnEvent_InfinitySelectTower(towerId, isPla
   PlayerData.Voice:StopCharVoice()
   self.pageType = 2
   PlayerData.InfinityTower:SetPageState(2)
-  if isPlayAniViewIn then
-    self._mapNode.diffList.gameObject:SetActive(false)
-  end
-  self._mapNode.diffListView:SetActive(true)
   self.selectTowerId = towerId
-  local towerData = ConfigTable.GetData("InfinityTower", towerId)
-  local texKey = towerData.OpenDayDesc
-  NovaAPI.SetTMPText(self._mapNode.tex_WeekTips, ConfigTable.GetUIText(texKey))
-  local count = PlayerData.InfinityTower:GetTowerDiffCount(towerId)
-  if isPlayAniViewIn then
-    local function waitShowItem()
-      self._mapNode.diffList.gameObject:SetActive(true)
-      
-      self._mapNode.diffList:SetAnim(0.1)
-      self._mapNode.diffList:Init(count, self, self.InitDiffList)
-    end
-    
-    self:AddTimer(1, 0.65, waitShowItem, true, true, true, nil)
-    EventManager.Hit(EventId.TemporaryBlockInput, 0.75)
+  if towerId == SEASON_TOWER_ID then
+    self:ShowSeasonList(isPlayAniViewIn)
   else
-    self._mapNode.diffList:SetAnim(0.1)
-    self._mapNode.diffList:Init(count, self, self.InitDiffList)
-    EventManager.Hit(EventId.TemporaryBlockInput, 0.5)
+    self:ShowDiffList(towerId, isPlayAniViewIn)
   end
   
   local function waitCallback()
@@ -441,6 +479,104 @@ function InfinityTowerSelectTowerCtrl:OnEvent_InfinitySelectTower(towerId, isPla
   end
 end
 
+function InfinityTowerSelectTowerCtrl:ShowDiffList(towerId, isPlayAniViewIn)
+  if isPlayAniViewIn then
+    self._mapNode.diffList.gameObject:SetActive(false)
+  end
+  self._mapNode.diffSeasonListView:SetActive(false)
+  self._mapNode.diffListView:SetActive(true)
+  local towerData = ConfigTable.GetData("InfinityTower", towerId)
+  local texKey = towerData.OpenDayDesc
+  NovaAPI.SetTMPText(self._mapNode.tex_WeekTips, ConfigTable.GetUIText(texKey))
+  local count = PlayerData.InfinityTower:GetTowerDiffCount(towerId)
+  if isPlayAniViewIn then
+    local function waitShowItem()
+      self._mapNode.diffList.gameObject:SetActive(true)
+      
+      self._mapNode.diffList:SetAnim(0.1)
+      self._mapNode.diffList:Init(count, self, self.InitDiffList)
+    end
+    
+    self:AddTimer(1, 0.65, waitShowItem, true, true, true, nil)
+    EventManager.Hit(EventId.TemporaryBlockInput, 0.75)
+  else
+    self._mapNode.diffList:SetAnim(0.1)
+    self._mapNode.diffList:Init(count, self, self.InitDiffList)
+    EventManager.Hit(EventId.TemporaryBlockInput, 0.5)
+  end
+end
+
+function InfinityTowerSelectTowerCtrl:ShowSeasonList(isPlayAniViewIn)
+  if isPlayAniViewIn then
+    self._mapNode.diffListSeason.gameObject:SetActive(false)
+  end
+  self._mapNode.diffListView:SetActive(false)
+  self._mapNode.diffSeasonListView:SetActive(true)
+  local towerData = ConfigTable.GetData("InfinityTower", SEASON_TOWER_ID)
+  local texKey = towerData and towerData.OpenDayDesc
+  if texKey and texKey ~= "" then
+    NovaAPI.SetTMPText(self._mapNode.tex_WeekSeasonTips, ConfigTable.GetUIText(texKey))
+  end
+  local tower = PlayerData.InfinityTower
+  tower:HandleSeasonControl()
+  local nCurrentSeasonId = tower:GetCurrentSeasonId()
+  local tbSeasonList = {}
+  local mapPriority = {}
+  for i, seasonData in ipairs(tower:GetSeasonControlList()) do
+    local nSeasonId = seasonData.baseData.Id
+    tbSeasonList[i] = seasonData
+    if nSeasonId == nCurrentSeasonId then
+      mapPriority[nSeasonId] = 1
+    elseif not tower:GetSeasonPassAll(nSeasonId) then
+      mapPriority[nSeasonId] = 2
+    else
+      mapPriority[nSeasonId] = 3
+    end
+  end
+  table.sort(tbSeasonList, function(a, b)
+    local nIdA, nIdB = a.baseData.Id, b.baseData.Id
+    if mapPriority[nIdA] == mapPriority[nIdB] then
+      return nIdA < nIdB
+    end
+    return mapPriority[nIdA] < mapPriority[nIdB]
+  end)
+  self.tbSeasonList = tbSeasonList
+  local count = #self.tbSeasonList + 1
+  if isPlayAniViewIn then
+    local function waitShowItem()
+      self._mapNode.diffListSeason.gameObject:SetActive(true)
+      
+      self._mapNode.diffListSeason:SetAnim(0.1)
+      self._mapNode.diffListSeason:Init(count, self, self.InitSeasonList)
+    end
+    
+    self:AddTimer(1, 0.65, waitShowItem, true, true, true, nil)
+    EventManager.Hit(EventId.TemporaryBlockInput, 0.75)
+  else
+    self._mapNode.diffListSeason:SetAnim(0.1)
+    self._mapNode.diffListSeason:Init(count, self, self.InitSeasonList)
+    EventManager.Hit(EventId.TemporaryBlockInput, 0.5)
+  end
+end
+
+function InfinityTowerSelectTowerCtrl:InitSeasonList(goGrid, gridIndex)
+  if self.mapSeasonGrid[goGrid] == nil then
+    self.mapSeasonGrid[goGrid] = self:BindCtrlByNode(goGrid, "Game.UI.InfinityTower.InfinityTowerSeasonDiffItem")
+  end
+  local nIdx = gridIndex + 1
+  self.mapSeasonGrid[goGrid]:InitSeasonDiff(self.tbSeasonList[nIdx], self)
+end
+
+function InfinityTowerSelectTowerCtrl:InfinitySelectSeason(seasonId)
+  self:SetLightActive(false)
+  
+  local function OpenPanel()
+    EventManager.Hit(EventId.OpenPanel, PanelId.InfinityTowerSeasonSelectTower, seasonId)
+  end
+  
+  EventManager.Hit(EventId.SetTransition, 9, OpenPanel)
+end
+
 function InfinityTowerSelectTowerCtrl:InitDiffList(goGrid, gridIndex)
   if self.mapDiffGrid[goGrid] == nil then
     self.mapDiffGrid[goGrid] = self:BindCtrlByNode(goGrid, "Game.UI.InfinityTower.InfinityTowerDifficultyItem")
@@ -460,6 +596,7 @@ function InfinityTowerSelectTowerCtrl:InfinitySelectTower(towerId, diffSort)
   self:LoadBG(towerId)
   self._mapNode.towerList:SetActive(false)
   self._mapNode.diffListView:SetActive(false)
+  self._mapNode.diffSeasonListView:SetActive(false)
   self._mapNode.lvList:SetActive(true)
   self._mapNode.tv:SetActive(true)
   self._mapNode.bgLvList:SetActive(true)
@@ -475,6 +612,10 @@ function InfinityTowerSelectTowerCtrl:UnbindAllGrids()
     self:UnbindCtrlByNode(ctrl)
   end
   self.mapDiffGrid = {}
+  for go, ctrl in pairs(self.mapSeasonGrid) do
+    self:UnbindCtrlByNode(ctrl)
+  end
+  self.mapSeasonGrid = {}
 end
 
 function InfinityTowerSelectTowerCtrl:InitSelectLvMsg(towerId, floor)
@@ -612,6 +753,7 @@ function InfinityTowerSelectTowerCtrl:OnEvent_Back(nPanelId)
     
     local function waitCallback()
       self._mapNode.diffListView:SetActive(false)
+      self._mapNode.diffSeasonListView:SetActive(false)
     end
     
     self:AddTimer(1, 0.3, waitCallback, true, true, true, nil)

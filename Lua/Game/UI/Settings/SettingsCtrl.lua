@@ -110,7 +110,12 @@ function SettingsCtrl:InitPageState()
   end
   local bMobile = NovaAPI.IsMobilePlatform()
   self._mapNode.btnPage[7].gameObject:SetActive(not bMobile)
-  self._mapNode.btnPage[6].gameObject:SetActive(false)
+  local clientPublishRegion = CS.ClientConfig.ClientPublishRegion
+  if clientPublishRegion == CS.ClientPublishRegion.CN then
+    self._mapNode.btnPage[6].gameObject:SetActive(false)
+  else
+    self._mapNode.btnPage[6].gameObject:SetActive(bMobile)
+  end
   if bMobile then
     local bAble = false
     self._mapNode.btnPage[8].gameObject:SetActive(bAble)

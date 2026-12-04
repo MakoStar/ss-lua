@@ -181,6 +181,28 @@ function PlayerBattlePassData:GetBattlePassName(sId)
   return self.mapBattlePassName[sId]
 end
 
+function PlayerBattlePassData:ChangeBattlePassExp(mapBattleExpChange)
+  if not self:GetHasBattlePass() then
+    return
+  end
+  if type(mapBattleExpChange) ~= "table" then
+    return
+  end
+  local bChanged = false
+  for _, v in ipairs(mapBattleExpChange) do
+    local nBattleLv = math.min(v.Lv, self.nMaxLevel)
+    local nBattleExp = v.Exp
+    if nBattleLv ~= 0 or nBattleExp ~= 0 then
+      self.nLevel = nBattleLv
+      self.nExp = nBattleExp
+      bChanged = true
+    end
+  end
+  if bChanged then
+    self:UpdateRewardRedDot()
+  end
+end
+
 function PlayerBattlePassData:OnEvent_NewDay()
   self.hasData = false
 end

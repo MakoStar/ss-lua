@@ -1407,6 +1407,269 @@ function PlayerCharData:GetMaxExp(Grade, nTargetLevel)
   return mapUpgrade.Exp
 end
 
+function PlayerCharData:GetWorldClassMaxAdvance(nCharId)
+  local mapChar = self._mapChar[nCharId]
+  local mapCharCfg = ConfigTable.GetData_Character(nCharId)
+  if mapChar == nil or mapCharCfg == nil then
+    return nil
+  end
+  local mapSequence = CacheTable.GetData("_CharRaritySequence", mapCharCfg.Grade)
+  if mapSequence == nil then
+    return nil
+  end
+  local nWorldClass = PlayerData.Base:GetWorldClass()
+  local nMaxAdvance = mapChar.nAdvance
+  while mapSequence[nMaxAdvance + 1] ~= nil do
+    local nNeedWorldClass = mapSequence[nMaxAdvance + 1].WorldClassLimit
+    if nWorldClass < nNeedWorldClass then
+      return nMaxAdvance, nNeedWorldClass
+    end
+    nMaxAdvance = nMaxAdvance + 1
+  end
+  return nMaxAdvance, nil
+end
+
+function PlayerCharData:GetAdvanceAutoPreview(nCharId, nToAdvance, nToLevel)
+  local mapChar = self._mapChar[nCharId]
+  if mapChar == nil then
+    return nil
+  end
+  local tbAttrIndex = {1, 2}
+  local mapAttrBefore = self:GetCharCfgAttr(tbAttrIndex, nCharId, mapChar.nAdvance, mapChar.nLevel)
+  local mapAttrAfter = self:GetCharCfgAttr(tbAttrIndex, nCharId, nToAdvance, nToLevel)
+  local nMaxLevel = 0
+  local nMaxSkillLevel = 0
+  local bSkinUnlock = false
+  for nAdvance = mapChar.nAdvance + 1, nToAdvance do
+    for _, v in ipairs(self:GetCharAdvancePreview(nCharId, nAdvance)) do
+      if v.nType == AllEnum.CharAdvancePreview.LevelMax then
+        nMaxLevel = math.max(nMaxLevel, v.nMaxLevel)
+      elseif v.nType == AllEnum.CharAdvancePreview.SkillLevelMax then
+        nMaxSkillLevel = math.max(nMaxSkillLevel, v.nMaxSkillLevel)
+      elseif v.nType == AllEnum.CharAdvancePreview.SkinUnlock then
+        bSkinUnlock = true
+      end
+    end
+  end
+  local tbAllPreview = {}
+  if 0 < nMaxLevel then
+    table.insert(tbAllPreview, {
+      nType = AllEnum.CharAdvancePreview.LevelMax,
+      nMaxLevel = nMaxLevel
+    })
+  end
+  if 0 < nMaxSkillLevel then
+    table.insert(tbAllPreview, {
+      nType = AllEnum.CharAdvancePreview.SkillLevelMax,
+      nMaxSkillLevel = nMaxSkillLevel
+    })
+  end
+  if bSkinUnlock then
+    table.insert(tbAllPreview, {
+      nType = AllEnum.CharAdvancePreview.SkinUnlock
+    })
+  end
+  return mapAttrBefore, mapAttrAfter, tbAllPreview
+end
+
+function PlayerCharData:GetGrowthPreview(nCharId)
+  local nStartClock = os.clock()
+  local mapChar = self._mapChar[nCharId]
+  local mapCharCfg = ConfigTable.GetData_Character(nCharId)
+  if mapChar == nil or mapCharCfg == nil then
+    return nil
+  end
+  local nGrade = mapCharCfg.Grade
+  local mapSequence = CacheTable.GetData("_CharRaritySequence", nGrade)
+  if mapSequence == nil or mapSequence[mapChar.nAdvance] == nil then
+    return nil
+  end
+  local nCurAdvance = mapChar.nAdvance
+  local nCurLevel = mapChar.nLevel
+  local nTargetAdvance, nNextWorldClass = self:GetWorldClassMaxAdvance(nCharId)
+  local nTargetLevel = nCurLevel
+  if nCurAdvance < nTargetAdvance then
+    nTargetLevel = math.max(nCurLevel, mapSequence[nTargetAdvance - 1].LvLimit)
+  end
+  local tbExpItemId, tbExpValue, tbExpBag = {}, {}, {}
+  for i, value in ipairs(self.tbItemExp) do
+    tbExpItemId[i] = value.nItemId
+    tbExpValue[i] = value.nExpValue
+    tbExpBag[i] = PlayerData.Item:GetItemCountByID(value.nItemId)
+  end
+  
+  local function CalUpgradeSegments(bLimitByBag)
+    local tbStock = {}
+    for i = 1, #tbExpBag do
+      tbStock[i] = tbExpBag[i]
+    end
+    local tbSegment = {}
+    local nGoldSum, nLackExpSum = 0, 0
+    for nAdvance = nCurAdvance, nTargetAdvance - 1 do
+      local nStartLevel = nAdvance == nCurAdvance and nCurLevel or mapSequence[nAdvance - 1].LvLimit
+      local nStartExp = nAdvance == nCurAdvance and mapChar.nRankExp or 0
+      local nEndLevel = mapSequence[nAdvance].LvLimit
+      local nNeedExp = math.max(self:CalUpgradeExp(nGrade, nStartLevel, nEndLevel, nStartExp), 0)
+      local tbCost = {}
+      local nCostExp = 0
+      if 0 < nNeedExp then
+        local tbHas = tbStock
+        if not bLimitByBag then
+          tbHas = {}
+          for i = 1, #tbExpValue do
+            tbHas[i] = math.ceil(nNeedExp / tbExpValue[i])
+          end
+        end
+        local tbAlloc = self:CalCostProportion(nNeedExp, tbExpValue, tbHas)
+        for i = 1, #tbExpValue do
+          tbCost[i] = tbAlloc[i] or 0
+          nCostExp = nCostExp + tbCost[i] * tbExpValue[i]
+        end
+        if bLimitByBag then
+          for i = 1, #tbExpValue do
+            tbStock[i] = tbStock[i] - tbCost[i]
+          end
+        end
+      end
+      local nLackExp = math.max(nNeedExp - nCostExp, 0)
+      local nGold = math.min(nCostExp, nNeedExp) * self.goldperExp
+      nGoldSum = nGoldSum + nGold
+      nLackExpSum = nLackExpSum + nLackExp
+      local tbMat = {}
+      for i = 1, #tbExpValue do
+        table.insert(tbMat, {
+          nItemId = tbExpItemId[i],
+          nExpValue = tbExpValue[i],
+          nCost = tbCost[i] or 0
+        })
+      end
+      table.insert(tbSegment, {
+        nAdvance = nAdvance,
+        nStartLevel = nStartLevel,
+        nEndLevel = nEndLevel,
+        nNeedExp = nNeedExp,
+        nCostExp = nCostExp,
+        nWasteExp = math.max(nCostExp - nNeedExp, 0),
+        nLackExp = nLackExp,
+        nGold = nGold,
+        tbMat = tbMat
+      })
+    end
+    return tbSegment, nGoldSum, nLackExpSum
+  end
+  
+  local tbUpgradeSegment, nUpgradeGold, nUpgradeLackExp = CalUpgradeSegments(true)
+  local bUpgradeLimitByBag = nUpgradeLackExp == 0
+  if not bUpgradeLimitByBag then
+    tbUpgradeSegment, nUpgradeGold = CalUpgradeSegments(false)
+  end
+  local tbUpgradeMat, mapUpgradeIndex = {}, {}
+  for _, mapSegment in ipairs(tbUpgradeSegment) do
+    for _, mapMat in ipairs(mapSegment.tbMat) do
+      if 0 < mapMat.nCost then
+        local nIndex = mapUpgradeIndex[mapMat.nItemId]
+        if nIndex == nil then
+          table.insert(tbUpgradeMat, {
+            nId = mapMat.nItemId,
+            nNeed = 0
+          })
+          nIndex = #tbUpgradeMat
+          mapUpgradeIndex[mapMat.nItemId] = nIndex
+        end
+        tbUpgradeMat[nIndex].nNeed = tbUpgradeMat[nIndex].nNeed + mapMat.nCost
+      end
+    end
+  end
+  for _, v in ipairs(tbUpgradeMat) do
+    v.nHas = PlayerData.Item:GetItemCountByID(v.nId)
+    v.nLack = math.max(v.nNeed - v.nHas, 0)
+  end
+  local tbNeedMat, mapNeedIndex = {}, {}
+  local nAdvanceGold = 0
+  for nAdvance = nCurAdvance + 1, nTargetAdvance do
+    local mapAdvanceCfg = ConfigTable.GetData("CharacterAdvance", 100 * nCharId + nAdvance)
+    if mapAdvanceCfg ~= nil then
+      for i = 1, 4 do
+        local nItemId = mapAdvanceCfg["Tid" .. i]
+        local nItemNum = mapAdvanceCfg["Qty" .. i]
+        if type(nItemId) == "number" and type(nItemNum) == "number" and 0 < nItemId and 0 < nItemNum then
+          local nIndex = mapNeedIndex[nItemId]
+          if nIndex == nil then
+            table.insert(tbNeedMat, {nId = nItemId, nCount = 0})
+            nIndex = #tbNeedMat
+            mapNeedIndex[nItemId] = nIndex
+          end
+          tbNeedMat[nIndex].nCount = tbNeedMat[nIndex].nCount + nItemNum
+        end
+      end
+      nAdvanceGold = nAdvanceGold + (mapAdvanceCfg.GoldQty or 0)
+    end
+  end
+  local tbFillStep, tbFillUseItem, tbShowNeedItem = {}, {}, {}
+  if 0 < #tbNeedMat then
+    local tbFillNeed = {}
+    for _, v in ipairs(tbNeedMat) do
+      table.insert(tbFillNeed, {
+        nId = v.nId,
+        nCount = v.nCount
+      })
+    end
+    tbFillStep, tbFillUseItem, tbShowNeedItem = PlayerData.Item:AutoFillMat(tbFillNeed)
+  end
+  local mapAfterFill = {}
+  for _, v in ipairs(tbShowNeedItem) do
+    mapAfterFill[v.nId] = v.nCount
+  end
+  local tbAdvanceMat = {}
+  local bAdvanceMatEnough = true
+  for _, v in ipairs(tbNeedMat) do
+    local nHas = PlayerData.Item:GetItemCountByID(v.nId)
+    local nAfterFill = mapAfterFill[v.nId] or nHas - (tbFillUseItem[v.nId] or 0)
+    local nLack = math.max(v.nCount - nAfterFill, 0)
+    if 0 < nLack then
+      bAdvanceMatEnough = false
+    end
+    table.insert(tbAdvanceMat, {
+      nId = v.nId,
+      nNeed = v.nCount,
+      nHas = nHas,
+      nAfterFill = nAfterFill,
+      nLack = nLack
+    })
+  end
+  local mapAttrBefore, mapAttrAfter, tbAllPreview = self:GetAdvanceAutoPreview(nCharId, nTargetAdvance, nTargetLevel)
+  local nNeedGold = math.ceil(nUpgradeGold) + nAdvanceGold
+  local nHasGold = PlayerData.Coin:GetCoinCount(AllEnum.CoinItemId.Gold)
+  local nLackGold = math.max(nNeedGold - nHasGold, 0)
+  local mapPreview = {
+    nCharId = nCharId,
+    nCurAdvance = nCurAdvance,
+    nCurLevel = nCurLevel,
+    nTargetAdvance = nTargetAdvance,
+    nTargetLevel = nTargetLevel,
+    nNextWorldClass = nNextWorldClass,
+    tbUpgradeSegment = tbUpgradeSegment,
+    nUpgradeLackExp = nUpgradeLackExp,
+    bUpgradeLimitByBag = bUpgradeLimitByBag,
+    tbUpgradeMat = tbUpgradeMat,
+    nUpgradeGold = math.ceil(nUpgradeGold),
+    tbAdvanceMat = tbAdvanceMat,
+    nAdvanceGold = nAdvanceGold,
+    nNeedGold = nNeedGold,
+    nHasGold = nHasGold,
+    nLackGold = nLackGold,
+    bReachable = nUpgradeLackExp == 0 and bAdvanceMatEnough and nLackGold == 0,
+    tbFillStep = tbFillStep,
+    tbFillUseItem = tbFillUseItem,
+    tbShowNeedItem = tbShowNeedItem,
+    mapAttrBefore = mapAttrBefore,
+    mapAttrAfter = mapAttrAfter,
+    tbAllPreview = tbAllPreview
+  }
+  printLog(string.format("角色一键养成预览 总耗时 %.3fms，角色:%s，阶数:%d->%d，等级:%d->%d，升级段:%d，升阶材料:%d种，可达成:%s", (os.clock() - nStartClock) * 1000, tostring(nCharId), nCurAdvance, nTargetAdvance, nCurLevel, nTargetLevel, #tbUpgradeSegment, #tbAdvanceMat, tostring(mapPreview.bReachable)))
+  return mapPreview
+end
+
 function PlayerCharData:GetAllCharCount()
   local nChar = 0
   for _, _ in pairs(self._mapChar) do
@@ -1657,6 +1920,35 @@ function PlayerCharData:CharAdvance(nCharId, callback)
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.char_advance_req, mapMsg, nil, msgCallback)
+end
+
+function PlayerCharData:CharAdvanceAuto(nCharId, tbMat, callback)
+  if self._mapChar[nCharId] == nil then
+    printError("角色不存在，角色id：" .. tostring(nCharId))
+    return
+  end
+  local tbItems = {}
+  for _, mapMat in pairs(tbMat or {}) do
+    if mapMat.nCost > 0 then
+      table.insert(tbItems, {
+        Id = 0,
+        Qty = mapMat.nCost,
+        Tid = mapMat.nItemId
+      })
+    end
+  end
+  local mapMsg = {CharId = nCharId, Items = tbItems}
+  
+  local function msgCallback(_, mapMsgData)
+    self._mapChar[nCharId].nLevel = mapMsgData.Level
+    self._mapChar[nCharId].nRankExp = mapMsgData.Exp
+    self._mapChar[nCharId].nAdvance = mapMsgData.Advance
+    if callback ~= nil then
+      callback(mapMsgData.Level, mapMsgData.Exp, mapMsgData.Advance)
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.char_advance_auto_req, mapMsg, nil, msgCallback)
 end
 
 function PlayerCharData:CharAdvanceReward(nCharId, nAdvance, callback)

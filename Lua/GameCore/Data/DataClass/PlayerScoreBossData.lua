@@ -227,6 +227,7 @@ function PlayerScoreBossData:SendEnterScoreBossApplyReq(nLevelId, nBuildId)
 end
 
 function PlayerScoreBossData:EnterScoreBossInstance(nLevelId, nBuildId)
+  self.BattleLv = 0
   self._EntryTime = CS.ClientManager.Instance.serverTimeStampWithTimeZone
   self.entryLevelId = nLevelId
   self.entryBuild = nBuildId

@@ -97,6 +97,7 @@ local mapConfig = {
   [PanelId.ChooseHomePageSkinPanel] = {bEvent = true},
   [PanelId.CharacterSkinPanel] = {bEvent = true},
   [PanelId.InfinityTowerSelectTower] = {bEvent = true},
+  [PanelId.InfinityTowerSeasonSelectTower] = {bEvent = true},
   [PanelId.BattlePass] = {bEvent = true},
   [PanelId.Achievement] = {bEvent = true},
   [PanelId.EquipmentInstanceLevelSelect] = {bEvent = true},
@@ -126,7 +127,8 @@ local mapConfig = {
   [PanelId.TrialSkinFormationScenePanel] = {bEvent = true},
   [PanelId.DormPanel] = {bEvent = true},
   [PanelId.DormRoomSelectPanel] = {bEvent = true},
-  [PanelId.ActivityLevelsSelectPanel_20104] = {bEvent = true}
+  [PanelId.ActivityLevelsSelectPanel_20104] = {bEvent = true},
+  [PanelId.BuildGeneratorPanel] = {bEvent = true}
 }
 
 function TopBarCtrl:CreateCoin(tbCoin, bHideCoinAdd)
@@ -238,7 +240,7 @@ function TopBarCtrl:GetCoinCount(nId)
   if nId == AllEnum.CoinItemId.FREESTONE or nId == AllEnum.CoinItemId.STONE then
     return PlayerData.Coin:GetCoinCount(AllEnum.CoinItemId.FREESTONE) + PlayerData.Coin:GetCoinCount(AllEnum.CoinItemId.STONE)
   elseif nId == AllEnum.CoinItemId.StarTowerSweepTick or nId == AllEnum.CoinItemId.StarTowerSweepTickLimit then
-    return PlayerData.Coin:GetCoinCount(AllEnum.CoinItemId.StarTowerSweepTick) + PlayerData.Coin:GetCoinCount(AllEnum.CoinItemId.StarTowerSweepTickLimit)
+    return PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.StarTowerSweepTick) + PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.StarTowerSweepTickLimit)
   else
     return PlayerData.Item:GetItemCountByID(nId)
   end

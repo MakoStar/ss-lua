@@ -858,4 +858,19 @@ function PanelManager.CheckInTransition()
   return false
 end
 
+function PanelManager.SetPanelTempDuration(nPanelId, nDuration)
+  for nIndex, objPanel in ipairs(tbBackHistory) do
+    if objPanel._nPanelId == nPanelId then
+      objPanel.TMP_DURATION = nDuration or nil
+      return
+    end
+  end
+  for nIndex, objPanel in ipairs(tbDisposablePanel) do
+    if objPanel._nPanelId == nPanelId then
+      objPanel.TMP_DURATION = nDuration or nil
+      return
+    end
+  end
+end
+
 return PanelManager

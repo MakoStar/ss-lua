@@ -46,6 +46,7 @@ function StarTowerFastBattlePanel:Awake()
   StarTowerSettingGate.Start(self.LevelData)
   self.LevelData:Init(tbStarTowerInfo.Meta, tbStarTowerInfo.Room, tbStarTowerInfo.Bag)
   EventManager.Hit("SetStarTowerSweepData", self.LevelData)
+  PlayerData.Board:TryRandomBoardIndex()
   self.tbTeam = self.LevelData.tbTeam
   self.tbDisc = self.LevelData.tbDisc
   self.mapCharData = self.LevelData.mapCharData

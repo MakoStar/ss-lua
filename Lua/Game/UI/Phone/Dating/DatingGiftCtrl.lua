@@ -1,5 +1,4 @@
 local DatingGiftCtrl = class("DatingGiftCtrl", BaseCtrl)
-local WwiseAudioMgr = CS.WwiseAudioManager.Instance
 DatingGiftCtrl._mapNodeConfig = {
   txtTips = {
     sComponentName = "TMP_Text",
@@ -157,6 +156,7 @@ function DatingGiftCtrl:RefreshSendGift()
     }
   end
   self.tbChooseItem = {}
+  self:StopProgressAnim()
   self._mapNode.rectPreProgress.gameObject:SetActive(false)
   local affinityData = PlayerData.Char:GetCharAffinityData(self.nCharId)
   self.curFavourLevel = affinityData.Level
@@ -277,7 +277,15 @@ function DatingGiftCtrl:GetCharAffinityAnim(nLevel, nNewLevel)
   end
 end
 
+function DatingGiftCtrl:StopProgressAnim(bComplete)
+  if nil ~= self.seqPreProgress then
+    self.seqPreProgress:Kill(bComplete == true)
+    self.seqPreProgress = nil
+  end
+end
+
 function DatingGiftCtrl:PlayPreProgressAnim(mapBefore, mapAfter)
+  self:StopProgressAnim(true)
   local bMaxLv = mapAfter.nLevel == mapAfter.nMaxLevel
   local nAddLevel = mapAfter.nLevel - mapBefore.nLevel
   local nAddCount = 0
@@ -326,73 +334,7 @@ function DatingGiftCtrl:PlayPreProgressAnim(mapBefore, mapAfter)
     end)
   end
   sequence:SetUpdate(true)
-  nAllTime = nAllTime + 0.2
-  EventManager.Hit(EventId.TemporaryBlockInput, nAllTime)
-end
-
-function DatingGiftCtrl:PlayProgressAnim(mapBefore, mapAfter)
-  local bMaxLv = mapAfter.nLevel == mapAfter.nMaxLevel
-  local nAddLevel = mapAfter.nLevel - mapBefore.nLevel
-  local nAddCount = 0
-  if nAddLevel == 0 then
-    nAddCount = 1
-  elseif 0 < mapAfter.nExp then
-    nAddCount = nAddLevel + 1
-  else
-    nAddCount = nAddLevel
-  end
-  local nAniTime = 0.2
-  if nAddCount < 6 then
-    nAniTime = 0.2
-  elseif 6 <= nAddCount then
-    nAniTime = 0.1
-  end
-  local nBeforeToMaxTime = nAniTime * (1 - mapBefore.nExp / mapBefore.nMaxExp)
-  local nBeforeToAfterTime = nAniTime * ((mapAfter.nExp - mapBefore.nExp) / mapAfter.nMaxExp)
-  local nZeroToAfterTime = nAniTime * mapAfter.nExp / mapAfter.nMaxExp
-  local nAllTime = 0
-  local heigth = self._mapNode.rectPreProgress.sizeDelta.y
-  local sequence = DOTween.Sequence()
-  for i = 1, nAddCount - 1 do
-    local nTime = i == 1 and nBeforeToMaxTime or nAniTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(self.progressBarWidth, heigth), nTime))
-    sequence:AppendCallback(function()
-      self._mapNode.rectProgress.sizeDelta = Vector2(0, heigth)
-    end)
-  end
-  if bMaxLv then
-    local nTime = 1 < nAddCount and nAniTime or nBeforeToMaxTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(self.progressBarWidth, heigth), nTime))
-  elseif mapAfter.nExp > 0 then
-    local nTime = 1 < nAddCount and nZeroToAfterTime or nBeforeToAfterTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    local width = self.progressBarWidth * mapAfter.nExp / mapAfter.nMaxExp
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(width, heigth), nTime))
-  elseif mapAfter.nExp == 0 then
-    local nTime = 1 < nAddCount and nAniTime or nBeforeToMaxTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(self.progressBarWidth, heigth), nTime))
-    sequence:AppendCallback(function()
-      self._mapNode.rectProgress.sizeDelta = Vector2(0, heigth)
-    end)
-  end
-  sequence:SetUpdate(true)
-  nAllTime = nAllTime + 0.2
-  EventManager.Hit(EventId.TemporaryBlockInput, nAllTime)
+  self.seqPreProgress = sequence
 end
 
 function DatingGiftCtrl:Awake()
@@ -412,6 +354,7 @@ function DatingGiftCtrl:OnEnable()
 end
 
 function DatingGiftCtrl:OnDisable()
+  self:StopProgressAnim()
   for nInstanceId, objCtrl in pairs(self.tbGridCtrl) do
     self:UnbindCtrlByNode(objCtrl)
     self.tbGridCtrl[nInstanceId] = nil
@@ -593,6 +536,7 @@ function DatingGiftCtrl:OnEvent_AffinityChange(charId, curLevel, lastFavourLevel
   local affinityData = PlayerData.Char:GetCharAffinityData(self.nCharId)
   self.curFavourLevel = curLevel
   self.curFavourExp = affinityData.Exp
+  self:StopProgressAnim()
   self._mapNode.rectProgress.gameObject:SetActive(true)
   self._mapNode.rectPreProgress.gameObject:SetActive(false)
   self:RefreshAffinityLevel()

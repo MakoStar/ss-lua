@@ -64,6 +64,10 @@ StarTowerBuildDetailCtrl._mapNodeConfig = {
   EditInvalid = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_EditBuild"
+  },
+  btnShare = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Share"
   }
 }
 StarTowerBuildDetailCtrl._mapEventConfig = {
@@ -83,6 +87,7 @@ function StarTowerBuildDetailCtrl:InitPanel()
   self._mapNode.btnDelete.gameObject:SetActive(bEditable)
   self._mapNode.btnRename.gameObject:SetActive(bEditable)
   self._mapNode.BtnEntrance.gameObject:SetActive(not PlayerData.Build:IsLimitedTrialBuild(self.mapBuild.nBuildId))
+  self._mapNode.btnShare.gameObject:SetActive(false)
   if self.mapBuild.bPreference ~= nil then
     self._mapNode.btn_PreferenceIcon.interactable = self.mapBuild.bPreference
     NovaAPI.SetTMPColor(self._mapNode.txtLike, self.mapBuild.bPreference and Color(0.14901960784313725, 0.25882352941176473, 0.47058823529411764) or Color(0.5803921568627451, 0.6666666666666666, 0.7529411764705882))
@@ -356,6 +361,16 @@ function StarTowerBuildDetailCtrl:OnEvent_ContentChangeTab(nIdx)
     sEdit = orderedFormat(ConfigTable.GetUIText("BuildDetail_NoteModifiyTitle"), nModifiyCount)
   end
   NovaAPI.SetTMPText(self._mapNode.txtEdit, sEdit)
+end
+
+function StarTowerBuildDetailCtrl:OnBtnClick_Share()
+  local sCode = PlayerData.Build:PackShareCodeByBuild(clone(self.mapBuild))
+  if sCode == nil then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_CodePackErr"))
+    return
+  end
+  CS.UnityEngine.GUIUtility.systemCopyBuffer = sCode
+  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Share_Suc"))
 end
 
 return StarTowerBuildDetailCtrl

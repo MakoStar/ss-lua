@@ -33,6 +33,16 @@ MallRecommendCtrl._mapNodeConfig = {
 }
 MallRecommendCtrl._mapEventConfig = {MallOrderClear = "Refresh"}
 
+local function GetPackageCfg(sId)
+  local tbPackage = ConfigTable.Get("MallPackage")
+  local mapCfg = tbPackage ~= nil and tbPackage[sId] or nil
+  if mapCfg ~= nil then
+    return mapCfg
+  end
+  local tbCustom = ConfigTable.Get("MallCustomPackage")
+  return tbCustom ~= nil and tbCustom[sId] or nil
+end
+
 function MallRecommendCtrl:Refresh()
   if self._panel.nCurTog ~= AllEnum.MallToggle.Recommend then
     return
@@ -117,7 +127,12 @@ function MallRecommendCtrl:AddBanner()
         nEndTime = nEndTime
       })
     elseif mapData.ItemType == GameEnum.MallAdvRecommendItemType.Package or mapData.ItemType == GameEnum.MallAdvRecommendItemType.Skin then
-      local packageConfig = ConfigTable.GetData("MallPackage", mapData.ItemId)
+      local packageConfig
+      if mapData.ItemType == GameEnum.MallAdvRecommendItemType.Package then
+        packageConfig = GetPackageCfg(mapData.ItemId)
+      else
+        packageConfig = ConfigTable.GetData("MallPackage", mapData.ItemId)
+      end
       if packageConfig == nil then
         return
       end
@@ -425,7 +440,7 @@ function MallRecommendCtrl:OnBtnClick_Banner()
     EventManager.Hit("OpenMallTog", AllEnum.MallToggle.MonthlyCard)
   elseif bannerData.nType == GameEnum.MallAdvRecommendItemType.Package then
     local nItemId = bannerData.nItemId
-    local mapData = ConfigTable.GetData("MallPackage", nItemId)
+    local mapData = GetPackageCfg(nItemId)
     if mapData == nil then
       return
     end

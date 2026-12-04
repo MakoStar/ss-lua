@@ -379,6 +379,10 @@ function RaidRewardCtrl:PlayExpAni(mapBefore)
     nMaxLevel = PlayerData.Base:GetMaxWorldClass(),
     nMaxExp = nFullExp
   }
+  if mapAfter.nLevel == mapBefore.nLevel and mapAfter.nExp == mapBefore.nExp then
+    self:RefreshExp(mapAfter.nLevel, mapAfter.nExp)
+    return
+  end
   local bMaxLv = mapAfter.nLevel == mapAfter.nMaxLevel
   local nAddLevel = mapAfter.nLevel - mapBefore.nLevel
   local nAddCount = 0

@@ -317,7 +317,7 @@ function MiningGameCtrl:OnBtnClick_OpenTask()
   if controllConfig == nil then
     return
   end
-  if controllConfig.UseType == GameEnum.ActivityUseType.Group then
+  if controllConfig.UseType == GameEnum.ActivityUseType.Middle then
     if PlayerData.Activity:IsActivityInActivityGroup(self.nActId) then
       local mapActivityData = ConfigTable.GetData("Activity", self.nActId)
       local actGroupId = mapActivityData.MidGroupId
@@ -325,7 +325,7 @@ function MiningGameCtrl:OnBtnClick_OpenTask()
       local taskActId = actGroupData:GetActivityDataByIndex(AllEnum.ActivityThemeFuncIndex.Task).ActivityId
       local taskActData = PlayerData.Activity:GetActivityDataById(taskActId)
       if taskActData ~= nil and taskActData:CheckActivityOpen() then
-        EventManager.Hit(EventId.OpenPanel, PanelId.Task_11100, taskActId, GameEnum.ActivityTaskTabType.Tab4)
+        EventManager.Hit(EventId.OpenPanel, PanelId.Task_10114, taskActId, GameEnum.ActivityTaskTabType.Tab4)
         return
       end
       RedDotManager.UnRegisterNode(RedDotDefine.Activity_Group_Task_Group, {

@@ -393,6 +393,7 @@ end
 
 function MainlineMonsterInfoCtrl:OnCloseAnimFinish()
   self.gameObject:SetActive(false)
+  EventManager.Hit("MonsterInfoClosed", self)
 end
 
 function MainlineMonsterInfoCtrl:GetAttritubeTypeSizeText(sizeType)

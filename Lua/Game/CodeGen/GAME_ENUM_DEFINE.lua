@@ -52,7 +52,8 @@ GameEnum.handbookType = {
   StorySet = 5,
   DormSkin = 6,
   DormFurniture = 7,
-  StoryReview = 8
+  StoryReview = 8,
+  BGMPlayer = 9
 }
 GameEnum.roguelikeLevelStyle = {
   CountrySide = 1,
@@ -575,7 +576,8 @@ GameEnum.itemType = {
   HuntPermit = 17,
   SoldierItem = 18,
   DormFurniture = 19,
-  DormHonor = 20
+  DormHonor = 20,
+  BattlePassExp = 21
 }
 GameEnum.expireType = {
   ExpireMin = 1,
@@ -1507,7 +1509,8 @@ GameEnum.effectType = {
   ELEMENTTYPE_ATTR_ASSIGNMENT = 60,
   DAMAGETYPE_ATTR_ASSIGNMENT = 61,
   ELEMENTTYPE_ATTR_PERCENT_ASSIGNMENT = 62,
-  DAMAGETYPE_ATTR_PERCENT_ASSIGNMENT = 63
+  DAMAGETYPE_ATTR_PERCENT_ASSIGNMENT = 63,
+  MAX_CD_CHANGED = 64
 }
 GameEnum.stateAttributeType = {
   NONE = 0,
@@ -1552,7 +1555,8 @@ GameEnum.stateAttributeType = {
   INDEFENSE = 39,
   DODGE = 40,
   TOUGHNESS_BORKEN = 41,
-  MAX = 42
+  CANNOT_GAIN_SHIELD = 42,
+  MAX = 43
 }
 GameEnum.playerAttributeType = {
   ADD_ENERGY = 0,
@@ -1975,7 +1979,8 @@ GameEnum.activityType = {
   MailBind = 28,
   NewStory = 30,
   MallLogin = 31,
-  SignIn = 32
+  SignIn = 32,
+  Gingerbread = 33
 }
 GameEnum.activityOpenType = {
   None = 0,
@@ -2424,7 +2429,8 @@ GameEnum.OpenFuncType = {
   GuideMission = 36,
   Soldier = 37,
   ActivityReview = 38,
-  BuildGenerator = 39
+  BuildGenerator = 39,
+  FastAdvance = 40
 }
 GameEnum.TowerQuestType = {Core = 1, Normal = 2}
 GameEnum.poolType = {Elite = 1, Boss = 2}
@@ -2679,7 +2685,8 @@ GameEnum.activityThemeType = {
   LongestDay_10112 = 20,
   BreakOut_30104 = 21,
   DustDawn_20104 = 22,
-  UnchartedMap_10113 = 23
+  UnchartedMap_10113 = 23,
+  MapleLeaf_10114 = 24
 }
 GameEnum.ActivityLevelType = {
   Explore = 1,
@@ -2804,6 +2811,7 @@ GameEnum.AdventureActorElementTriggerType = {
   None = 0,
   FireElementTriggerType1 = 11,
   FireElementTriggerType2 = 12,
+  FireElementTriggerType3 = 13,
   WaterElementTriggerType1 = 21,
   WaterElementTriggerType2 = 22,
   LightElementTriggerType1 = 31,
@@ -3489,5 +3497,18 @@ GameEnum.EventOptionTag = {
   Note90016 = 16,
   Note90017 = 17,
   Coin = 18
+}
+GameEnum.BGMType = {
+  Disc = 1,
+  Avg = 2,
+  Sys = 3
+}
+GameEnum.ITSeasonStageType = {Normal = 1, Hard = 2}
+GameEnum.InfinityTowerFloorType = {Normal = 1, Season = 2}
+GameEnum.SoldierDirectDamageType = {
+  None = 1,
+  Partner = 2,
+  PassiveSkill = 3,
+  Item = 4
 }
 return GameEnum

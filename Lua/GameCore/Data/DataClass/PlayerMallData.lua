@@ -6,6 +6,7 @@ local ModuleManager = require("GameCore.Module.ModuleManager")
 local ClientManager = CS.ClientManager.Instance
 local WwiseAudioMgr = CS.WwiseAudioManager.Instance
 local SDKManager = CS.SDKManager.Instance
+local RapidJson = require("rapidjson")
 local DisplayMode = {
   Hide = 0,
   End = 1,
@@ -32,15 +33,21 @@ function PlayerMallData:Init()
   self._bProcessingOrder = false
   self._timerOrderCollect = nil
   self._timerOrderWait = nil
+  self._bOrderBatchDirect = false
+  self._mapPendingOrderReward = nil
   self._tbPackagePage = {}
   self._tbExchangeShop = {}
   self._tbPackage = {}
+  self._tbCustomPackage = {}
+  self._tbNextCustomPackage = nil
+  self._mapCustomSelect = nil
   self._mapActivityProduct = {}
   self._mapActivityCfgByActId = {}
   self._sActivityNewId = nil
   EventManager.Add("OnSdkPaySuc", PlayerMallData, self.OnEvent_PayRespone)
   EventManager.Add("OnSdkPayFail", PlayerMallData, self.OnEvent_PayRespone)
   EventManager.Add(EventId.IsNewDay, self, self.OnEvent_NewDay)
+  EventManager.Add("Event_MainViewPopUpEnd", self, self.OnEvent_MainViewPopUpEnd)
   self:ProcessExchangeShop()
   self:ProcessPackagePage()
   self:ProcessMallActivityCfg()
@@ -60,15 +67,21 @@ function PlayerMallData:UnInit()
   self._bProcessingOrder = false
   self._timerOrderCollect = nil
   self._timerOrderWait = nil
+  self._bOrderBatchDirect = false
+  self._mapPendingOrderReward = nil
   self._tbPackagePage = nil
   self._tbExchangeShop = nil
   self._tbPackage = nil
+  self._tbCustomPackage = nil
+  self._tbNextCustomPackage = nil
+  self._mapCustomSelect = nil
   self._mapActivityProduct = nil
   self._mapActivityCfgByActId = nil
   self._sActivityNewId = nil
   EventManager.Remove("OnSdkPaySuc", PlayerMallData, self.OnEvent_PayRespone)
   EventManager.Remove("OnSdkPayFail", PlayerMallData, self.OnEvent_PayRespone)
   EventManager.Remove(EventId.IsNewDay, self, self.OnEvent_NewDay)
+  EventManager.Remove("Event_MainViewPopUpEnd", self, self.OnEvent_MainViewPopUpEnd)
 end
 
 function PlayerMallData:GetExchangeShop()
@@ -196,6 +209,34 @@ function PlayerMallData:BuyPackage(sId, sStatistical)
   end
   
   self:SendMallPackageOrderReq(sId, callback)
+end
+
+function PlayerMallData:BuyCustomPackage(sId, sStatistical)
+  local tbItemId = self:GetCustomSelectItemIds(sId)
+  if tbItemId == nil then
+    printError("自定义礼包自选格子未选完，礼包id：" .. tostring(sId))
+    return false
+  end
+  local tab = {}
+  table.insert(tab, {
+    "role_id",
+    tostring(PlayerData.Base._nPlayerId)
+  })
+  NovaAPI.UserEventUpload("purchase_click", tab)
+  
+  local function callback(mapData)
+    self._mapOrderId[mapData.ExtraData] = {
+      nOrderId = mapData.Id,
+      StatisticalGroup = sStatistical,
+      nType = AllEnum.RMBOrderType.Mall
+    }
+    EventManager.Hit(EventId.BlockInput, true)
+    self._nOrderIdPaying = mapData.Id
+    SDKManager:Pay(sId, mapData.NotifyUrl, mapData.ExtraData)
+  end
+  
+  self:SendMallCustomPackageOrderReq(sId, tbItemId, callback)
+  return true
 end
 
 function PlayerMallData:BuyReengagementPackage(sId, sStatistical)
@@ -518,12 +559,9 @@ function PlayerMallData:UpdateNextMallPackage()
     
     ForEachTableLine(DataTable.MallPackage, func_ForEach_Package)
   else
-    local nCount = #self._tbNextMallPackage
-    if 0 < nCount then
-      for i = nCount, -1 do
-        if nServerTimeStamp >= self._tbNextMallPackage[i].nListTime then
-          table.remove(self._tbNextMallPackage, i)
-        end
+    for i = #self._tbNextMallPackage, 1, -1 do
+      if nServerTimeStamp >= self._tbNextMallPackage[i].nListTime then
+        table.remove(self._tbNextMallPackage, i)
       end
     end
   end
@@ -538,6 +576,331 @@ function PlayerMallData:GetPackageToggle(nTag)
     return AllEnum.MallToggle.Skin
   elseif nTag == GameEnum.MallItemType.Furniture then
     return AllEnum.MallToggle.Furniture
+  end
+  return nil
+end
+
+local function ParseItemsCfg(sItems)
+  local tbItem = {}
+  for k, v in pairs(decodeJson(sItems)) do
+    local nId, nCount = tonumber(k), tonumber(v)
+    if nId ~= nil and nCount ~= nil then
+      local mapItemCfg = ConfigTable.GetData_Item(nId)
+      table.insert(tbItem, {
+        nId = nId,
+        nCount = nCount,
+        nRarity = mapItemCfg and mapItemCfg.Rarity or 0
+      })
+    end
+  end
+  table.sort(tbItem, function(a, b)
+    if a.nRarity ~= b.nRarity then
+      return a.nRarity < b.nRarity
+    end
+    return a.nId < b.nId
+  end)
+  return tbItem
+end
+
+function PlayerMallData:GetCustomPackageCfg(sId)
+  return ConfigTable.GetData("MallCustomPackage", sId)
+end
+
+local sCustomSelectKey = "Mall_Custom_Select"
+local sCustomNewKey = "Mall_CustomPackage_New"
+
+function PlayerMallData:GetCustomSelectMap()
+  if self._mapCustomSelect == nil then
+    self._mapCustomSelect = {}
+    for sId, mapSlot in pairs(decodeJson(LocalData.GetPlayerLocalData(sCustomSelectKey))) do
+      if type(mapSlot) == "table" then
+        local mapSelect = {}
+        for sSlot, nItemId in pairs(mapSlot) do
+          local nSlot, nId = tonumber(sSlot), tonumber(nItemId)
+          if nSlot ~= nil and nId ~= nil then
+            mapSelect[nSlot] = nId
+          end
+        end
+        self._mapCustomSelect[sId] = mapSelect
+      end
+    end
+  end
+  return self._mapCustomSelect
+end
+
+function PlayerMallData:SaveCustomSelect()
+  local mapSave = {}
+  for sId, mapSelect in pairs(self:GetCustomSelectMap()) do
+    local mapSlot = {}
+    local bHas = false
+    for nSlot, nItemId in pairs(mapSelect) do
+      mapSlot[tostring(nSlot)] = nItemId
+      bHas = true
+    end
+    if bHas then
+      mapSave[sId] = mapSlot
+    end
+  end
+  LocalData.SetPlayerLocalData(sCustomSelectKey, next(mapSave) ~= nil and RapidJson.encode(mapSave) or "")
+end
+
+function PlayerMallData:CleanCustomSelect(tbServerList)
+  local mapStock = {}
+  for _, v in pairs(tbServerList or {}) do
+    mapStock[v.Id] = v.Stock
+  end
+  local nServerTimeStamp = ClientManager.serverTimeStamp
+  local mapSelect = self:GetCustomSelectMap()
+  local bChanged = false
+  for sId, _ in pairs(mapSelect) do
+    local mapCfg = self:GetCustomPackageCfg(sId)
+    local nStock = mapStock[sId]
+    local nDeListTime = mapCfg and PlayerData.Shop:ChangeToTimeStamp(mapCfg.DeListTime) or 0
+    if mapCfg == nil or nStock == nil or nStock <= 0 or 0 < nDeListTime and nServerTimeStamp >= nDeListTime then
+      mapSelect[sId] = nil
+      bChanged = true
+    end
+  end
+  if bChanged then
+    self:SaveCustomSelect()
+  end
+end
+
+function PlayerMallData:GetCustomPackageFixedItems(sId)
+  local mapCfg = self:GetCustomPackageCfg(sId)
+  if mapCfg == nil then
+    return {}
+  end
+  return ParseItemsCfg(mapCfg.Items)
+end
+
+function PlayerMallData:GetCustomPoolItems(nPoolId)
+  local mapPoolCfg = ConfigTable.GetData("MallCustomPackagePool", nPoolId)
+  if mapPoolCfg == nil then
+    printError("MallCustomPackagePool 配置不存在，池子id：" .. tostring(nPoolId))
+    return {}
+  end
+  return ParseItemsCfg(mapPoolCfg.Items)
+end
+
+function PlayerMallData:GetCustomPackageSlots(sId)
+  local tbSlot = {}
+  local mapCfg = self:GetCustomPackageCfg(sId)
+  if mapCfg == nil or mapCfg.CustomPools == nil then
+    return tbSlot
+  end
+  local mapSelect = self:GetCustomSelectMap()[sId] or {}
+  for nSlot, nPoolId in ipairs(mapCfg.CustomPools) do
+    local mapPoolCfg = ConfigTable.GetData("MallCustomPackagePool", nPoolId)
+    table.insert(tbSlot, {
+      nSlot = nSlot,
+      nPoolId = nPoolId,
+      sPoolName = mapPoolCfg and mapPoolCfg.Name or "",
+      tbOption = self:GetCustomPoolItems(nPoolId),
+      nSelectId = mapSelect[nSlot]
+    })
+  end
+  return tbSlot
+end
+
+function PlayerMallData:SetCustomSelect(sId, nSlot, nItemId)
+  local mapCfg = self:GetCustomPackageCfg(sId)
+  if mapCfg == nil or mapCfg.CustomPools == nil or mapCfg.CustomPools[nSlot] == nil then
+    printError("自定义礼包格子不存在，礼包id：" .. tostring(sId) .. " 格子：" .. tostring(nSlot))
+    return false
+  end
+  if nItemId ~= nil then
+    local bInPool = false
+    for _, v in ipairs(self:GetCustomPoolItems(mapCfg.CustomPools[nSlot])) do
+      if v.nId == nItemId then
+        bInPool = true
+        break
+      end
+    end
+    if not bInPool then
+      printError("自定义礼包选择的道具不在池子内，礼包id：" .. tostring(sId) .. " 格子：" .. tostring(nSlot) .. " 道具：" .. tostring(nItemId))
+      return false
+    end
+  end
+  local mapAll = self:GetCustomSelectMap()
+  if mapAll[sId] == nil then
+    mapAll[sId] = {}
+  end
+  mapAll[sId][nSlot] = nItemId
+  self:SaveCustomSelect()
+  return true
+end
+
+function PlayerMallData:GetCustomSelect(sId, nSlot)
+  local mapSelect = self:GetCustomSelectMap()[sId]
+  return mapSelect and mapSelect[nSlot] or nil
+end
+
+function PlayerMallData:ClearCustomSelect(sId)
+  local mapAll = self:GetCustomSelectMap()
+  if mapAll[sId] ~= nil then
+    mapAll[sId] = nil
+    self:SaveCustomSelect()
+  end
+end
+
+function PlayerMallData:CheckCustomSelectComplete(sId)
+  return self:GetCustomSelectItemIds(sId) ~= nil
+end
+
+function PlayerMallData:GetCustomSelectItemIds(sId)
+  local mapCfg = self:GetCustomPackageCfg(sId)
+  if mapCfg == nil then
+    return nil
+  end
+  local tbItemId = {}
+  local mapSelect = self:GetCustomSelectMap()[sId] or {}
+  for nSlot = 1, mapCfg.CustomPools and #mapCfg.CustomPools or 0 do
+    local nItemId = mapSelect[nSlot]
+    if nItemId == nil then
+      return nil
+    end
+    table.insert(tbItemId, nItemId)
+  end
+  return tbItemId
+end
+
+function PlayerMallData:GetCustomPackageAllItems(sId)
+  local tbAll, mapIndex = {}, {}
+  
+  local function add(nId, nCount, nRarity)
+    local nIndex = mapIndex[nId]
+    if nIndex == nil then
+      table.insert(tbAll, {
+        nId = nId,
+        nCount = nCount,
+        nRarity = nRarity
+      })
+      mapIndex[nId] = #tbAll
+    else
+      tbAll[nIndex].nCount = tbAll[nIndex].nCount + nCount
+    end
+  end
+  
+  for _, v in ipairs(self:GetCustomPackageFixedItems(sId)) do
+    add(v.nId, v.nCount, v.nRarity)
+  end
+  for _, mapSlot in ipairs(self:GetCustomPackageSlots(sId)) do
+    if mapSlot.nSelectId ~= nil then
+      for _, v in ipairs(mapSlot.tbOption) do
+        if v.nId == mapSlot.nSelectId then
+          add(v.nId, v.nCount, v.nRarity)
+          break
+        end
+      end
+    end
+  end
+  return tbAll
+end
+
+function PlayerMallData:ParseCustomPackageList(tbList)
+  local tbPackage = {}
+  for _, v in pairs(tbList or {}) do
+    local mapCfg = self:GetCustomPackageCfg(v.Id)
+    local mapPage = mapCfg ~= nil and ConfigTable.GetData("MallPackagePage", mapCfg.GroupId, true) or nil
+    if mapPage and (v.Stock > 0 or mapCfg.DisplayMode ~= DisplayMode.Hide) then
+      local nDeListTime = PlayerData.Shop:ChangeToTimeStamp(mapCfg.DeListTime)
+      table.insert(tbPackage, {
+        sId = v.Id,
+        nCurStock = v.Stock,
+        nPageSort = mapPage.Sort,
+        nSort = mapCfg.Sort,
+        nDisplayMode = mapCfg.DisplayMode,
+        bPrioritizeDeList = 0 < nDeListTime,
+        nNextRefreshTime = nDeListTime,
+        bCustom = true
+      })
+    end
+  end
+  
+  local function comp(a, b)
+    local bEndA = a.nCurStock == 0 and a.nDisplayMode == DisplayMode.End
+    local bEndB = b.nCurStock == 0 and b.nDisplayMode == DisplayMode.End
+    if bEndA ~= bEndB then
+      return not bEndA
+    end
+    return a.nSort < b.nSort
+  end
+  
+  table.sort(tbPackage, comp)
+  return tbPackage
+end
+
+function PlayerMallData:UpdateNextCustomPackage()
+  local nServerTimeStamp = ClientManager.serverTimeStamp
+  if self._tbNextCustomPackage == nil then
+    self._tbNextCustomPackage = {}
+    
+    local function func_ForEach_Package(mapCfgData)
+      local nListTime = PlayerData.Shop:ChangeToTimeStamp(mapCfgData.ListTime)
+      if 0 < nListTime and nListTime > nServerTimeStamp then
+        table.insert(self._tbNextCustomPackage, {
+          sId = mapCfgData.Id,
+          nListTime = nListTime
+        })
+      end
+    end
+    
+    ForEachTableLine(DataTable.MallCustomPackage, func_ForEach_Package)
+  else
+    for i = #self._tbNextCustomPackage, 1, -1 do
+      if nServerTimeStamp >= self._tbNextCustomPackage[i].nListTime then
+        table.remove(self._tbNextCustomPackage, i)
+      end
+    end
+  end
+end
+
+function PlayerMallData:CalCustomPackageAutoTime(tbPackageList)
+  local tbTime = {}
+  for _, mapData in pairs(tbPackageList) do
+    if mapData.nNextRefreshTime > 0 then
+      table.insert(tbTime, mapData.nNextRefreshTime)
+    end
+  end
+  for _, mapData in pairs(self._tbNextCustomPackage or {}) do
+    table.insert(tbTime, mapData.nListTime)
+  end
+  if #tbTime == 0 then
+    return 0
+  end
+  table.sort(tbTime)
+  return tbTime[1] - ClientManager.serverTimeStamp
+end
+
+function PlayerMallData:GetCustomPackageList()
+  return self._tbCustomPackage
+end
+
+function PlayerMallData:CheckHasCustomPackageInTime()
+  local nServerTimeStamp = ClientManager.serverTimeStamp
+  local bHas = false
+  
+  local function func_ForEach_Package(mapCfgData)
+    if bHas then
+      return
+    end
+    local nListTime = PlayerData.Shop:ChangeToTimeStamp(mapCfgData.ListTime)
+    local nDeListTime = PlayerData.Shop:ChangeToTimeStamp(mapCfgData.DeListTime)
+    if nListTime <= nServerTimeStamp and (nDeListTime == 0 or nDeListTime > nServerTimeStamp) then
+      bHas = true
+    end
+  end
+  
+  ForEachTableLine(DataTable.MallCustomPackage, func_ForEach_Package)
+  return bHas
+end
+
+function PlayerMallData:GetMallCustomPackageData(sId)
+  for _, mapData in pairs(self._tbCustomPackage) do
+    if mapData.sId == sId then
+      return mapData
+    end
   end
   return nil
 end
@@ -811,7 +1174,14 @@ function PlayerMallData:ProcessOrder(bRetry)
   end
   self._bProcessingOrder = true
   self._bRetry = bRetry == true
-  if not self._bRetry then
+  self._bOrderBatchDirect = false
+  for _, mapOrder in ipairs(self._tbOrderCollect) do
+    if not mapOrder.bIndirect then
+      self._bOrderBatchDirect = true
+      break
+    end
+  end
+  if not self._bRetry and self._bOrderBatchDirect then
     self:OpenOrderWait()
   end
   self._tbWaitingOrderCollect = {}
@@ -961,8 +1331,8 @@ function PlayerMallData:CollectEnd(bError)
   if not bError then
     self:CloseOrderWait()
   end
-  local bInAdventure = ModuleManager.GetIsAdventure()
-  if PanelManager.CheckPanelOpen(PanelId.ReceiveAutoTrans) == true or PanelManager.CheckPanelOpen(PanelId.ReceivePropsTips) == true or PanelManager.CheckPanelOpen(PanelId.ReceivePropsNPC) == true or PanelManager.CheckPanelOpen(PanelId.ReceiveSpecialReward) == true or PanelManager.CheckNextPanelOpening() or bInAdventure == true then
+  if not self._bOrderBatchDirect or self:CheckOrderRewardShowConflict() then
+    self:AddPendingOrderReward(self._mapOrderReward)
     funcClear()
   else
     local sTip
@@ -973,10 +1343,50 @@ function PlayerMallData:CollectEnd(bError)
   end
 end
 
-function PlayerMallData:CollectEnqueue(nOrderId, nType)
+function PlayerMallData:CheckOrderRewardShowConflict()
+  return PanelManager.CheckPanelOpen(PanelId.ReceiveAutoTrans) == true or PanelManager.CheckPanelOpen(PanelId.ReceivePropsTips) == true or PanelManager.CheckPanelOpen(PanelId.ReceivePropsNPC) == true or PanelManager.CheckPanelOpen(PanelId.ReceiveSpecialReward) == true or PanelManager.CheckNextPanelOpening() or ModuleManager.GetIsAdventure() == true
+end
+
+function PlayerMallData:AddPendingOrderReward(mapReward)
+  if mapReward == nil then
+    return
+  end
+  if self._mapPendingOrderReward == nil then
+    self._mapPendingOrderReward = {
+      tbReward = {},
+      tbSpReward = {},
+      tbSrc = {},
+      tbDst = {}
+    }
+  end
+  for sKey, tbPending in pairs(self._mapPendingOrderReward) do
+    for _, v in ipairs(mapReward[sKey] or {}) do
+      table.insert(tbPending, v)
+    end
+  end
+end
+
+function PlayerMallData:OnEvent_MainViewPopUpEnd()
+  local mapReward = self._mapPendingOrderReward
+  if mapReward == nil then
+    return
+  end
+  if next(mapReward.tbReward) == nil and next(mapReward.tbSpReward) == nil and next(mapReward.tbDst) == nil then
+    self._mapPendingOrderReward = nil
+    return
+  end
+  if PanelManager.GetCurPanelId() ~= PanelId.MainView or self:CheckOrderRewardShowConflict() then
+    return
+  end
+  self._mapPendingOrderReward = nil
+  UTILS.OpenReceiveByReward(mapReward)
+end
+
+function PlayerMallData:CollectEnqueue(nOrderId, nType, bIndirect)
   if not self._tbOrderCollect then
     self._tbOrderCollect = {}
   end
+  bIndirect = bIndirect == true
   if self._bProcessingOrder and #self._tbOrderCollect == 0 then
     local bHasWait = false
     for _, v in pairs(self._tbWaitingOrderCollect) do
@@ -987,11 +1397,22 @@ function PlayerMallData:CollectEnqueue(nOrderId, nType)
       end
     end
     if not bHasWait then
-      table.insert(self._tbWaitingOrderCollect, {nOrderId = nOrderId, nType = nType})
+      table.insert(self._tbWaitingOrderCollect, {
+        nOrderId = nOrderId,
+        nType = nType,
+        bIndirect = bIndirect
+      })
     end
     return
   end
-  table.insert(self._tbOrderCollect, {nOrderId = nOrderId, nType = nType})
+  table.insert(self._tbOrderCollect, {
+    nOrderId = nOrderId,
+    nType = nType,
+    bIndirect = bIndirect
+  })
+  if self._bProcessingOrder and not bIndirect then
+    self._bOrderBatchDirect = true
+  end
 end
 
 function PlayerMallData:SendBattlePassOrderReq(nMode, nVersion, callback)
@@ -1155,6 +1576,9 @@ function PlayerMallData:CacheMallPackageList()
   end
   
   self:SendMallPackageListReq(callback)
+  if self:CheckHasCustomPackageInTime() then
+    self:SendMallCustomPackageListReq()
+  end
 end
 
 function PlayerMallData:SendMallPackageListReq(callback)
@@ -1189,6 +1613,42 @@ function PlayerMallData:SendMallPackageOrderReq(sId, callback)
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.mall_package_order_req, mapMsg, nil, successCallback)
+end
+
+function PlayerMallData:SendMallCustomPackageListReq(callback)
+  local function successCallback(_, mapData)
+    self:UpdateNextCustomPackage()
+    
+    self:CleanCustomSelect(mapData.List)
+    local tbPackageList = self:ParseCustomPackageList(mapData.List)
+    local nAutoTime = self:CalCustomPackageAutoTime(tbPackageList)
+    self._tbCustomPackage = tbPackageList
+    if callback ~= nil then
+      callback(tbPackageList, nAutoTime)
+    end
+    self:ResetCustomPackageNew()
+    self:UpdateCustomPackageRedDot(tbPackageList)
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.mall_custom_package_list_req, {}, nil, successCallback)
+end
+
+function PlayerMallData:SendMallCustomPackageOrderReq(sId, tbItemId, callback)
+  local mapMsg = {
+    Id = {Value = sId},
+    ItemId = tbItemId
+  }
+  
+  local function successCallback(_, mapData)
+    if mapData ~= nil and mapData.Id ~= nil then
+      printLog("创建订单：" .. mapData.Id)
+      if callback ~= nil then
+        callback(mapData)
+      end
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.mall_custom_package_order_req, mapMsg, nil, successCallback)
 end
 
 function PlayerMallData:SendMallReengagementPackageOrderReq(sId, callback)
@@ -1245,7 +1705,7 @@ function PlayerMallData:ProcessOrderPaidNotify(mapData)
   if mapData.Store == 3 then
     nType = AllEnum.RMBOrderType.BattlePass
   end
-  self:CollectEnqueue(mapData.OrderId, nType)
+  self:CollectEnqueue(mapData.OrderId, nType, true)
   self:ProcessOrder()
 end
 
@@ -1363,6 +1823,68 @@ function PlayerMallData:UpdateMallPackageRedDot(tbPackageList)
           mallData.sId
         }, bNew)
       end
+    end
+  end
+  EventManager.Hit("Mall_UpdateMallPackageRedDot")
+end
+
+function PlayerMallData:ResetCustomPackageNew()
+  local function foreachFunc(mapCfg)
+    local groupCfg = ConfigTable.GetData("MallPackagePage", mapCfg.GroupId, true)
+    
+    if groupCfg == nil then
+      return
+    end
+    RedDotManager.SetValid(RedDotDefine.Mall_Package_New, {
+      AllEnum.MallToggle.Package,
+      groupCfg.Sort,
+      mapCfg.Id
+    }, false)
+  end
+  
+  ForEachTableLine(DataTable.MallCustomPackage, foreachFunc)
+end
+
+function PlayerMallData:RemoveCustomPackageNew(nSort)
+  if self._tbCustomPackage == nil or #self._tbCustomPackage == 0 then
+    return
+  end
+  local sCheckNew = LocalData.GetPlayerLocalData(sCustomNewKey) or ""
+  local tbCheckNew = string.split(sCheckNew, ",")
+  local bChanged = false
+  for _, v in pairs(self._tbCustomPackage) do
+    if v.nPageSort == nSort then
+      RedDotManager.SetValid(RedDotDefine.Mall_Package_New, {
+        AllEnum.MallToggle.Package,
+        nSort,
+        v.sId
+      }, false)
+      if table.indexof(tbCheckNew, v.sId) == 0 then
+        sCheckNew = sCheckNew .. "," .. v.sId
+        table.insert(tbCheckNew, v.sId)
+        bChanged = true
+      end
+    end
+  end
+  if bChanged then
+    LocalData.SetPlayerLocalData(sCustomNewKey, sCheckNew)
+  end
+  EventManager.Hit("Mall_Refresh_Reddot")
+end
+
+function PlayerMallData:UpdateCustomPackageRedDot(tbPackageList)
+  local sCheckNew = LocalData.GetPlayerLocalData(sCustomNewKey) or ""
+  local tbCheckNew = string.split(sCheckNew, ",")
+  for _, mallData in ipairs(tbPackageList) do
+    local mapCfg = self:GetCustomPackageCfg(mallData.sId)
+    if nil ~= mapCfg and mapCfg.IsNew then
+      local bNotNew = table.indexof(tbCheckNew, mallData.sId) ~= 0
+      local bNew = 0 < mallData.nCurStock and not bNotNew
+      RedDotManager.SetValid(RedDotDefine.Mall_Package_New, {
+        AllEnum.MallToggle.Package,
+        mallData.nPageSort,
+        mallData.sId
+      }, bNew)
     end
   end
   EventManager.Hit("Mall_UpdateMallPackageRedDot")

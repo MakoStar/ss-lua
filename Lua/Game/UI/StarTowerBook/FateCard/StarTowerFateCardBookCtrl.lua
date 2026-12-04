@@ -199,7 +199,7 @@ function StarTowerFateCardBookCtrl:SelectBundle(bKeepPos, bSetScrollPos)
   self._mapNode.goBlur.gameObject:SetActive(false)
   self._mapNode.togLSV:Init(#self.mapBundleTogList, self, self.OnTogGridRefresh, self.OnTogGridClick, bKeepPos)
   if bSetScrollPos then
-    self._mapNode.togLSV:SetScrollGridPos(self.nSelectIndex - 1, 0.1, 0)
+    self._mapNode.togLSV:SetScrollGridPos(self.nSelectIndex - 1, 0.5, 0)
   end
   self.mapCardList = self.mapBundleList[self.nBundleId].tbCardList
   self.nCurPage = 1

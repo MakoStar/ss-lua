@@ -489,6 +489,9 @@ function MainViewCtrl:RefreshShow()
   PlayerData.Activity:RefreshActivityRedDot()
   PlayerData.Dispatch:CheckReddot()
   PlayerData.Achievement:CheckReddot()
+  PlayerData.InfinityTower:GetITInfoReq(function()
+    PlayerData.Activity:RefreshActivityRedDot()
+  end)
   self:SetBanner()
   
   local function RefreshFastBtn()
@@ -1492,6 +1495,12 @@ function MainViewCtrl:RefreshActivityFastEntrance()
       end
       if nActType == GameEnum.activityType.Soldier then
       end
+      if nActType == GameEnum.activityType.Advertise then
+        local tbSpecialParam = v:ParseSpecialParam()
+        if 0 < #tbSpecialParam and tbSpecialParam[1] == "SeasonTower" and tbSpecialParam[2] ~= nil then
+          RedDotManager.RegisterNode(RedDotDefine.Map_InfinityTowerSeason, tbSpecialParam[2], self._mapNode.goActivityFastRedDotNew[k], nil, nil, true)
+        end
+      end
     end
   end
 end
@@ -1864,11 +1873,25 @@ function MainViewCtrl:OnBtnClick_ActivityFast(btn, nIndex)
     elseif nActType == GameEnum.activityType.Soldier then
       EventManager.Hit(EventId.OpenPanel, PanelId.SoldierMainViewPanel)
     else
-      local function callback()
-        PlayerData.Activity:OpenActivityPanel(actDataIns:GetActId())
+      local bOpenActivityList = true
+      if nActType == GameEnum.activityType.Advertise then
+        local tbSpecialParam = actDataIns:ParseSpecialParam()
+        if tbSpecialParam ~= nil and tbSpecialParam[1] == "SeasonTower" then
+          if PlayerData.InfinityTower:CheckTowerUnLock(8, ConfigTable.GetConfigNumber("InfinityTowerSeasonPrevLevelId")) then
+            EventManager.Hit(EventId.OpenPanel, PanelId.InfinityTowerSelectTower, 8)
+          else
+            EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("InfinityTower_Season_Not_Unlock"))
+          end
+          bOpenActivityList = false
+        end
       end
-      
-      PlayerData.Base:CheckFunctionBtn(GameEnum.OpenFuncType.Activity, callback)
+      if bOpenActivityList then
+        local function callback()
+          PlayerData.Activity:OpenActivityPanel(actDataIns:GetActId())
+        end
+        
+        PlayerData.Base:CheckFunctionBtn(GameEnum.OpenFuncType.Activity, callback)
+      end
     end
   end
 end

@@ -53,7 +53,7 @@ ScoreBossPauseCtrl._mapNodeConfig = {
   },
   txtGiveUp = {
     sComponentName = "TMP_Text",
-    sLanguageId = "StarTowerMap_Btn_GiveUp"
+    sLanguageId = "ScoreBoss_EndChallenge_Btn"
   },
   txtBack = {
     nCount = 2,
@@ -132,7 +132,7 @@ function ScoreBossPauseCtrl:Awake()
   local tbConfig = {
     {
       sAction = "Giveup",
-      sLang = "StarTowerMap_Btn_GiveUp"
+      sLang = "ScoreBoss_EndChallenge_Btn"
     },
     {
       sAction = "Settings",
@@ -201,12 +201,13 @@ function ScoreBossPauseCtrl:OnBtnClick_GiveUp(btn)
   local mData = ConfigTable.GetData("Monster", bossLevelData.MonsterId)
   local mSkin = ConfigTable.GetData("MonsterSkin", mData.FAId)
   local mManual = ConfigTable.GetData("MonsterManual", mSkin.MonsterManual)
-  local sAlert = orderedFormat(ConfigTable.GetUIText("ScoreBoss_GiveUpTips"), mManual.Name)
+  local sAlert = orderedFormat(ConfigTable.GetUIText("ScoreBoss_EndChallenge_Tips"), mManual.Name)
   sTip = sAlert
   
   local function confirmCallback()
-    self:PlayCloseAni(true)
+    self:PlayCloseAni(false)
     self._mapNode.imgBlocker:SetActive(true)
+    EventManager.Hit("LevelStateChanged", true, true)
   end
   
   local msg = {

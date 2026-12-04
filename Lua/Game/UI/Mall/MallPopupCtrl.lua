@@ -20,6 +20,10 @@ MallPopupCtrl._mapNodeConfig = {
     sNodeName = "---PackageDetail---",
     sCtrlName = "Game.UI.Mall.MallPackageDetailCtrl"
   },
+  PackageOptional = {
+    sNodeName = "---PackageOptional---",
+    sCtrlName = "Game.UI.Mall.MallPackageOptionalCtrl"
+  },
   ShopDetail = {
     sNodeName = "---ShopDetail---",
     sCtrlName = "Game.UI.Mall.MallShopDetailCtrl"
@@ -35,7 +39,9 @@ MallPopupCtrl._mapNodeConfig = {
 }
 MallPopupCtrl._mapEventConfig = {
   MallCloseDetail = "OnBtnClick_CloseDetail",
-  MallOrderClear = "OnBtnClick_CloseDetail"
+  MallOrderClear = "OnBtnClick_CloseDetail",
+  MallOpenPackageOptional = "OnEvent_OpenPackageOptional",
+  MallClosePackageOptional = "OnEvent_ClosePackageOptional"
 }
 
 function MallPopupCtrl:Open()
@@ -99,6 +105,7 @@ end
 
 function MallPopupCtrl:Awake()
   self._mapNode.PackageDetail.gameObject:SetActive(false)
+  self._mapNode.PackageOptional.gameObject:SetActive(false)
   self._mapNode.ShopDetail.gameObject:SetActive(false)
   self._mapNode.FurnitureDetail.gameObject:SetActive(false)
   self._mapNode.FurnitureSet.gameObject:SetActive(false)
@@ -125,6 +132,10 @@ end
 
 function MallPopupCtrl:OnBtnClick_CloseDetail()
   if self.nType == AllEnum.MallToggle.Package then
+    if self._mapNode.PackageOptional.gameObject.activeSelf then
+      self:OnEvent_ClosePackageOptional()
+      return
+    end
     self:ClosePackageDetail()
   elseif self.nType == AllEnum.MallToggle.Shop then
     self:CloseShopDetail()
@@ -135,6 +146,22 @@ function MallPopupCtrl:OnBtnClick_CloseDetail()
       self:CloseFurnitureDetail()
     end
   end
+end
+
+function MallPopupCtrl:OnEvent_OpenPackageOptional(sId, nSlot)
+  EventManager.Hit(EventId.TemporaryBlockInput, 0.2)
+  self._mapNode.PackageDetail:PlayOutAni(function()
+    self._mapNode.PackageOptional:Open(sId, nSlot)
+  end)
+end
+
+function MallPopupCtrl:OnEvent_ClosePackageOptional()
+  if self._mapNode.PackageOptional.gameObject.activeSelf == false then
+    return
+  end
+  self._mapNode.PackageOptional:PlayOutAni(function()
+    self._mapNode.PackageDetail:Reopen()
+  end)
 end
 
 return MallPopupCtrl

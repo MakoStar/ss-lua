@@ -1325,6 +1325,15 @@ function PlayerQuestData:HandleExpire()
     for _, v in pairs(self.tbWeeklyActives) do
       v.bReward = false
     end
+    tbExpire = {}
+    for nTid, mapQuest in pairs(self._mapQuest[QuestType.Weekly]) do
+      if mapQuest.nExpire > 0 and curTime >= mapQuest.nExpire then
+        table.insert(tbExpire, nTid)
+      end
+    end
+    for _, nTid in ipairs(tbExpire) do
+      self._mapQuest[QuestType.Weekly][nTid] = nil
+    end
     self.nextWeekRefreshTime = GetNextWeekRefreshTime()
   end
   self:UpdateDailyQuestRedDot()

@@ -211,6 +211,7 @@ end
 function DepotPotentialCtrl:Clear()
   self.bInit = false
   self.nSelectId = nil
+  self._mapNode.PotentialCard:ClearDesc()
   self._mapNode.PotentialDepotItem.gameObject:SetActive(false)
   self._mapNode.PotentialCard.gameObject:SetActive(false)
 end

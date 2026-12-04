@@ -1,5 +1,6 @@
 local StoryLevel = class("StoryLevel")
 local Actor2DManager = require("Game.Actor2D.Actor2DManager")
+local TimerManager = require("GameCore.Timer.TimerManager")
 local mapEventConfig = {
   LevelStateChanged = "OnEvent_SendMsgFinishBattle",
   [EventId.AbandonBattle] = "OnEvent_AbandonBattle",
@@ -97,7 +98,16 @@ function StoryLevel:OnEvent_SendMsgFinishBattle(LevelResult, FadeTime, sVideoNam
     List = PlayerData.Achievement:GetBattleAchievement(GameEnum.levelType.Mainline, LevelResult ~= AllEnum.LevelResult.Failed)
   }
   if self.bActivityStory then
-    self.parent:SendMsg_STORY_DONE(func_cbFinishSucc, events)
+    local nFloorCount = #mapStory.FloorId
+    local nMapId = mapStory.FloorId[nFloorCount]
+    local nFloorData = ConfigTable.GetData("ActivityLevelsFloor", nMapId)
+    if nFloorData.DungeonDelay == 0 then
+      self.parent:SendMsg_STORY_DONE(func_cbFinishSucc, events)
+    else
+      TimerManager.Add(1, nFloorData.DungeonDelay / 10000, self, function()
+        self.parent:SendMsg_STORY_DONE(func_cbFinishSucc, events)
+      end, true, true, false)
+    end
   else
     PlayerData.Avg:SendMsg_STORY_DONE(func_cbFinishSucc, events)
   end

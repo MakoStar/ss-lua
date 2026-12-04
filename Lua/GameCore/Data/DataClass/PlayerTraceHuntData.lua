@@ -12,6 +12,7 @@ function PlayerTraceHuntData:Init()
   self.bHuntWarning = true
   self.nMaxStar = 0
   self.nControlId = 0
+  self.tbNpcBoss = {}
   self.nBossId = 0
   self.nTraceProgress = 0
   self.nHuntProgress = 0
@@ -239,7 +240,7 @@ function PlayerTraceHuntData:CacheTraceHuntInfo(mapTraceHuntInfo)
   self:AddHuntLog(mapTraceHuntInfo.HuntLog)
   self.tbBossCollection = {}
   for _, v in ipairs(mapTraceHuntInfo.BossCollections) do
-    self:UpdateBossCollection(v.Id, v.HuntCount, v.AssistHuntCount)
+    self:UpdateBossCollection(v.Id, v.HuntCount, v.AssistHuntCount, v.DifficultyStars)
     if NovaAPI.IsEditorPlatform() then
       printLog("TraceHunt 图鉴 Boss id/讨伐次数/协助次数：" .. "  " .. v.Id .. "/" .. v.HuntCount .. "/" .. v.AssistHuntCount)
     end
@@ -261,6 +262,7 @@ function PlayerTraceHuntData:CacheTraceHuntInfo(mapTraceHuntInfo)
 end
 
 function PlayerTraceHuntData:UpdateControlData()
+  self:UpdateNpcBossData()
   if self.nControlId == 0 then
     return
   end
@@ -275,16 +277,34 @@ function PlayerTraceHuntData:UpdateControlData()
   self:SetControlTimer()
 end
 
-function PlayerTraceHuntData:UpdateBossCollection(nId, nCompleteHuntCount, nAssistHuntCount)
+function PlayerTraceHuntData:UpdateBossCollection(nId, nCompleteHuntCount, nAssistHuntCount, tbDifficultyStars)
   if not self.tbBossCollection[nId] then
     self.tbBossCollection[nId] = {
       nId = nId,
       nCompleteHuntCount = 0,
-      nAssistHuntCount = 0
+      nAssistHuntCount = 0,
+      mapDifficultyStars = {}
     }
   end
   self.tbBossCollection[nId].nCompleteHuntCount = self.tbBossCollection[nId].nCompleteHuntCount + nCompleteHuntCount
   self.tbBossCollection[nId].nAssistHuntCount = self.tbBossCollection[nId].nAssistHuntCount + nAssistHuntCount
+  if tbDifficultyStars ~= nil then
+    local mapDifficultyStars = self.tbBossCollection[nId].mapDifficultyStars
+    for _, v in ipairs(tbDifficultyStars) do
+      local nCurStar = mapDifficultyStars[v.Difficulty] or 0
+      if nCurStar < v.MaxStar then
+        mapDifficultyStars[v.Difficulty] = v.MaxStar
+      end
+    end
+  end
+end
+
+function PlayerTraceHuntData:GetBossDifficultyMaxStar(nId, nDifficulty)
+  local mapCollection = self.tbBossCollection[nId]
+  if mapCollection == nil then
+    return 0
+  end
+  return mapCollection.mapDifficultyStars[nDifficulty] or 0
 end
 
 function PlayerTraceHuntData:UpdateLevel(nLevel, nExp)
@@ -330,14 +350,7 @@ function PlayerTraceHuntData:GetCurControlId()
   return self.nControlId
 end
 
-function PlayerTraceHuntData:GetControlBlockState()
-  return self.nControlId < ConfigTable.GetConfigNumber("TraceHuntHardOpenControlId")
-end
-
 function PlayerTraceHuntData:GetSelfBossHard()
-  if self:GetControlBlockState() then
-    self.nSelfBossHard = 1
-  end
   return self.nSelfBossHard
 end
 
@@ -346,9 +359,6 @@ function PlayerTraceHuntData:SetSelfBossHard(nHard)
 end
 
 function PlayerTraceHuntData:GetHelpBossHard()
-  if self:GetControlBlockState() then
-    self.nHelpBossHard = 1
-  end
   local nCost = self:GetHuntCostCount()
   local nHasCoin = self:GetHuntTokenCount()
   if nCost > nHasCoin then
@@ -361,8 +371,8 @@ function PlayerTraceHuntData:SetHelpBossHard(nHard)
   self.nHelpBossHard = nHard
 end
 
-function PlayerTraceHuntData:CheckNoneRewardHelpOpen()
-  if self:GetControlBlockState() then
+function PlayerTraceHuntData:CheckNoneRewardHelpOpen(bNpc)
+  if bNpc then
     return false
   end
   return self.nLevel >= self.nNoneRewardHelpOpenLevel
@@ -374,6 +384,29 @@ function PlayerTraceHuntData:GetDifficultyBySource(bSelf)
   else
     return self:GetHelpBossHard()
   end
+end
+
+function PlayerTraceHuntData:CheckControlBlock()
+  return self.nControlId < ConfigTable.GetConfigNumber("TraceHuntBlockControlId")
+end
+
+function PlayerTraceHuntData:GetRaidNeedStar(nDifficulty)
+  if self.mapSweepNeedStar == nil then
+    self.mapSweepNeedStar = {}
+    for sDifficulty, nStar in pairs(decodeJson(ConfigTable.GetConfigValue("TraceHuntSweepDifficultyStar"))) do
+      local nKey = tonumber(sDifficulty)
+      if nKey ~= nil then
+        self.mapSweepNeedStar[nKey] = tonumber(nStar) or 0
+      end
+    end
+  end
+  nDifficulty = nDifficulty or self:GetHelpBossHard()
+  return self.mapSweepNeedStar[nDifficulty] or 0
+end
+
+function PlayerTraceHuntData:CheckRaidUnlock(nBossId, nDifficulty)
+  nDifficulty = nDifficulty or self:GetHelpBossHard()
+  return self:GetBossDifficultyMaxStar(nBossId, nDifficulty) >= self:GetRaidNeedStar(nDifficulty)
 end
 
 function PlayerTraceHuntData:GetHuntWarning()
@@ -485,13 +518,13 @@ function PlayerTraceHuntData:GetLevelDisplayEffects(nLevel)
       bIcon1 = true
     })
   end
-  if self.nHardOpenLevel == nLevel and not self:GetControlBlockState() then
+  if self.nHardOpenLevel == nLevel then
     table.insert(tbEffect, {
       sText = ConfigTable.GetUIText("TraceHunt_LevelEffect_Hard"),
       bIcon1 = true
     })
   end
-  if self.nNoneRewardHelpOpenLevel == nLevel and not self:GetControlBlockState() then
+  if self.nNoneRewardHelpOpenLevel == nLevel then
     table.insert(tbEffect, {
       sText = ConfigTable.GetUIText("TraceHunt_LevelEffect_NoneRewardHelp"),
       bIcon1 = true
@@ -852,13 +885,10 @@ function PlayerTraceHuntData:SendTraceHuntApplyReq(nOwnerUID, nBossID, nBuildId,
   local nDifficulty = self:GetDifficultyBySource(bSelfBoss)
   local mapBoss = ConfigTable.GetData("TraceHuntBoss", nBossID)
   local nFloorId = self.tbTraceHuntFloor[mapBoss.FloorGroup][nDifficulty].Id
-  local mapBuildData = PlayerData.Build:GetBuildData(nBuildId)
-  local bTrial = mapBuildData.nBuildSource == AllEnum.BuildSource.Trial or mapBuildData.nBuildSource == AllEnum.BuildSource.LimitedTrial
-  local nBuildType = bTrial and 2 or 1
   local msgData = {
     OwnerUID = nOwnerUID,
     BossID = nBossID,
-    Build = {Type = nBuildType, BuildId = nBuildId},
+    Build = self:GetUseBuild(nBuildId),
     BossCreateTime = nBossCreateTime,
     Difficulty = nDifficulty
   }
@@ -868,11 +898,38 @@ function PlayerTraceHuntData:SendTraceHuntApplyReq(nOwnerUID, nBossID, nBuildId,
     self.HPLvScore = 0
     self.CurHPDamage = 0
     self.bSelfBoss = bSelfBoss
+    self.bNpcBoss = false
+    self.nBattleDifficulty = nDifficulty
     self:EnterTraceHunt(nBossID, nBuildId, nFloorId)
     PlayerData.Friend:CacheFriendAddStranger(mapFriend)
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.trace_hunt_apply_req, msgData, nil, successCallback)
+end
+
+function PlayerTraceHuntData:EnterTraceHuntNpc(nBossID, nBuildId)
+  local nDifficulty = self:GetDifficultyBySource(false)
+  local mapBoss = ConfigTable.GetData("TraceHuntBoss", nBossID)
+  if mapBoss == nil then
+    printError("TraceHuntBoss 配置不存在，boss id：" .. tostring(nBossID))
+    return
+  end
+  local nFloorId = self.tbTraceHuntFloor[mapBoss.FloorGroup][nDifficulty].Id
+  self.CurHPLvScore = 0
+  self.HPLvScore = 0
+  self.CurHPDamage = 0
+  self.bSelfBoss = false
+  self.bNpcBoss = true
+  self.nBattleDifficulty = nDifficulty
+  self:EnterTraceHunt(nBossID, nBuildId, nFloorId)
+end
+
+function PlayerTraceHuntData:SendBattleSettleReq(nBossId)
+  if self.bNpcBoss then
+    self:SendTraceHuntNpcSettleReq(nBossId, self.nBattleDifficulty)
+  else
+    self:SendTraceHuntSettleReq(nBossId)
+  end
 end
 
 function PlayerTraceHuntData:SendTraceHuntSettleReq(nBossId, callback)
@@ -892,6 +949,12 @@ function PlayerTraceHuntData:SendTraceHuntSettleReq(nBossId, callback)
     local bUpgrade = false
     local nBeforeMaxStar = self:GetMaxStar()
     if 1 <= nStar then
+      local tbDifficultyStars = self.nBattleDifficulty and {
+        {
+          Difficulty = self.nBattleDifficulty,
+          MaxStar = nStar
+        }
+      } or nil
       nExp = self:GetAddExp(self.nLevel, self.nExp, mapMainData.Level, mapMainData.Exp)
       bUpgrade = mapMainData.Level > self.nLevel
       self:UpdateLevel(mapMainData.Level, mapMainData.Exp)
@@ -907,8 +970,9 @@ function PlayerTraceHuntData:SendTraceHuntSettleReq(nBossId, callback)
         local bComplete = self:CheckHuntComplete()
         local bInterrupt = self:CheckHuntInterrupt()
         self:UpdateBossRewardRedDot(bComplete or bInterrupt)
+        self:UpdateBossCollection(nBossId, 0, 0, tbDifficultyStars)
       else
-        self:UpdateBossCollection(nBossId, 0, 1)
+        self:UpdateBossCollection(nBossId, 0, 1, tbDifficultyStars)
         self.bRefreshHelpCD = false
       end
     end
@@ -921,6 +985,118 @@ function PlayerTraceHuntData:SendTraceHuntSettleReq(nBossId, callback)
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.trace_hunt_settle_req, msgData, nil, successCallback)
+end
+
+function PlayerTraceHuntData:UpdateNpcBossData()
+  self.tbNpcBoss = {}
+  if self.nControlId == 0 then
+    return
+  end
+  
+  local function func_ForEach(mapCfg)
+    if mapCfg.ControlId == self.nControlId then
+      table.insert(self.tbNpcBoss, mapCfg)
+    end
+  end
+  
+  ForEachTableLine(DataTable.TraceHuntNpcBoss, func_ForEach)
+  table.sort(self.tbNpcBoss, function(a, b)
+    return a.Id < b.Id
+  end)
+end
+
+function PlayerTraceHuntData:FillNpcRecommend()
+  for _, mapCfg in ipairs(self.tbNpcBoss) do
+    table.insert(self.tbRecommend, {
+      nUID = 0,
+      nBossId = mapCfg.BossId,
+      nBossCreateTime = 0,
+      bFriend = true,
+      bStar = false,
+      mapFriend = {},
+      bNpc = true,
+      sNpcName = mapCfg.Title,
+      sNpcIcon = mapCfg.Icon
+    })
+  end
+end
+
+function PlayerTraceHuntData:GetUseBuild(nBuildId)
+  local mapBuildData = PlayerData.Build:GetBuildData(nBuildId)
+  local bTrial = mapBuildData ~= nil and (mapBuildData.nBuildSource == AllEnum.BuildSource.Trial or mapBuildData.nBuildSource == AllEnum.BuildSource.LimitedTrial)
+  return {
+    Type = bTrial and 2 or 1,
+    BuildId = nBuildId
+  }
+end
+
+function PlayerTraceHuntData:SendTraceHuntNpcSettleReq(nBossId, nDifficulty, callback)
+  local nStar = self:ScoreToStar()
+  local nScore = self:GetTotalScore()
+  local msgData = {
+    BossID = nBossId,
+    Build = self:GetUseBuild(self.entryBuild),
+    Difficulty = nDifficulty,
+    Score = nScore,
+    Star = nStar,
+    Events = {
+      List = PlayerData.Achievement:GetBattleAchievement(GameEnum.levelType.TraceHunt, true)
+    }
+  }
+  CS.AdventureModuleHelper.PauseLogic()
+  
+  local function successCallback(_, mapMainData)
+    local nExp = 0
+    local bUpgrade = false
+    local nBeforeMaxStar = self:GetMaxStar()
+    if 1 <= nStar then
+      nExp = self:GetAddExp(self.nLevel, self.nExp, mapMainData.Level, mapMainData.Exp)
+      bUpgrade = mapMainData.Level > self.nLevel
+      self:UpdateLevel(mapMainData.Level, mapMainData.Exp)
+      self:UpdateBossCollection(nBossId, 0, 1, {
+        {Difficulty = nDifficulty, MaxStar = nStar}
+      })
+    end
+    self.bRefreshHelpCD = false
+    CS.AdventureModuleHelper.ResumeLogic()
+    EventManager.Hit("TraceHuntSettleSuccess", self.entryLevelId, nStar, nExp, self.bSelfBoss, mapMainData.ChangeInfo or {}, bUpgrade, nBeforeMaxStar)
+    self:LevelEnd()
+    if callback then
+      callback()
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.trace_hunt_npc_settle_req, msgData, nil, successCallback)
+end
+
+function PlayerTraceHuntData:SendTraceHuntSweepReq(nOwnerUID, nBossId, nBossCreateTime, callback, mapFriend)
+  if PlayerData.Base._nPlayerId == nOwnerUID then
+    printError("自己的猎影合围 boss 不能扫荡，boss id：" .. tostring(nBossId))
+    return
+  end
+  local nDifficulty = self:GetHelpBossHard()
+  local msgData = {
+    OwnerUID = nOwnerUID,
+    BossID = nBossId,
+    BossCreateTime = nBossCreateTime,
+    Difficulty = nDifficulty
+  }
+  
+  local function successCallback(_, mapMainData)
+    local nExp = self:GetAddExp(self.nLevel, self.nExp, mapMainData.Level, mapMainData.Exp)
+    local bUpgrade = mapMainData.Level > self.nLevel
+    self:UpdateLevel(mapMainData.Level, mapMainData.Exp)
+    self:UpdateBossCollection(nBossId, 0, 1)
+    self.bRefreshHelpCD = false
+    if mapFriend ~= nil then
+      PlayerData.Friend:CacheFriendAddStranger(mapFriend)
+    end
+    if callback then
+      callback(nExp, bUpgrade, mapMainData.ChangeInfo or {})
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.trace_hunt_sweep_req, msgData, nil, successCallback)
 end
 
 function PlayerTraceHuntData:ReceiveTraceHuntSettleFailed()
@@ -965,6 +1141,9 @@ function PlayerTraceHuntData:SendTraceHuntRecommendReq(callback)
           return a.nBossCreateTime < b.nBossCreateTime
         end
       end)
+    end
+    if #self.tbRecommend == 0 then
+      self:FillNpcRecommend()
     end
     if callback then
       callback()
@@ -1082,6 +1261,8 @@ function PlayerTraceHuntData:LevelEnd()
     self.curLevel:UnBindEvent()
   end
   self.curLevel = nil
+  self.bNpcBoss = false
+  self.nBattleDifficulty = nil
 end
 
 function PlayerTraceHuntData:SetSelBuildId(nBuildId)

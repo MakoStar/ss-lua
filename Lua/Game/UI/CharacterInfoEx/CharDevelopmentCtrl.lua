@@ -20,6 +20,14 @@ CharDevelopmentCtrl._mapNodeConfig = {
     sNodeName = "---Advance---",
     sCtrlName = "Game.UI.CharacterInfoEx.CharAdvanceCtrl"
   },
+  btnOpenFast = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_OpenFast"
+  },
+  txtFast = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Btn_FastAdvanceUp"
+  },
   aniRoot = {
     sNodeName = "----SafeAreaRoot----",
     sComponentName = "Animator"
@@ -138,6 +146,8 @@ function CharDevelopmentCtrl:SwitchState()
   self.isCanSendAdvanceNext = false
   self._mapNode.Upgrade.gameObject:SetActive(self.State ~= CharState.Advance)
   self._mapNode.Advance.gameObject:SetActive(self.State == CharState.Advance)
+  local bOpen = PlayerData.Base:CheckFunctionUnlock(GameEnum.OpenFuncType.FastAdvance)
+  self._mapNode.btnOpenFast.gameObject:SetActive(self.playerCharData.nAdvance < self.maxAdvance and bOpen)
   if self.State == CharState.Advance then
     EventManager.Hit("RefreshCharTopBarText", ConfigTable.GetUIText("UITitle_CharUp2"))
     self._mapNode.Advance:Refresh(self.nCharId, self.mapCurLevel, self.maxAdvance)
@@ -206,6 +216,17 @@ end
 
 function CharDevelopmentCtrl:OnBtnClick_OpenPreview()
   EventManager.Hit(EventId.OpenPanel, PanelId.CharAdvancePreview, self.maxAdvance, self.nCharId, self.curGradeLevelArr)
+end
+
+function CharDevelopmentCtrl:OnBtnClick_OpenFast()
+  local nWorldMaxAdvance, nNextWorldClass = PlayerData.Char:GetWorldClassMaxAdvance(self.nCharId)
+  if nWorldMaxAdvance ~= nil and nWorldMaxAdvance <= self.playerCharData.nAdvance then
+    if nNextWorldClass ~= nil then
+      EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("Char_Advance_WorldClass_Limit"), nNextWorldClass))
+    end
+    return
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.CharAdvanceFast, self.nCharId)
 end
 
 function CharDevelopmentCtrl:OnEvent_Refresh()

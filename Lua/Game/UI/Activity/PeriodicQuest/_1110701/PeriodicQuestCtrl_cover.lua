@@ -12,10 +12,7 @@ PeriodicQuestCtrl_cover._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Activity_Btn_Detail"
   },
-  txtActivityTitle = {
-    sComponentName = "TMP_Text",
-    sLanguageId = "Activity_CopyMemo"
-  },
+  txtActivityTitle = {sComponentName = "TMP_Text"},
   goActTime = {},
   txtActivityTime = {sComponentName = "TMP_Text"}
 }
@@ -48,6 +45,7 @@ function PeriodicQuestCtrl_cover:InitActData(actData, bResetGroup)
   self.nActId = actData:GetActId()
   self.activityCtrl:InitActData(actData, bResetGroup)
   self:RefreshActInfo()
+  NovaAPI.SetTMPText(self._mapNode.txtActivityTitle, self.actData:GetPerQuestCfg().TitleText)
   self:SetTime()
 end
 

@@ -826,7 +826,10 @@ function RogueBossSelectCtrl:SetTogList(nHard)
 end
 
 function RogueBossSelectCtrl:OnEvent_UpdateWorldClass()
-  self:SetTogList(0)
+  if not (self.curState == 2 and self.curGroupId) or self.curGroupId == 0 then
+    return
+  end
+  self:SetTogList(self.curSelectHard)
 end
 
 function RogueBossSelectCtrl:OnEvent_StartLoopScrollSnap(snapTime)

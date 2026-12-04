@@ -77,6 +77,14 @@ DiscCtrl._mapNodeConfig = {
   Advance = {
     sCtrlName = "Game.UI.Disc.DiscAdvanceCtrl"
   },
+  btnOpenFast = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_OpenFast"
+  },
+  txtFast = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Btn_FastAdvanceUp"
+  },
   BreakLimit = {
     sNodeName = "---BreakLimit---",
     sCtrlName = "Game.UI.Disc.DiscBreakLimitCtrl"
@@ -195,6 +203,7 @@ function DiscCtrl:SwitchTog()
   elseif self._panel.nCurTog == AllEnum.DiscTab.Development then
     self._mapNode.Upgrade.gameObject:SetActive(not bAdvance)
     self._mapNode.Advance.gameObject:SetActive(bAdvance)
+    self:RefreshFastBtn(mapData)
     if bAdvance then
       self._mapNode.Advance:Refresh()
     else
@@ -205,6 +214,11 @@ function DiscCtrl:SwitchTog()
   elseif self._panel.nCurTog == AllEnum.DiscTab.Music then
     self._mapNode.Music:Refresh()
   end
+end
+
+function DiscCtrl:RefreshFastBtn(mapData)
+  local bOpen = PlayerData.Base:CheckFunctionUnlock(GameEnum.OpenFuncType.FastAdvance)
+  self._mapNode.btnOpenFast.gameObject:SetActive(mapData.nPhase < mapData.nMaxPhase and bOpen)
 end
 
 function DiscCtrl:PlayBGM()
@@ -343,6 +357,18 @@ function DiscCtrl:OnBtnClick_TabSwitchRight()
   self._mapNode.Info:RefreshShow()
 end
 
+function DiscCtrl:OnBtnClick_OpenFast()
+  local mapData = PlayerData.Disc:GetDiscById(self._panel.nId)
+  local nWorldMaxPhase, nNextWorldClass = PlayerData.Disc:GetWorldClassMaxPhase(self._panel.nId)
+  if nWorldMaxPhase ~= nil and nWorldMaxPhase <= mapData.nPhase then
+    if nNextWorldClass ~= nil then
+      EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("Disc_Advance_WorldClass_Limit"), nNextWorldClass))
+    end
+    return
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.DiscAdvanceFast, self._panel.nId)
+end
+
 function DiscCtrl:OnBtnClick_Mask(btn)
   self._mapNode.anibtnMask:SetTrigger("tOut")
   self._mapNode.aniMatList:Play("MatList_out")
@@ -414,6 +440,7 @@ function DiscCtrl:OnEvent_Drag()
   if self._panel.nCurTog == AllEnum.DiscTab.Development then
     self._mapNode.Upgrade.gameObject:SetActive(not bAdvance)
     self._mapNode.Advance.gameObject:SetActive(bAdvance)
+    self:RefreshFastBtn(mapData)
     if bAdvance then
       self._mapNode.Advance:Refresh()
     else

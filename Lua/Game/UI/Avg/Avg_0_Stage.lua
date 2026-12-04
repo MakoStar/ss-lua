@@ -418,6 +418,9 @@ function Avg_0_Stage:OnEvent_ClearStage()
   for i, v in ipairs(self._mapNode.tbRawImgHeartBeat) do
     v.gameObject:SetActive(false)
   end
+  self:SetPPGlobal({
+    [1] = 0
+  })
 end
 
 function Avg_0_Stage:OnEvent_AvgSpeedUp(nRate)

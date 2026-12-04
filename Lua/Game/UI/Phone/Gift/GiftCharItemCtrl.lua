@@ -1,6 +1,14 @@
 local GiftCharItemCtrl = class("GiftCharItemCtrl", BaseCtrl)
 local LayoutRebuilder = CS.UnityEngine.UI.LayoutRebuilder
 GiftCharItemCtrl._mapNodeConfig = {
+  btnTop = {
+    nCount = 2,
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Top"
+  },
+  imgArrow = {},
+  imgTopped = {},
+  imgNotTopped = {},
   imgBg = {},
   imgSelectBg = {},
   imgHeadIcon = {sComponentName = "Image"},
@@ -21,6 +29,12 @@ GiftCharItemCtrl._mapEventConfig = {}
 local nSignTextMaxHeight = 65
 
 function GiftCharItemCtrl:SetSelect(bSelect)
+  self._bSelected = bSelect
+  self.bTop = PlayerData.Phone:IsAffinityCharTop(self.nCharId)
+  self._mapNode.btnTop[1].gameObject:SetActive(bSelect)
+  self._mapNode.btnTop[2].gameObject:SetActive(not bSelect and self.bTop)
+  self._mapNode.imgTopped:SetActive(PlayerData.Phone:IsAffinityCharTop(self.nCharId))
+  self._mapNode.imgNotTopped:SetActive(not PlayerData.Phone:IsAffinityCharTop(self.nCharId))
   self._mapNode.imgBg.gameObject:SetActive(not bSelect)
   self._mapNode.imgSelectBg.gameObject:SetActive(bSelect)
   self._mapNode.imgOnline.gameObject:SetActive(bSelect)
@@ -98,6 +112,12 @@ function GiftCharItemCtrl:OnDisable()
 end
 
 function GiftCharItemCtrl:OnDestroy()
+end
+
+function GiftCharItemCtrl:OnBtnClick_Top()
+  if self.nCharId ~= nil then
+    PlayerData.Phone:RequestSetAffinityCharTop(self.nCharId, not PlayerData.Phone:IsAffinityCharTop(self.nCharId))
+  end
 end
 
 return GiftCharItemCtrl

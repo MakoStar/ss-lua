@@ -276,7 +276,7 @@ end
 function ActivityGroupDataBase:OnOpenMiniGameEntrance(actData)
 end
 
-function ActivityGroupDataBase:OpenActivityEntrance(nActivityId, nPanelId, nMiniGameTransitionId)
+function ActivityGroupDataBase:OpenActivityEntrance(nActivityId, nPanelId, nMiniGameTransitionId, bTransition)
   local actData = self:GetActivityDataByActivityId(nActivityId)
   if actData == nil then
     return
@@ -286,17 +286,27 @@ function ActivityGroupDataBase:OpenActivityEntrance(nActivityId, nPanelId, nMini
     return
   end
   if actData.Index == AllEnum.ActivityThemeFuncIndex.MiniGame then
-    self:OnOpenMiniGameEntrance(actData)
-    if nMiniGameTransitionId ~= nil and 0 < nMiniGameTransitionId then
-      EventManager.Hit(EventId.SetTransition, nMiniGameTransitionId, function()
+    local function OpenMiniGamePanel()
+      self:OnOpenMiniGameEntrance(actData)
+      
+      if nMiniGameTransitionId ~= nil and 0 < nMiniGameTransitionId then
+        EventManager.Hit(EventId.SetTransition, nMiniGameTransitionId, function()
+          EventManager.Hit(EventId.OpenPanel, nPanelId, nActivityId, self.nActGroupId)
+        end)
+      else
         EventManager.Hit(EventId.OpenPanel, nPanelId, nActivityId, self.nActGroupId)
-      end)
+      end
+    end
+    
+    local miniGameData = PlayerData.Activity:GetActivityDataById(nActivityId)
+    if miniGameData ~= nil and miniGameData:GetActType() == GameEnum.activityType.Mining then
+      miniGameData:RequestLevelData(0, OpenMiniGamePanel)
     else
-      EventManager.Hit(EventId.OpenPanel, nPanelId, nActivityId, self.nActGroupId)
+      OpenMiniGamePanel()
     end
     return
   end
-  if self.actGroupCfg.TransitionId ~= nil and 0 < self.actGroupCfg.TransitionId then
+  if self.actGroupCfg.TransitionId ~= nil and 0 < self.actGroupCfg.TransitionId and bTransition then
     EventManager.Hit(EventId.SetTransition, self.actGroupCfg.TransitionId, function()
       EventManager.Hit(EventId.OpenPanel, nPanelId, nActivityId)
     end)

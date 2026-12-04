@@ -78,6 +78,12 @@ function PlayerDiscData:ProcessDiscTable()
   end
   
   ForEachTableLine(DataTable.SecondarySkill, func_ForEach_Secondary)
+  
+  local function func_ForEach_PromoteLimit(mapData)
+    CacheTable.SetField("_DiscPromoteLimit", mapData.Rarity, tonumber(mapData.Phase), mapData)
+  end
+  
+  ForEachTableLine(DataTable.DiscPromoteLimit, func_ForEach_PromoteLimit)
 end
 
 function PlayerDiscData:GetAllDisc()
@@ -124,65 +130,67 @@ function PlayerDiscData:GetDiscSkill(tbDisc, tbHasNote)
   local mapSkill = {}
   for _, nDiscId in pairs(tbDisc) do
     local mapData = self:GetDiscById(nDiscId)
-    if mapData == nil then
-      return {}
+    if mapData == nil and nDiscId ~= 0 then
+      mapData = PlayerData.Disc:GenerateLocalDiscData(nDiscId)
     end
-    for _, nSubSkillGroupId in pairs(mapData.tbSubSkillGroupId) do
-      local tbGroup = CacheTable.GetData("_SecondarySkill", nSubSkillGroupId)
-      if tbGroup then
-        local nCurLayer = 0
-        local nMaxLayer = #tbGroup
-        for i = nMaxLayer, 1, -1 do
-          if tbGroup[i] then
-            local bActive = mapData:CheckSubSkillActive(tbHasNote, tbGroup[i])
-            if bActive then
-              nCurLayer = i
-              break
+    if mapData ~= nil then
+      for _, nSubSkillGroupId in pairs(mapData.tbSubSkillGroupId) do
+        local tbGroup = CacheTable.GetData("_SecondarySkill", nSubSkillGroupId)
+        if tbGroup then
+          local nCurLayer = 0
+          local nMaxLayer = #tbGroup
+          for i = nMaxLayer, 1, -1 do
+            if tbGroup[i] then
+              local bActive = mapData:CheckSubSkillActive(tbHasNote, tbGroup[i])
+              if bActive then
+                nCurLayer = i
+                break
+              end
             end
           end
-        end
-        local nNextLayer = nCurLayer == nMaxLayer and nMaxLayer or nCurLayer + 1
-        if tbGroup[nNextLayer] then
-          local nSubSkillId = tbGroup[nNextLayer].Id
-          local tbActiveNote = CacheTable.GetData("_SecondarySkillNeedNotes", nSubSkillId)
-          if tbActiveNote == nil then
-            local mapJsonData = decodeJson(tbGroup[nNextLayer].NeedSubNoteSkills)
-            tbActiveNote = {}
-            for key, nCount in pairs(mapJsonData) do
-              local nId = tonumber(key)
-              table.insert(tbActiveNote, {nId, nCount})
+          local nNextLayer = nCurLayer == nMaxLayer and nMaxLayer or nCurLayer + 1
+          if tbGroup[nNextLayer] then
+            local nSubSkillId = tbGroup[nNextLayer].Id
+            local tbActiveNote = CacheTable.GetData("_SecondarySkillNeedNotes", nSubSkillId)
+            if tbActiveNote == nil then
+              local mapJsonData = decodeJson(tbGroup[nNextLayer].NeedSubNoteSkills)
+              tbActiveNote = {}
+              for key, nCount in pairs(mapJsonData) do
+                local nId = tonumber(key)
+                table.insert(tbActiveNote, {nId, nCount})
+              end
+              
+              local function sort(a, b)
+                return a[1] < b[1]
+              end
+              
+              table.sort(tbActiveNote, sort)
+              CacheTable.SetData("_SecondarySkillNeedNotes", nSubSkillId, tbActiveNote)
             end
-            
-            local function sort(a, b)
-              return a[1] < b[1]
+            local tbMaxLayerActiveNote = CacheTable.GetData("_SecondarySkillNeedNotes", tbGroup[nMaxLayer].Id)
+            if tbMaxLayerActiveNote == nil then
+              local mapJsonData = decodeJson(tbGroup[nMaxLayer].NeedSubNoteSkills)
+              tbMaxLayerActiveNote = {}
+              for key, nCount in pairs(mapJsonData) do
+                local nId = tonumber(key)
+                table.insert(tbMaxLayerActiveNote, {nId, nCount})
+              end
+              
+              local function sort(a, b)
+                return a[1] < b[1]
+              end
+              
+              table.sort(tbMaxLayerActiveNote, sort)
+              CacheTable.SetData("_SecondarySkillNeedNotes", tbGroup[nMaxLayer].Id, tbMaxLayerActiveNote)
             end
-            
-            table.sort(tbActiveNote, sort)
-            CacheTable.SetData("_SecondarySkillNeedNotes", nSubSkillId, tbActiveNote)
+            mapSkill[tbGroup[nNextLayer].GroupId] = {
+              nCurLevel = nCurLayer,
+              nId = nSubSkillId,
+              tbNote = tbActiveNote,
+              tbMaxLayerActiveNote = tbMaxLayerActiveNote,
+              nDiscId = nDiscId
+            }
           end
-          local tbMaxLayerActiveNote = CacheTable.GetData("_SecondarySkillNeedNotes", tbGroup[nMaxLayer].Id)
-          if tbMaxLayerActiveNote == nil then
-            local mapJsonData = decodeJson(tbGroup[nMaxLayer].NeedSubNoteSkills)
-            tbMaxLayerActiveNote = {}
-            for key, nCount in pairs(mapJsonData) do
-              local nId = tonumber(key)
-              table.insert(tbMaxLayerActiveNote, {nId, nCount})
-            end
-            
-            local function sort(a, b)
-              return a[1] < b[1]
-            end
-            
-            table.sort(tbMaxLayerActiveNote, sort)
-            CacheTable.SetData("_SecondarySkillNeedNotes", tbGroup[nMaxLayer].Id, tbMaxLayerActiveNote)
-          end
-          mapSkill[tbGroup[nNextLayer].GroupId] = {
-            nCurLevel = nCurLayer,
-            nId = nSubSkillId,
-            tbNote = tbActiveNote,
-            tbMaxLayerActiveNote = tbMaxLayerActiveNote,
-            nDiscId = nDiscId
-          }
         end
       end
     end
@@ -506,14 +514,14 @@ function PlayerDiscData:GetMaxLv(nRarity, nCurPhase)
   return tonumber(nMaxLv)
 end
 
-function PlayerDiscData:GetUpgradeNote(nId)
+function PlayerDiscData:GetUpgradeNote(nId, nToPhase)
   local tbShowNote = {}
   local mapDisc = self._mapDisc[nId]
   local mapGroup = CacheTable.GetData("_SubNoteSkillPromoteGroup", mapDisc.nSubNoteSkillGroupId)
   if not mapGroup then
     return tbShowNote
   end
-  local nNextPhase = mapDisc.nPhase + 1
+  local nNextPhase = nToPhase or mapDisc.nPhase + 1
   local mapCfg
   while type(nNextPhase) == "number" and 0 <= nNextPhase do
     mapCfg = mapGroup[nNextPhase]
@@ -771,6 +779,238 @@ function PlayerDiscData:CalUpgradeMat(nTargetExp)
   return tbMat
 end
 
+function PlayerDiscData:GetWorldClassMaxPhase(nId)
+  local mapDisc = self._mapDisc[nId]
+  if mapDisc == nil then
+    return nil
+  end
+  local mapLimit = CacheTable.GetData("_DiscPromoteLimit", mapDisc.nRarity)
+  if mapLimit == nil then
+    return mapDisc.nPhase, nil
+  end
+  local nWorldClass = PlayerData.Base:GetWorldClass()
+  local nMaxPhase = mapDisc.nPhase
+  while nMaxPhase < mapDisc.nMaxPhase and mapLimit[nMaxPhase + 1] ~= nil do
+    local nNeedWorldClass = mapLimit[nMaxPhase + 1].WorldClassLimit
+    if nWorldClass < nNeedWorldClass then
+      return nMaxPhase, nNeedWorldClass
+    end
+    nMaxPhase = nMaxPhase + 1
+  end
+  return nMaxPhase, nil
+end
+
+function PlayerDiscData:GetGrowthPreview(nId)
+  local nStartClock = os.clock()
+  local mapDisc = self._mapDisc[nId]
+  if mapDisc == nil then
+    return nil
+  end
+  local mapLimit = CacheTable.GetData("_DiscPromoteLimit", mapDisc.nRarity)
+  if mapLimit == nil or mapLimit[mapDisc.nPhase] == nil then
+    return nil
+  end
+  local nCurPhase = mapDisc.nPhase
+  local nCurLevel = mapDisc.nLevel
+  local nTargetPhase, nNextWorldClass = self:GetWorldClassMaxPhase(nId)
+  local nTargetLevel = nCurLevel
+  if nCurPhase < nTargetPhase then
+    nTargetLevel = math.max(nCurLevel, tonumber(mapLimit[nTargetPhase - 1].MaxLevel))
+  end
+  local nExpPerGold = self.tbExpPerGold[mapDisc.nRarity] or 0
+  local tbExpItemId, tbExpValue, tbExpBag = {}, {}, {}
+  for i, value in ipairs(self.tbItemExp) do
+    tbExpItemId[i] = value.nItemId
+    tbExpValue[i] = value.nExpValue
+    tbExpBag[i] = PlayerData.Item:GetItemCountByID(value.nItemId)
+  end
+  
+  local function CalUpgradeSegments(bLimitByBag)
+    local tbStock = {}
+    for i = 1, #tbExpBag do
+      tbStock[i] = tbExpBag[i]
+    end
+    local tbSegment = {}
+    local nGoldSum, nLackExpSum = 0, 0
+    for nPhase = nCurPhase, nTargetPhase - 1 do
+      local nStartLevel = nPhase == nCurPhase and nCurLevel or tonumber(mapLimit[nPhase - 1].MaxLevel)
+      local nStartExp = nPhase == nCurPhase and mapDisc.nExp or 0
+      local nEndLevel = tonumber(mapLimit[nPhase].MaxLevel)
+      local nNeedExp = math.max(self:CalUpgradeExp(mapDisc.nStrengthenGroupId, nStartLevel, nEndLevel, nStartExp), 0)
+      local tbCost = {}
+      local nCostExp = 0
+      if 0 < nNeedExp then
+        local tbHas = tbStock
+        if not bLimitByBag then
+          tbHas = {}
+          for i = 1, #tbExpValue do
+            tbHas[i] = math.ceil(nNeedExp / tbExpValue[i])
+          end
+        end
+        local tbAlloc = self:CalCostProportion(nNeedExp, tbExpValue, tbHas)
+        for i = 1, #tbExpValue do
+          tbCost[i] = tbAlloc[i] or 0
+          nCostExp = nCostExp + tbCost[i] * tbExpValue[i]
+        end
+        if bLimitByBag then
+          for i = 1, #tbExpValue do
+            tbStock[i] = tbStock[i] - tbCost[i]
+          end
+        end
+      end
+      local nLackExp = math.max(nNeedExp - nCostExp, 0)
+      local nGold = math.min(nCostExp, nNeedExp) * nExpPerGold
+      nGoldSum = nGoldSum + nGold
+      nLackExpSum = nLackExpSum + nLackExp
+      local tbMat = {}
+      for i = 1, #tbExpValue do
+        table.insert(tbMat, {
+          nItemId = tbExpItemId[i],
+          nExpValue = tbExpValue[i],
+          nCost = tbCost[i] or 0
+        })
+      end
+      table.insert(tbSegment, {
+        nPhase = nPhase,
+        nStartLevel = nStartLevel,
+        nEndLevel = nEndLevel,
+        nNeedExp = nNeedExp,
+        nCostExp = nCostExp,
+        nWasteExp = math.max(nCostExp - nNeedExp, 0),
+        nLackExp = nLackExp,
+        nGold = nGold,
+        tbMat = tbMat
+      })
+    end
+    return tbSegment, nGoldSum, nLackExpSum
+  end
+  
+  local tbUpgradeSegment, nUpgradeGold, nUpgradeLackExp = CalUpgradeSegments(true)
+  local bUpgradeLimitByBag = nUpgradeLackExp == 0
+  if not bUpgradeLimitByBag then
+    tbUpgradeSegment, nUpgradeGold = CalUpgradeSegments(false)
+  end
+  local tbUpgradeMat, mapUpgradeIndex = {}, {}
+  for _, mapSegment in ipairs(tbUpgradeSegment) do
+    for _, mapMat in ipairs(mapSegment.tbMat) do
+      if 0 < mapMat.nCost then
+        local nIndex = mapUpgradeIndex[mapMat.nItemId]
+        if nIndex == nil then
+          table.insert(tbUpgradeMat, {
+            nId = mapMat.nItemId,
+            nNeed = 0
+          })
+          nIndex = #tbUpgradeMat
+          mapUpgradeIndex[mapMat.nItemId] = nIndex
+        end
+        tbUpgradeMat[nIndex].nNeed = tbUpgradeMat[nIndex].nNeed + mapMat.nCost
+      end
+    end
+  end
+  for _, v in ipairs(tbUpgradeMat) do
+    v.nHas = PlayerData.Item:GetItemCountByID(v.nId)
+    v.nLack = math.max(v.nNeed - v.nHas, 0)
+  end
+  local tbNeedMat, mapNeedIndex = {}, {}
+  local nAdvanceGold = 0
+  for nPhase = nCurPhase + 1, nTargetPhase do
+    local mapPromoteCfg = ConfigTable.GetData("DiscPromote", mapDisc.nPromoteGroupId * 1000 + nPhase)
+    if mapPromoteCfg ~= nil then
+      for i = 1, 4 do
+        local nItemId = mapPromoteCfg["ItemId" .. i]
+        local nItemNum = mapPromoteCfg["Num" .. i]
+        if type(nItemId) == "number" and type(nItemNum) == "number" and 0 < nItemId and 0 < nItemNum then
+          local nIndex = mapNeedIndex[nItemId]
+          if nIndex == nil then
+            table.insert(tbNeedMat, {nId = nItemId, nCount = 0})
+            nIndex = #tbNeedMat
+            mapNeedIndex[nItemId] = nIndex
+          end
+          tbNeedMat[nIndex].nCount = tbNeedMat[nIndex].nCount + nItemNum
+        end
+      end
+      nAdvanceGold = nAdvanceGold + (mapPromoteCfg.ExpenseGold or 0)
+    end
+  end
+  local tbFillStep, tbFillUseItem, tbShowNeedItem = {}, {}, {}
+  if 0 < #tbNeedMat then
+    local tbFillNeed = {}
+    for _, v in ipairs(tbNeedMat) do
+      table.insert(tbFillNeed, {
+        nId = v.nId,
+        nCount = v.nCount
+      })
+    end
+    tbFillStep, tbFillUseItem, tbShowNeedItem = PlayerData.Item:AutoFillMat(tbFillNeed)
+  end
+  local mapAfterFill = {}
+  for _, v in ipairs(tbShowNeedItem) do
+    mapAfterFill[v.nId] = v.nCount
+  end
+  local tbAdvanceMat = {}
+  local bAdvanceMatEnough = true
+  for _, v in ipairs(tbNeedMat) do
+    local nHas = PlayerData.Item:GetItemCountByID(v.nId)
+    local nAfterFill = mapAfterFill[v.nId] or nHas - (tbFillUseItem[v.nId] or 0)
+    local nLack = math.max(v.nCount - nAfterFill, 0)
+    if 0 < nLack then
+      bAdvanceMatEnough = false
+    end
+    table.insert(tbAdvanceMat, {
+      nId = v.nId,
+      nNeed = v.nCount,
+      nHas = nHas,
+      nAfterFill = nAfterFill,
+      nLack = nLack
+    })
+  end
+  local nNeedGold = math.ceil(nUpgradeGold) + nAdvanceGold
+  local nHasGold = PlayerData.Coin:GetCoinCount(AllEnum.CoinItemId.Gold)
+  local nLackGold = math.max(nNeedGold - nHasGold, 0)
+  local mapAttrBefore = mapDisc.mapAttrBase
+  local mapAttrAfter = self:GetAttrBase(mapDisc.nAttrBaseGroupId, nTargetPhase, nTargetLevel, mapDisc.nAttrExtraGroupId, mapDisc.nStar)
+  local tbUpgradeNote = nCurPhase < nTargetPhase and self:GetUpgradeNote(nId, nTargetPhase) or {}
+  local tbDesc = {}
+  if mapDisc.nRarity == GameEnum.itemRarity.SSR then
+    local nL2dLimit = ConfigTable.GetConfigNumber("DiscL2dUnlock")
+    if nCurPhase < nL2dLimit and nTargetPhase >= nL2dLimit then
+      table.insert(tbDesc, {
+        sFront = ConfigTable.GetUIText("Disc_Advance_L2dUnlock1"),
+        sAfter = ConfigTable.GetUIText("Disc_Advance_L2dUnlock2")
+      })
+    end
+  end
+  local mapPreview = {
+    nId = nId,
+    nCurPhase = nCurPhase,
+    nCurLevel = nCurLevel,
+    nTargetPhase = nTargetPhase,
+    nTargetLevel = nTargetLevel,
+    nTargetMaxLevel = tonumber(mapLimit[nTargetPhase] and mapLimit[nTargetPhase].MaxLevel or nTargetLevel),
+    nNextWorldClass = nNextWorldClass,
+    tbUpgradeSegment = tbUpgradeSegment,
+    nUpgradeLackExp = nUpgradeLackExp,
+    bUpgradeLimitByBag = bUpgradeLimitByBag,
+    tbUpgradeMat = tbUpgradeMat,
+    nUpgradeGold = math.ceil(nUpgradeGold),
+    tbAdvanceMat = tbAdvanceMat,
+    nAdvanceGold = nAdvanceGold,
+    nNeedGold = nNeedGold,
+    nHasGold = nHasGold,
+    nLackGold = nLackGold,
+    bReachable = nUpgradeLackExp == 0 and bAdvanceMatEnough and nLackGold == 0,
+    tbFillStep = tbFillStep,
+    tbFillUseItem = tbFillUseItem,
+    tbShowNeedItem = tbShowNeedItem,
+    mapAttrBefore = mapAttrBefore,
+    mapAttrAfter = mapAttrAfter,
+    tbUpgradeNote = tbUpgradeNote,
+    tbDesc = tbDesc
+  }
+  printLog(string.format("星盘一键养成预览 总耗时 %.3fms，星盘:%s，阶数:%d->%d，等级:%d->%d，升级段:%d，升阶材料:%d种，可达成:%s", (os.clock() - nStartClock) * 1000, tostring(nId), nCurPhase, nTargetPhase, nCurLevel, nTargetLevel, #tbUpgradeSegment, #tbAdvanceMat, tostring(mapPreview.bReachable)))
+  return mapPreview
+end
+
 function PlayerDiscData:GetDiscIdList()
   local tbDisc = {}
   for nId, _ in pairs(self._mapDisc) do
@@ -823,6 +1063,39 @@ function PlayerDiscData:SendDiscPromoteReq(nId, callback)
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.disc_promote_req, {Id = nId}, nil, successCallback)
+end
+
+function PlayerDiscData:SendDiscPromoteAutoReq(nId, tbMat, callback)
+  if self._mapDisc[nId] == nil then
+    printError(string.format("星盘不存在, id为: %d", nId))
+    return
+  end
+  local tbItems = {}
+  for _, mapMat in pairs(tbMat or {}) do
+    if mapMat.nCost > 0 then
+      table.insert(tbItems, {
+        Id = 0,
+        Qty = mapMat.nCost,
+        Tid = mapMat.nItemId
+      })
+    end
+  end
+  local msgData = {DiscId = nId, Items = tbItems}
+  
+  local function successCallback(_, mapMainData)
+    self:UpdateDiscData(nId, {
+      Level = mapMainData.Level,
+      Exp = mapMainData.Exp,
+      Phase = mapMainData.Phase
+    })
+    self:UpdateStoryReddot(self._mapDisc[nId])
+    self:UpdateAvgReddot(self._mapDisc[nId])
+    if callback ~= nil then
+      callback()
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.disc_promote_auto_req, msgData, nil, successCallback)
 end
 
 function PlayerDiscData:SendDiscLimitBreakReq(nId, nCount, callback)

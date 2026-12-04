@@ -34,6 +34,14 @@ MallPackageItemCtrl._mapNodeConfig = {
 MallPackageItemCtrl._mapEventConfig = {}
 
 function MallPackageItemCtrl:Refresh(mapData)
+  if mapData.bCustom then
+    self:RefreshCustom(mapData)
+  else
+    self:RefreshNormal(mapData)
+  end
+end
+
+function MallPackageItemCtrl:RefreshNormal(mapData)
   local mapCfg = ConfigTable.GetData("MallPackage", mapData.sId)
   self.sId = mapData.sId
   self:RefreshInfo(mapCfg)
@@ -41,6 +49,45 @@ function MallPackageItemCtrl:Refresh(mapData)
   self:RefreshLimit(mapCfg, mapData)
   self:RefreshCond(mapCfg, mapData)
   self:RefreshTime(mapCfg, mapData)
+  self:RegisterRedDot(mapCfg)
+end
+
+function MallPackageItemCtrl:RefreshCustom(mapData)
+  local mapCfg = ConfigTable.GetData("MallCustomPackage", mapData.sId)
+  self.sId = mapData.sId
+  if mapCfg == nil then
+    return
+  end
+  self:RefreshInfo(mapCfg)
+  self._mapNode.goCurrency:SetActive(false)
+  NovaAPI.SetTMPText(self._mapNode.txtPrice, tostring(mapCfg.ShowPrice))
+  local bTime = mapData.nNextRefreshTime > 0
+  self._mapNode.imgLimit[1]:SetActive(bTime)
+  self._mapNode.imgLimit[2]:SetActive(false)
+  NovaAPI.SetTMPText(self._mapNode.txtLimit, orderedFormat(ConfigTable.GetUIText("Mall_Package_Limit") or "", mapData.nCurStock, mapCfg.Stock))
+  local bSoldOut = mapData.nCurStock == 0
+  self._mapNode.imgMask:SetActive(bSoldOut)
+  self._mapNode.imgSaleMask:SetActive(bSoldOut)
+  NovaAPI.SetComponentEnable(self._mapNode.fxSaleRate, not bSoldOut)
+  self._mapNode.goCondition:SetActive(false)
+  self._mapNode.goSoldOut:SetActive(bSoldOut)
+  if bSoldOut then
+    self._mapNode.imgSoldOut[1]:SetActive(true)
+    self._mapNode.imgSoldOut[2]:SetActive(false)
+  end
+  self._mapNode.goTime.gameObject:SetActive(bTime)
+  if bTime then
+    local nRemaining = mapData.nNextRefreshTime - CS.ClientManager.Instance.serverTimeStamp
+    local sPrefix
+    if nRemaining <= 3600 then
+      sPrefix = ConfigTable.GetUIText("Mall_Package_WithinHour")
+    elseif nRemaining <= 86400 then
+      sPrefix = orderedFormat(ConfigTable.GetUIText("Mall_Package_Hour") or "", math.floor(nRemaining / 3600))
+    else
+      sPrefix = orderedFormat(ConfigTable.GetUIText("Mall_Package_Day") or "", math.floor(nRemaining / 86400))
+    end
+    NovaAPI.SetTMPText(self._mapNode.txtTime, sPrefix .. ConfigTable.GetUIText("Mall_Package_Delist"))
+  end
   self:RegisterRedDot(mapCfg)
 end
 

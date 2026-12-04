@@ -23,7 +23,8 @@ ScoreBossLevelInfoCtrl._mapNodeConfig = {
   skillAni = {
     sNodeName = "texCurSkillDb",
     sComponentName = "Animator"
-  }
+  },
+  ImageMax = {}
 }
 ScoreBossLevelInfoCtrl._mapEventConfig = {
   ScoreBoss_Gameplay_Time = "OnEvent_Time",
@@ -54,6 +55,7 @@ function ScoreBossLevelInfoCtrl:InitMsg()
   NovaAPI.SetTMPText(self._mapNode.texCurScore, orderedFormat(texCurScoreText, 0, needData.ScoreNeed))
   NovaAPI.SetTMPText(self._mapNode.texCurSkill, self.getControl.Name .. "+0")
   self._mapNode.skillAni.gameObject:SetActive(false)
+  self._mapNode.ImageMax:SetActive(false)
 end
 
 function ScoreBossLevelInfoCtrl:OnEvent_Time(nTime)
@@ -76,6 +78,7 @@ function ScoreBossLevelInfoCtrl:OnEvent_ScoreChange()
     self.curTotal = totalStar
     NovaAPI.SetTMPText(self._mapNode.texStarCount, self.curTotal)
   end
+  self._mapNode.ImageMax:SetActive(totalStar == self.maxStarCount)
 end
 
 function ScoreBossLevelInfoCtrl:OnEvent_SkillScoreChange()

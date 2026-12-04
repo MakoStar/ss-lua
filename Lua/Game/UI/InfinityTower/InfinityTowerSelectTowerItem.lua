@@ -35,37 +35,6 @@ function InfinityTowerSelectTowerItem:InitTowerMsg(index)
   local openDayLength = #towerData.OpenDay
   local isUnLock = PlayerData.InfinityTower:CheckTowerUnLock(self.towerId, towerData.PreTowerLevelId)
   local passAll = PlayerData.InfinityTower:GetTowerPassAll(index)
-  if index == 1 then
-    local activityBg = self.gameObject.transform:Find("AnimRoot/activityBg").gameObject
-    local openDayActivityId = ConfigTable.GetConfigNumber("InfinityOpenDayActivityId")
-    local activityData = PlayerData.Activity:GetActivityDataById(openDayActivityId)
-    if activityData ~= nil then
-      local curTimeStamp = CS.ClientManager.Instance.serverTimeStamp
-      if curTimeStamp > activityData.nOpenTime and curTimeStamp < activityData.nEndTime then
-        self.activityRemainTime = activityData.nEndTime - curTimeStamp
-        local tex_Activity = activityBg.transform:Find("imgActTipsBg/tex_Activity"):GetComponent("TMP_Text")
-        local txtActTime = activityBg.transform:Find("imgActTimeBg/txtActTime"):GetComponent("TMP_Text")
-        NovaAPI.SetTMPText(tex_Activity, ConfigTable.GetUIText("Infinity_OpenDay_Activity"))
-        NovaAPI.SetTMPText(txtActTime, self:GetTimeStr(self.activityRemainTime))
-        
-        local function refreshTime()
-          self.activityRemainTime = self.activityRemainTime - 1
-          NovaAPI.SetTMPText(txtActTime, self:GetTimeStr(self.activityRemainTime))
-          if self.activityRemainTime <= 0 and self.timer ~= nil then
-            self.timer:Cancel()
-            self.timer = nil
-          end
-        end
-        
-        self.timer = self:AddTimer(0, 1, refreshTime, true, true, true)
-        activityBg:SetActive(true)
-      else
-        activityBg:SetActive(false)
-      end
-    else
-      activityBg:SetActive(false)
-    end
-  end
   if passAll then
     NovaAPI.SetTMPText(self._mapNode.tex_LevelCount, ConfigTable.GetUIText("Infinity_Clear"))
   else

@@ -1648,7 +1648,8 @@ AllEnum.SoldierHandbookType = {
   Character = 1,
   Partner = 2,
   Boss = 3,
-  StrategyCard = 4
+  StrategyCard = 4,
+  End = 5
 }
 AllEnum.SoliderNoteTypeCfg = {
   [GameEnum.soldierNodeType.Event] = {
@@ -1876,5 +1877,11 @@ AllEnum.PanelId_AnalysisPanel = {
   [29] = "DepotPanel",
   [27] = "ShopPanel",
   [38] = "Disc"
+}
+AllEnum.GingerbreadState = {
+  Empty = 0,
+  Cooking = 1,
+  Cooked = 2,
+  AnimPlaying = 3
 }
 return AllEnum

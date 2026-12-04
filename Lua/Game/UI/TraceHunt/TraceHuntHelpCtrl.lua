@@ -15,6 +15,20 @@ TraceHuntHelpCtrl._mapNodeConfig = {
     callback = "OnBtnClick_Hunt"
   },
   txtBtnHunt = {sComponentName = "TMP_Text"},
+  btnFastHunt = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_FastHunt"
+  },
+  btnFastHuntLock = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_FastHuntLock"
+  },
+  txtBtnFastHunt = {
+    nCount = 2,
+    sComponentName = "TMP_Text",
+    sLanguageId = "TraceHunt_Btn_Raid"
+  },
+  txtFastHuntLock = {sComponentName = "TMP_Text"},
   goReqHunt = {},
   imgReqHuntIcon = {sComponentName = "Image"},
   txtReqHuntCount = {sComponentName = "TMP_Text"},
@@ -79,6 +93,10 @@ TraceHuntHelpCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "TraceHunt_Help_ListEmpty"
   },
+  txtNpcQuest = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "TraceHunt_NPCQuestDesc"
+  },
   blur = {
     sNodeName = "t_fullscreen_blur_blue"
   },
@@ -94,6 +112,10 @@ TraceHuntHelpCtrl._mapNodeConfig = {
   Recommend = {
     sNodeName = "---Recommend---",
     sCtrlName = "Game.UI.FriendEx.FriendRecommendCtrl"
+  },
+  Raid = {
+    sNodeName = "---Raid---",
+    sCtrlName = "Game.UI.TraceHunt.TraceHuntRaidCtrl"
   },
   goResCoin2 = {},
   btnResCoin = {
@@ -118,6 +140,8 @@ TraceHuntHelpCtrl._mapNodeConfig = {
 }
 TraceHuntHelpCtrl._mapEventConfig = {
   FriendClosePop = "OnBtnClick_ClosePop",
+  TraceHuntRaidClosePop = "OnBtnClick_ClosePop",
+  TraceHuntRaidConfirm = "OnEvent_RaidConfirm",
   [EventId.CoinResChange] = "OnEvent_ResChange",
   TraceHuntItemChange = "OnEvent_ResChange",
   [EventId.TransAnimOutClear] = "OnEvent_TransAnimOutClear"
@@ -184,22 +208,19 @@ function TraceHuntHelpCtrl:RefreshHuntBoardHard()
   local nHard = PlayerData.TraceHunt:GetHelpBossHard()
   self._mapNode.NormalBg:SetActive(nHard == 1)
   self._mapNode.HardBg:SetActive(1 < nHard)
-  local bBlock = PlayerData.TraceHunt:GetControlBlockState()
-  self._mapNode.goSwitch:SetActive(not bBlock)
-  if not bBlock then
-    local nHardOpenLevel = PlayerData.TraceHunt:GetHardOpenLevel()
-    local nLevel = PlayerData.TraceHunt:GetTraceHuntLevel()
-    local bLevelLock = nHardOpenLevel > nLevel
-    local nCost = PlayerData.TraceHunt:GetHuntCostCount()
-    local nHasCoin = PlayerData.TraceHunt:GetHuntTokenCount()
-    local bItemLock = nCost > nHasCoin
-    self._mapNode.goSwitchBtn:SetActive(not bLevelLock and not bItemLock)
-    self._mapNode.txtSwitchLock.gameObject:SetActive(bLevelLock or bItemLock)
-    if bLevelLock then
-      NovaAPI.SetTMPText(self._mapNode.txtSwitchLock, orderedFormat(ConfigTable.GetUIText("TraceHunt_HardSwitch_LevelLimit"), nHardOpenLevel))
-    elseif bItemLock then
-      NovaAPI.SetTMPText(self._mapNode.txtSwitchLock, ConfigTable.GetUIText("TraceHunt_HardSwitch_HuntItemLimit"))
-    end
+  self._mapNode.goSwitch:SetActive(true)
+  local nHardOpenLevel = PlayerData.TraceHunt:GetHardOpenLevel()
+  local nLevel = PlayerData.TraceHunt:GetTraceHuntLevel()
+  local bLevelLock = nHardOpenLevel > nLevel
+  local nCost = PlayerData.TraceHunt:GetHuntCostCount()
+  local nHasCoin = PlayerData.TraceHunt:GetHuntTokenCount()
+  local bItemLock = nCost > nHasCoin
+  self._mapNode.goSwitchBtn:SetActive(not bLevelLock and not bItemLock)
+  self._mapNode.txtSwitchLock.gameObject:SetActive(bLevelLock or bItemLock)
+  if bLevelLock then
+    NovaAPI.SetTMPText(self._mapNode.txtSwitchLock, orderedFormat(ConfigTable.GetUIText("TraceHunt_HardSwitch_LevelLimit"), nHardOpenLevel))
+  elseif bItemLock then
+    NovaAPI.SetTMPText(self._mapNode.txtSwitchLock, ConfigTable.GetUIText("TraceHunt_HardSwitch_HuntItemLimit"))
   end
   local mapItem = ConfigTable.GetData_Item(AllEnum.CoinItemId.TraceHunt)
   self:SetPngSprite(self._mapNode.imgExtraIcon, mapItem.Icon)
@@ -213,8 +234,10 @@ function TraceHuntHelpCtrl:RefreshHuntBtn()
   local nId = ConfigTable.GetConfigNumber("TraceHuntPermitItemTid")
   local nCost = PlayerData.TraceHunt:GetHuntCostCount()
   local nHasCoin = PlayerData.TraceHunt:GetHuntTokenCount()
-  local bOpen = PlayerData.TraceHunt:CheckNoneRewardHelpOpen()
+  local mapSelect = self.tbRecommend[self.nSelectIndex]
+  local bOpen = PlayerData.TraceHunt:CheckNoneRewardHelpOpen(mapSelect ~= nil and mapSelect.bNpc)
   if not bOpen then
+    self._mapNode.goReqHunt:SetActive(true)
     self:SetSprite_Coin(self._mapNode.imgReqHuntIcon, nId)
     NovaAPI.SetTMPText(self._mapNode.txtReqHuntCount, math.ceil(nCost))
     NovaAPI.SetTMPColor(self._mapNode.txtReqHuntCount, nCost <= nHasCoin and Blue_Normal or Red_Unable)
@@ -234,6 +257,18 @@ function TraceHuntHelpCtrl:RefreshHuntBtn()
     local nMin, nMax = PlayerData.TraceHunt:GetHuntRewardRange()
     NovaAPI.SetTMPText(self._mapNode.txtGetReview, orderedFormat(ConfigTable.GetUIText("TraceHunt_Help_HuntRewardRange"), nMin, nMax))
   end
+  if PlayerData.TraceHunt:CheckControlBlock() then
+    self._mapNode.btnFastHunt.gameObject:SetActive(false)
+    self._mapNode.btnFastHuntLock.gameObject:SetActive(false)
+    return
+  end
+  local mapSelect = self.tbRecommend[self.nSelectIndex]
+  local bRaidUnlock = mapSelect ~= nil and PlayerData.TraceHunt:CheckRaidUnlock(mapSelect.nBossId)
+  self._mapNode.btnFastHunt.gameObject:SetActive(bRaidUnlock)
+  self._mapNode.btnFastHuntLock.gameObject:SetActive(not bRaidUnlock)
+  if not bRaidUnlock then
+    NovaAPI.SetTMPText(self._mapNode.txtFastHuntLock, orderedFormat(ConfigTable.GetUIText("TraceHunt_RaidLock") or "", PlayerData.TraceHunt:GetRaidNeedStar()))
+  end
 end
 
 function TraceHuntHelpCtrl:RefreshList()
@@ -244,6 +279,8 @@ function TraceHuntHelpCtrl:RefreshList()
   local nCount = #self.tbRecommend
   self._mapNode.srFriendList.gameObject:SetActive(0 < nCount)
   self._mapNode.imgEmptyBg:SetActive(nCount == 0)
+  local bNpcList = 0 < nCount and self.tbRecommend[1].bNpc == true
+  self._mapNode.txtNpcQuest.gameObject:SetActive(bNpcList)
   if 0 < nCount then
     self._mapNode.srFriendList:SetAnim(0.04)
     self._mapNode.srFriendList:Init(nCount, self, self.OnGridRefresh, self.OnGridBtnClick)
@@ -363,7 +400,7 @@ function TraceHuntHelpCtrl:OnBtnClick_Hunt(btn)
   if self.nSelectIndex == 0 or next(self.tbRecommend) == nil then
     return
   end
-  local bOpen = PlayerData.TraceHunt:CheckNoneRewardHelpOpen()
+  local bOpen = PlayerData.TraceHunt:CheckNoneRewardHelpOpen(self.tbRecommend[self.nSelectIndex].bNpc)
   if not bOpen then
     local nId = ConfigTable.GetConfigNumber("TraceHuntPermitItemTid")
     local nCost = PlayerData.TraceHunt:GetHuntCostCount()
@@ -380,7 +417,7 @@ function TraceHuntHelpCtrl:OnBtnClick_Hunt(btn)
   end
   local nBossCreateTime = self.tbRecommend[self.nSelectIndex].nBossCreateTime
   local nLeft = nBossCreateTime + ConfigTable.GetConfigNumber("TraceHuntBossHuntLimitTime") - ClientManager.serverTimeStamp
-  if nLeft <= 0 then
+  if not self.tbRecommend[self.nSelectIndex].bNpc and nLeft <= 0 then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("TraceHunt_Tips_HuntInterrupt"))
     return
   end
@@ -403,6 +440,62 @@ function TraceHuntHelpCtrl:OnBtnClick_Hunt(btn)
   EventManager.Hit(EventId.SetTransition, 2, OpenPanel)
 end
 
+function TraceHuntHelpCtrl:OnBtnClick_FastHunt(btn)
+  if self.nSelectIndex == 0 or next(self.tbRecommend) == nil then
+    return
+  end
+  if PlayerData.TraceHunt:CheckControlBlock() then
+    return
+  end
+  if 0 >= PlayerData.TraceHunt:GetControlLeftTime() then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("TraceHunt_Tips_ControlInterrupt"))
+    return
+  end
+  local mapData = self.tbRecommend[self.nSelectIndex]
+  local nLeft = mapData.nBossCreateTime + ConfigTable.GetConfigNumber("TraceHuntBossHuntLimitTime") - ClientManager.serverTimeStamp
+  if not mapData.bNpc and nLeft <= 0 then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("TraceHunt_Tips_HuntInterrupt"))
+    return
+  end
+  local nCost = PlayerData.TraceHunt:GetHuntCostCount()
+  local nHasCoin = PlayerData.TraceHunt:GetHuntTokenCount()
+  if nCost > nHasCoin then
+    if PlayerData.TraceHunt:CheckNoneRewardHelpOpen(mapData.bNpc) then
+      EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("TraceHunt_Tips_RaidWithoutReward"))
+    else
+      local mapItemCfg = ConfigTable.GetData_Item(ConfigTable.GetConfigNumber("TraceHuntPermitItemTid"))
+      EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("TraceHunt_Tips_RaidHuntItemNotEnough") or "", mapItemCfg and mapItemCfg.Title or ""))
+    end
+    return
+  end
+  self._mapNode.Raid:Open(mapData)
+  self._mapNode.blur:SetActive(true)
+end
+
+function TraceHuntHelpCtrl:OnBtnClick_FastHuntLock(btn)
+  local nHard = PlayerData.TraceHunt:GetHelpBossHard()
+  local sDifficulty = ConfigTable.GetUIText("TraceHunt_Difficulty" .. nHard)
+  local nStar = PlayerData.TraceHunt:GetRaidNeedStar(nHard)
+  local mapData = self.tbRecommend[self.nSelectIndex]
+  local mapBossCfg = ConfigTable.GetData("TraceHuntBoss", mapData.nBossId)
+  if not mapBossCfg then
+    return
+  end
+  local mData = ConfigTable.GetData("Monster", mapBossCfg.MonsterId)
+  if not mData then
+    return
+  end
+  local mSkin = ConfigTable.GetData("MonsterSkin", mData.FAId)
+  if not mSkin then
+    return
+  end
+  local mManual = ConfigTable.GetData("MonsterManual", mSkin.MonsterManual)
+  if not mManual then
+    return
+  end
+  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("TraceHunt_Tips_RaidLock"))
+end
+
 function TraceHuntHelpCtrl:OnBtnClick_Add(btn)
   EventManager.Hit(EventId.OpenPanel, PanelId.Friend, 3)
 end
@@ -418,7 +511,12 @@ function TraceHuntHelpCtrl:OnBtnClick_Recommend(btn)
 end
 
 function TraceHuntHelpCtrl:OnBtnClick_ClosePop(btn)
-  self._mapNode.Recommend:PlayOutAni()
+  if self._mapNode.Recommend.gameObject.activeSelf then
+    self._mapNode.Recommend:PlayOutAni()
+  end
+  if self._mapNode.Raid.gameObject.activeSelf then
+    self._mapNode.Raid:PlayOutAni()
+  end
   self._mapNode.aniBlur:SetTrigger("tOut")
   self:AddTimer(1, 0.2, function()
     self._mapNode.blur:SetActive(false)
@@ -473,6 +571,38 @@ end
 function TraceHuntHelpCtrl:OnEvent_ResChange()
   self:RefreshRes()
   self:RefreshBoss()
+end
+
+function TraceHuntHelpCtrl:OnEvent_RaidConfirm(mapData)
+  local function callback(nExp, bUpgrade, mapChangeInfo)
+    self:OnBtnClick_ClosePop()
+    
+    local function finish()
+      PlayerData.Friend:TryOpenFriendAddStranger()
+    end
+    
+    local function up()
+      local nLevel = PlayerData.TraceHunt:GetTraceHuntLevel()
+      local mapData = {
+        nLevel = nLevel,
+        mapLevel = PlayerData.TraceHunt:GetTraceHuntLevelData(nLevel)
+      }
+      EventManager.Hit(EventId.OpenPanel, PanelId.TraceHuntSucBar, mapData, finish)
+    end
+    
+    local nextStep = bUpgrade and up or finish
+    if mapChangeInfo and next(mapChangeInfo) ~= nil then
+      UTILS.OpenReceiveByChangeInfo(mapChangeInfo, nextStep)
+    else
+      nextStep()
+    end
+    PlayerData.TraceHunt:SendTraceHuntRecommendReq(function()
+      self:RefreshContent()
+    end)
+  end
+  
+  local mapStranger = mapData.bFriend == false and mapData.mapFriend or nil
+  PlayerData.TraceHunt:SendTraceHuntSweepReq(mapData.nUID, mapData.nBossId, mapData.nBossCreateTime, callback, mapStranger)
 end
 
 function TraceHuntHelpCtrl:OnEvent_TransAnimOutClear(...)

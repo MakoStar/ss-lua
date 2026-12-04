@@ -16,10 +16,6 @@ PhoneCtrl._mapNodeConfig = {
   addressBookListLSV = {
     sComponentName = "LoopScrollView"
   },
-  addressBookListAnim = {
-    sNodeName = "addressBookListLSV",
-    sComponentName = "Animator"
-  },
   trAddressLSV = {
     sNodeName = "addressBookListLSV",
     sComponentName = "RectTransform"
@@ -46,6 +42,15 @@ PhoneCtrl._mapNodeConfig = {
   },
   goDating = {
     sCtrlName = "Game.UI.Phone.Dating.PhoneDatingCtrl"
+  },
+  btnFilterPanel = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Filter"
+  },
+  goAffinityEmpty = {},
+  txtAffinityEmpty = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Phone_Filter_NoAim"
   },
   btnClosePanel = {
     sComponentName = "UIButton",
@@ -83,6 +88,7 @@ PhoneCtrl._mapNodeConfig = {
   redDotDating = {},
   rtImgMsgDetail = {sComponentName = "Canvas"},
   goTopTip = {},
+  animTopTip = {sNodeName = "goTopTip", sComponentName = "Animator"},
   txtTopTip = {
     sComponentName = "TMP_Text",
     sLanguageId = "Phone_Top_Limit_Tip"
@@ -93,6 +99,7 @@ PhoneCtrl._mapNodeConfig = {
   }
 }
 PhoneCtrl._mapEventConfig = {
+  PhoneAffinityCharTopChanged = "OnEvent_AffinityCharTopChanged",
   RefreshPhoneAddress = "OnEvent_RefreshPhoneAddress",
   NewChatTrigger = "OnEvent_NewChatTrigger",
   RefreshChatRedDot = "OnEvent_RefreshRedDot",
@@ -134,7 +141,6 @@ function PhoneCtrl:PlayGridOutAnim()
     return
   end
   local listInUse = sv:GetInUseGridIndex()
-  self.tbGridInUse = {}
   for i = 0, listInUse.Count - 1 do
     local nIndex = listInUse[i]
     local goGrid = sv.transform:Find("Viewport/Content/" .. nIndex)
@@ -142,6 +148,18 @@ function PhoneCtrl:PlayGridOutAnim()
       local animRoot = goGrid.transform:Find("btnGrid/AnimRoot"):GetComponent("Animator")
       animRoot:Play(sAnim, 0, 0)
     end
+  end
+end
+
+function PhoneCtrl:FinishGridItemAnim()
+  if self.gridItemAnimTimer then
+    self.gridItemAnimTimer:Cancel()
+    self.gridItemAnimTimer = nil
+    for _, animRoot in ipairs(self.tbGridItemAnimRoots) do
+      animRoot.gameObject:SetActive(true)
+    end
+    self.tbGridItemAnimRoots = nil
+    EventManager.Hit(EventId.BlockInput, false)
   end
 end
 
@@ -164,45 +182,40 @@ function PhoneCtrl:PlayGridItemAnim()
   if sv == nil then
     return
   end
+  self:FinishGridItemAnim()
   local listInUse = sv:GetInUseGridIndex()
-  self.tbGridInUse = {}
+  local animRoots = {}
   for i = 0, listInUse.Count - 1 do
-    table.insert(self.tbGridInUse, listInUse[i])
-  end
-  if self.gridItemAnimTimer ~= nil then
-    self.gridItemAnimTimer:Cancel()
-    self.gridItemAnimTimer = nil
-  end
-  for k, v in ipairs(self.tbGridInUse) do
-    local goGrid = sv.transform:Find("Viewport/Content/" .. v)
-    local animRoot = goGrid.transform:Find("btnGrid/AnimRoot"):GetComponent("Animator")
-    if animRoot ~= nil then
-      animRoot.gameObject:SetActive(false)
-    end
-    if k == 1 then
-      animRoot.gameObject:SetActive(true)
-      nItemAnimLen = NovaAPI.GetAnimClipLength(animRoot, {sAnim})
-      animRoot:Play(sAnim, 0, 0)
+    local goGrid = sv.transform:Find("Viewport/Content/" .. listInUse[i])
+    if goGrid then
+      local animRoot = goGrid.transform:Find("btnGrid/AnimRoot"):GetComponent("Animator")
+      if animRoot then
+        table.insert(animRoots, animRoot)
+        animRoot.gameObject:SetActive(#animRoots == 1)
+      end
     end
   end
+  if #animRoots == 0 then
+    return 0
+  end
+  self.tbGridItemAnimRoots = animRoots
+  nItemAnimLen = NovaAPI.GetAnimClipLength(animRoots[1], {sAnim})
+  animRoots[1]:Play(sAnim, 0, 0)
   local nCurIndex = 1
   EventManager.Hit(EventId.BlockInput, true)
   self.gridItemAnimTimer = self:AddTimer(0, nAnimTime, function()
     nCurIndex = nCurIndex + 1
-    if nCurIndex > #self.tbGridInUse and self.gridItemAnimTimer ~= nil then
-      self.gridItemAnimTimer:Cancel()
-      self.gridItemAnimTimer = nil
-      EventManager.Hit(EventId.BlockInput, false)
+    local animRoot = animRoots[nCurIndex]
+    if not animRoot then
+      self:FinishGridItemAnim()
       return
     end
-    local goGrid = sv.transform:Find("Viewport/Content/" .. self.tbGridInUse[nCurIndex])
-    if goGrid ~= nil then
-      local animRoot = goGrid.transform:Find("btnGrid/AnimRoot"):GetComponent("Animator")
-      animRoot.gameObject:SetActive(true)
+    animRoot.gameObject:SetActive(true)
+    if animRoot.gameObject.activeInHierarchy then
       animRoot:Play(sAnim, 0, 0)
     end
   end, true, true, true)
-  return nAnimTime * #self.tbGridInUse + nItemAnimLen
+  return nAnimTime * #animRoots + nItemAnimLen
 end
 
 function PhoneCtrl:PlayTogAnim()
@@ -220,6 +233,10 @@ function PhoneCtrl:PlayTogAnim()
 end
 
 function PhoneCtrl:RefreshTogInfo(bResetChar)
+  self:RefreshFilterButton()
+  if self._mapNode.goAffinityEmpty ~= nil then
+    self._mapNode.goAffinityEmpty:SetActive(false)
+  end
   self._mapNode.goChat.gameObject:SetActive(self._panel.nCurTog == tog_Chat)
   self._mapNode.goGift.gameObject:SetActive(self._panel.nCurTog == tog_Gift)
   self._mapNode.goDating.gameObject:SetActive(self._panel.nCurTog == tog_Dating)
@@ -356,52 +373,130 @@ function PhoneCtrl:OnAddressGridBtnClick(goGrid, gridIndex)
   self._mapNode.goChat:SetChatContent(addressData, self.tbChatHistorySelect[self.nSelectAddressId])
 end
 
-function PhoneCtrl:RefreshCharList(bMax)
-  self.mapCharList = {}
-  local charList = PlayerData.Char:GetDataForCharList()
-  for nCharId, v in pairs(charList) do
+function PhoneCtrl:BuildAffinityCharList()
+  local tbCharList = {}
+  for nCharId in pairs(PlayerData.Char:GetDataForCharList()) do
     local mapCfg = ConfigTable.GetData_Character(nCharId)
-    if mapCfg ~= nil and mapCfg.Visible then
-      local affinityData = PlayerData.Char:GetCharAffinityData(nCharId)
-      local data = {nCharId = nCharId, affinityData = affinityData}
-      table.insert(self.mapCharList, data)
+    local mapAffinity = PlayerData.Char:GetCharAffinityData(nCharId)
+    if mapCfg ~= nil and mapCfg.Visible and mapAffinity ~= nil and self._panel._objAffinityFilter:CheckFilterByChar(nCharId) then
+      table.insert(tbCharList, {
+        nCharId = nCharId,
+        affinityData = mapAffinity,
+        bTop = PlayerData.Phone:IsAffinityCharTop(nCharId)
+      })
     end
   end
-  table.sort(self.mapCharList, function(a, b)
-    if a.affinityData.Level == b.affinityData.Level then
-      if a.affinityData.Exp == b.affinityData.Exp then
-        return a.nCharId < b.nCharId
-      end
-      return a.affinityData.Exp > b.affinityData.Exp
+  table.sort(tbCharList, function(mapLeft, mapRight)
+    if mapLeft.bTop ~= mapRight.bTop then
+      return mapLeft.bTop
     end
-    return a.affinityData.Level > b.affinityData.Level
+    if mapLeft.affinityData.Level ~= mapRight.affinityData.Level then
+      return mapLeft.affinityData.Level > mapRight.affinityData.Level
+    end
+    if mapLeft.affinityData.Exp ~= mapRight.affinityData.Exp then
+      return mapLeft.affinityData.Exp > mapRight.affinityData.Exp
+    end
+    return mapLeft.nCharId < mapRight.nCharId
   end)
-  if self._panel.nSelectCharId == nil and #self.mapCharList > 0 then
-    self._panel.nSelectCharId = self.mapCharList[1].nCharId
+  return tbCharList
+end
+
+function PhoneCtrl:RefreshAffinityCharList(bTrackSelection, bKeepDetail, bKeepScrollPos)
+  local bGift = self._panel.nCurTog == tog_Gift
+  if not bGift and self._panel.nCurTog ~= tog_Dating then
+    return
   end
-  for k, v in ipairs(self.mapCharList) do
-    if self._panel.nSelectCharId ~= nil and self._panel.nSelectCharId == v.nCharId then
-      self.nSelectIndex = k
+  local nPreviousCharId = self._panel.nSelectCharId
+  self.mapCharList = self:BuildAffinityCharList()
+  self.nSelectIndex = nil
+  for nIndex, mapData in ipairs(self.mapCharList) do
+    if mapData.nCharId == nPreviousCharId then
+      self.nSelectIndex = nIndex
+      break
     end
   end
-  if not bMax then
-    for nInstanceId, objCtrl in pairs(self.tbGiftGridCtrl) do
-      self:UnbindCtrlByNode(objCtrl)
-      self.tbGiftGridCtrl[nInstanceId] = nil
-    end
-    local bKeepPos = self.nSelectIndex ~= 1
-    self._mapNode.giftListLSV:Init(#self.mapCharList, self, self.OnGiftGridRefresh, self.OnGiftGridBtnClick, bKeepPos)
+  if self.nSelectIndex == nil and #self.mapCharList > 0 then
+    self.nSelectIndex = 1
   end
-  self._mapNode.goGift:Refresh(self._panel.nSelectCharId)
-  if self._panel.nSelectCharId ~= nil then
-    local function wait()
-      coroutine.yield(CS.UnityEngine.WaitForSeconds(0.5))
-      
-      self:SetGiftScrollGridPos()
-    end
-    
-    cs_coroutine.start(wait)
+  local mapSelected = self.mapCharList[self.nSelectIndex]
+  self._panel.nSelectCharId = mapSelected and mapSelected.nCharId or nil
+  local tbGridCtrl = bGift and self.tbGiftGridCtrl or self.tbDatingGridCtrl
+  for nInstanceId, objCtrl in pairs(tbGridCtrl) do
+    self:UnbindCtrlByNode(objCtrl)
+    tbGridCtrl[nInstanceId] = nil
   end
+  local objList = bGift and self._mapNode.giftListLSV or self._mapNode.datingListLSV
+  local func_Refresh = bGift and self.OnGiftGridRefresh or self.OnDatingGridRefresh
+  local func_Click = bGift and self.OnGiftGridBtnClick or self.OnDatingGridBtnClick
+  if bKeepScrollPos == nil then
+    bKeepScrollPos = self.nSelectIndex ~= nil and self.nSelectIndex ~= 1
+  end
+  objList:Init(#self.mapCharList, self, func_Refresh, func_Click, bKeepScrollPos)
+  local objDetail = bGift and self._mapNode.goGift or self._mapNode.goDating
+  local bHasSelection = self._panel.nSelectCharId ~= nil
+  self._mapNode.goAffinityEmpty:SetActive(not bHasSelection)
+  objList.gameObject:SetActive(bHasSelection)
+  objDetail.gameObject:SetActive(true)
+  if not (bHasSelection and bKeepDetail) or nPreviousCharId ~= self._panel.nSelectCharId then
+    objDetail:Refresh(self._panel.nSelectCharId)
+  end
+  self:RefreshFilterButton()
+  if bTrackSelection and self.nSelectIndex ~= nil then
+    objList:SetScrollGridPos(self.nSelectIndex - 1, 0.5)
+  end
+end
+
+function PhoneCtrl:RefreshCharList(bMax)
+  self:RefreshAffinityCharList(true, false)
+end
+
+function PhoneCtrl:RefreshFilterButton()
+  if self._mapNode.btnFilterPanel == nil then
+    return
+  end
+  local bVisible = self._panel.nCurTog == tog_Gift or self._panel.nCurTog == tog_Dating
+  self._mapNode.btnFilterPanel.gameObject:SetActive(bVisible)
+  local trIcon = self._mapNode.btnFilterPanel.transform:Find("AnimRoot/imgicon")
+  if trIcon ~= nil then
+    local bFiltered = self._panel._objAffinityFilter:IsDirty(AllEnum.OptionType.Char)
+    self:SetAtlasSprite(trIcon:GetComponent("Image"), "06_btn", bFiltered and "btn_icon_sift_1" or "btn_icon_sift")
+  end
+end
+
+function PhoneCtrl:OnBtnClick_Filter()
+  if self._panel.nCurTog == tog_Chat then
+    return
+  end
+  local tbOption = {
+    AllEnum.ChooseOption.Char_Element,
+    AllEnum.ChooseOption.Char_Rarity,
+    AllEnum.ChooseOption.Char_PowerStyle,
+    AllEnum.ChooseOption.Char_AffiliatedForces,
+    AllEnum.ChooseOption.Char_TacticalStyle
+  }
+  EventManager.Hit(EventId.OpenPanel, PanelId.FilterPopupPanel, tbOption, self._panel._objAffinityFilter, function()
+    if self._bAffinityViewActive then
+      self:RefreshAffinityCharList(true, true)
+    end
+  end)
+end
+
+function PhoneCtrl:OnEvent_AffinityCharTopChanged(nCharId)
+  if not self._bAffinityViewActive then
+    return
+  end
+  local bTrackSelection = nCharId ~= nil and nCharId == self._panel.nSelectCharId
+  local bKeepScrollPos
+  if self._panel.nCurTog == tog_Dating and nCharId ~= nil then
+    if not PlayerData.Phone:IsAffinityCharTop(nCharId) then
+      self._mapNode.trDatingLSV:Find("Viewport/Content"):DOKill(false)
+      self:RefreshAffinityCharList(false, true, false)
+      return
+    elseif bTrackSelection then
+      bKeepScrollPos = true
+    end
+  end
+  self:RefreshAffinityCharList(bTrackSelection, true, bKeepScrollPos)
 end
 
 function PhoneCtrl:OnGiftGridRefresh(goGrid, gridIndex)
@@ -421,6 +516,9 @@ end
 
 function PhoneCtrl:OnGiftGridBtnClick(goGrid, gridIndex)
   local nIndex = gridIndex + 1
+  if self.mapCharList[nIndex] == nil then
+    return
+  end
   if nIndex == self.nSelectIndex then
     return
   end
@@ -436,46 +534,7 @@ function PhoneCtrl:OnGiftGridBtnClick(goGrid, gridIndex)
 end
 
 function PhoneCtrl:RefreshDatingCharList()
-  self.mapCharList = {}
-  local charList = PlayerData.Char:GetDataForCharList()
-  for nCharId, v in pairs(charList) do
-    local mapCfg = ConfigTable.GetData_Character(nCharId)
-    if mapCfg ~= nil and mapCfg.Visible then
-      local affinityData = PlayerData.Char:GetCharAffinityData(nCharId)
-      local data = {nCharId = nCharId, affinityData = affinityData}
-      table.insert(self.mapCharList, data)
-    end
-  end
-  table.sort(self.mapCharList, function(a, b)
-    if a.affinityData.Level == b.affinityData.Level then
-      if a.affinityData.Exp == b.affinityData.Exp then
-        return a.nCharId < b.nCharId
-      end
-      return a.affinityData.Exp > b.affinityData.Exp
-    end
-    return a.affinityData.Level > b.affinityData.Level
-  end)
-  for nInstanceId, objCtrl in pairs(self.tbDatingGridCtrl) do
-    self:UnbindCtrlByNode(objCtrl)
-    self.tbDatingGridCtrl[nInstanceId] = nil
-  end
-  if self._panel.nSelectCharId == nil and #self.mapCharList > 0 then
-    self._panel.nSelectCharId = self.mapCharList[1].nCharId
-  end
-  for k, v in ipairs(self.mapCharList) do
-    if self._panel.nSelectCharId == v.nCharId then
-      self.nSelectIndex = k
-    end
-  end
-  local bKeepPos = self.nSelectIndex ~= 1
-  self._mapNode.datingListLSV:Init(#self.mapCharList, self, self.OnDatingGridRefresh, self.OnDatingGridBtnClick, bKeepPos)
-  self._mapNode.goDating:Refresh(self._panel.nSelectCharId)
-end
-
-function PhoneCtrl:SetGiftScrollGridPos()
-  if self.nSelectIndex ~= nil then
-    self._mapNode.giftListLSV:SetScrollGridPos(self.nSelectIndex - 1, 0.5)
-  end
+  self:RefreshAffinityCharList(false, false)
 end
 
 function PhoneCtrl:OnDatingGridRefresh(goGrid, gridIndex)
@@ -495,6 +554,9 @@ end
 
 function PhoneCtrl:OnDatingGridBtnClick(goGrid, gridIndex)
   local nIndex = gridIndex + 1
+  if self.mapCharList[nIndex] == nil then
+    return
+  end
   if nIndex == self.nSelectIndex then
     return
   end
@@ -560,6 +622,8 @@ function PhoneCtrl:Awake()
 end
 
 function PhoneCtrl:OnEnable()
+  self._bAffinityViewActive = true
+  self:ClearTopTip()
   PanelManager.SetMainViewSkipAnimIn(true)
   local sortingOrder = NovaAPI.GetCanvasSortingOrder(self.gameObject:GetComponent("Canvas"))
   local nId = CS.UnityEngine.SortingLayer.NameToID(AllEnum.SortingLayerName.UI)
@@ -595,12 +659,19 @@ function PhoneCtrl:OnEnable()
     self._mapNode.goChat.gameObject:SetActive(false)
     self:ChangeTog(true)
     self:ShowPhoneTime()
+    PlayerData.Phone:SendAffinityCharTopListReq()
   end
   
   cs_coroutine.start(wait)
 end
 
+function PhoneCtrl:OnPreExit()
+  self._bAffinityViewActive = false
+  self:ClearTopTip()
+end
+
 function PhoneCtrl:OnDisable()
+  self:FinishGridItemAnim()
   for nInstanceId, objCtrl in pairs(self.tbAddressGridCtrl) do
     self:UnbindCtrlByNode(objCtrl)
     self.tbAddressGridCtrl[nInstanceId] = nil
@@ -742,14 +813,29 @@ function PhoneCtrl:OnEvent_ChangePhoneListTopStatus(nAddressId, bTop)
   end
 end
 
+function PhoneCtrl:ClearTopTip()
+  if self._timerTopTip ~= nil then
+    self._timerTopTip:Cancel()
+    self._timerTopTip = nil
+  end
+  self._mapNode.goTopTip:SetActive(false)
+end
+
 function PhoneCtrl:OnEvent_PhoneChatTopLimit()
   if self._mapNode.goTopTip.activeInHierarchy then
     return
   end
   self._mapNode.goTopTip:SetActive(true)
-  self._mapNode.addressBookListAnim:Play("TemplateTip_in")
-  self:AddTimer(1, 1, function()
-    self._mapNode.addressBookListAnim:Play("TemplateTip_out")
+  self._mapNode.animTopTip:Play("TemplateTip_in", 0, 0)
+  self._timerTopTip = self:AddTimer(1, 1, function()
+    self._timerTopTip = nil
+    self._mapNode.animTopTip:Play("TemplateTip_out", 0, 0)
+    local nAnimLength = NovaAPI.GetAnimClipLength(self._mapNode.animTopTip, {
+      "TemplateTip_out"
+    })
+    self:AddTimer(1, nAnimLength, function()
+      self._mapNode.goTopTip:SetActive(false)
+    end)
   end, true, true, true)
 end
 

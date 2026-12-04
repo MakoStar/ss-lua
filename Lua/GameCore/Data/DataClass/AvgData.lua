@@ -1341,8 +1341,8 @@ function AvgData:CheckNewStoryRedDot()
     local bHasNew = false
     if self:IsStoryChapterUnlock(v.Id) then
       local tbStoryIds = self:CheckNewStory(v.Id)
-      for k, v in pairs(tbStoryIds) do
-        if v == true then
+      for kk, vv in pairs(tbStoryIds) do
+        if vv == true then
           bHasNew = true
           break
         end

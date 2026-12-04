@@ -2118,6 +2118,16 @@ function AvgEditorCtrl:GetHistoryData_Stage(bPreview)
           nIdx = nIdx + 2
           local data = mapData[nIdx]
           data.bg.bEnablePP = tbParam[2] == 1
+        elseif sCmdName == "ClearStage" then
+          for i = 1, 7 do
+            funcReset(i, i == 1)
+          end
+          mapData.fo = {
+            bMask = false,
+            sName = "",
+            nPosX = 0.5,
+            nPosY = 0.5
+          }
         end
       end
     end
@@ -2334,6 +2344,10 @@ function AvgEditorCtrl:GetHistoryData_Char(bPreview)
           if data ~= nil then
             data.nBlackOffset = tbParam[3]
           end
+        elseif sCmdName == "ClearStage" then
+          for i = 1, 6 do
+            funcReset(i)
+          end
         end
       end
     end
@@ -2372,6 +2386,12 @@ function AvgEditorCtrl:GetHistoryData_Trans(bPreview)
             mapData.bTransIn = 1
             mapData.nTransStyle = 0
           end
+        elseif sCmdName == "ClearStage" then
+          mapData = {
+            nFilmIn = 1,
+            bTransIn = 1,
+            nTransStyle = 0
+          }
         end
       end
     end
@@ -2444,7 +2464,18 @@ function AvgEditorCtrl:GetHistoryData_Talk(bPreview)
             mapData.sEmoji = nil
             mapData.nMaskVisible = 0
           end
-        elseif sCmdName == "Clear" and tbParam[4] == true then
+        elseif sCmdName == "Clear" then
+          if tbParam[4] == true then
+            mapData.nType = -1
+            mapData.sAvgCharId = "0"
+            mapData.sContent = ""
+            mapData.nClearType = 0
+            mapData.sBody = nil
+            mapData.sFace = nil
+            mapData.sEmoji = nil
+            mapData.nMaskVisible = 0
+          end
+        elseif sCmdName == "ClearStage" then
           mapData.nType = -1
           mapData.sAvgCharId = "0"
           mapData.sContent = ""

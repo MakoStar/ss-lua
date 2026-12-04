@@ -1,5 +1,4 @@
 local PhoneGiftCtrl = class("PhoneGiftCtrl", BaseCtrl)
-local WwiseAudioMgr = CS.WwiseAudioManager.Instance
 local JumpUtil = require("Game.Common.Utils.JumpUtil")
 local LocalData = require("GameCore.Data.LocalData")
 local newDayTime = UTILS.GetDayRefreshTimeOffset()
@@ -72,11 +71,47 @@ PhoneGiftCtrl._mapNodeConfig = {
     sNodeName = "txtProgress",
     sComponentName = "TMP_Text"
   },
-  t_common_04 = {}
+  t_common_04 = {},
+  goGiftEmpty = {},
+  txtGiftEmpty = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Phone_Chat_None_Selection"
+  },
+  rtPresentSlc = {},
+  btnGiftItemSelected = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_ItemSelected"
+  },
+  iconPresent = {sComponentName = "Image"},
+  txt_PresentNum = {sComponentName = "TMP_Text"},
+  rtPresentTips = {},
+  btn_item_Present = {
+    nCount = 3,
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_GiftBox"
+  },
+  btn_PresentOn = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_OpenGiftBoxes"
+  },
+  btn_PresentOff = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_CloseGiftBoxes"
+  },
+  btn_PresentMix = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_GiftCrafting"
+  },
+  txt_PresentMix = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dating_Send_Gift_Crafting"
+  }
 }
 PhoneGiftCtrl._mapEventConfig = {
   [EventId.AffinityChange] = "OnEvent_AffinityChange",
-  [EventId.IsNewDay] = "OnEvent_NewDay"
+  [EventId.IsNewDay] = "OnEvent_NewDay",
+  ConsumableUsed = "OnEvent_GiftInventoryChanged",
+  CraftingSuccess = "OnEvent_GiftInventoryChanged"
 }
 
 function PhoneGiftCtrl:Awake()
@@ -92,15 +127,132 @@ end
 
 function PhoneGiftCtrl:OnEnable()
   self:InitEmptyJumpTo()
+  self._mapNode.btn_PresentMix.gameObject:SetActive(true)
+  self._tbGiftBoxIds = {
+    33901,
+    33902,
+    33903
+  }
+  self._tbGiftBoxCtrls = {}
+  for nIndex, btnItem in ipairs(self._mapNode.btn_item_Present) do
+    local trItem = btnItem.transform:Find("AnimRoot/tc_item_02")
+    self._tbGiftBoxCtrls[nIndex] = self:BindCtrlByNode(trItem, "Game.UI.TemplateEx.TemplateItemCtrl")
+  end
+  self:RefreshGiftBoxes()
+  self:SetGiftBoxesExpanded(false)
 end
 
 function PhoneGiftCtrl:OnDisable()
+  self:StopProgressAnim()
   if self.tbGridCtrl then
     for k, v in pairs(self.tbGridCtrl) do
       self:UnbindCtrlByNode(v)
     end
   end
   self.tbGridCtrl = {}
+  for _, objCtrl in pairs(self._tbGiftBoxCtrls or {}) do
+    self:UnbindCtrlByNode(objCtrl)
+  end
+  self._tbGiftBoxCtrls = {}
+end
+
+function PhoneGiftCtrl:SetGiftBoxesExpanded(bExpanded)
+  self._mapNode.rtPresentTips:SetActive(bExpanded)
+  self._mapNode.btn_PresentOn.gameObject:SetActive(not bExpanded)
+  self._mapNode.btn_PresentOff.gameObject:SetActive(bExpanded)
+end
+
+function PhoneGiftCtrl:RefreshGiftBoxes()
+  local nSelectedGiftBoxId
+  self._nGiftBoxId = 33901
+  self._bHasGiftBoxes = false
+  for nIndex, btnItem in ipairs(self._mapNode.btn_item_Present) do
+    local nItemId = self._tbGiftBoxIds[nIndex]
+    local mapItem = nItemId and ConfigTable.GetData_Item(nItemId)
+    btnItem.gameObject:SetActive(mapItem ~= nil)
+    if mapItem ~= nil then
+      local nCount = PlayerData.Item:GetItemCountByID(nItemId)
+      if nItemId == self._nSelectedGiftBoxId and 0 < nCount then
+        nSelectedGiftBoxId = nItemId
+      end
+      self._tbGiftBoxCtrls[nIndex]:SetItem(nItemId, nil, nCount)
+      if self._nGiftBoxId == nil or 0 < nCount then
+        self._nGiftBoxId = nItemId
+      end
+      self._bHasGiftBoxes = self._bHasGiftBoxes or 0 < nCount
+    end
+  end
+  self._nGiftBoxId = nSelectedGiftBoxId or self._nGiftBoxId
+  self._nSelectedGiftBoxId = self._bHasGiftBoxes and self._nGiftBoxId or nil
+  self._mapNode.rtPresentSlc:SetActive(self._nGiftBoxId ~= nil)
+  if self._nGiftBoxId ~= nil then
+    local mapItem = ConfigTable.GetData_Item(self._nGiftBoxId)
+    self:SetPngSprite(self._mapNode.iconPresent, mapItem.Icon)
+    local nItemCount = PlayerData.Item:GetItemCountByID(self._nGiftBoxId)
+    if 999999 < nItemCount then
+      local nFloor = math.floor(nItemCount / 100)
+      local nK = string.format("%.0f", nFloor / 10)
+      local sCount = nK .. "k"
+      NovaAPI.SetTMPText(self._mapNode.txt_PresentNum, "<size=24>x</size>" .. sCount)
+    else
+      NovaAPI.SetTMPText(self._mapNode.txt_PresentNum, "<size=24>x</size>" .. nItemCount)
+    end
+  end
+end
+
+function PhoneGiftCtrl:OpenGiftBox(nItemId, trAnchor)
+  if nItemId == nil then
+    return
+  end
+  if PlayerData.Item:GetItemCountByID(nItemId) > 0 then
+    EventManager.Hit(EventId.OpenPanel, PanelId.Consumable, {nItemId})
+    self:SetGiftBoxesExpanded(false)
+  else
+    local mapData = {
+      nTid = nItemId,
+      bShowDepot = true,
+      bShowJumpto = true
+    }
+    EventManager.Hit(EventId.OpenPanel, PanelId.ItemTips, trAnchor, mapData)
+  end
+end
+
+function PhoneGiftCtrl:OnBtnClick_OpenGiftBoxes()
+  self:RefreshGiftBoxes()
+  self:SetGiftBoxesExpanded(true)
+end
+
+function PhoneGiftCtrl:OnBtnClick_CloseGiftBoxes()
+  self:SetGiftBoxesExpanded(false)
+end
+
+function PhoneGiftCtrl:OnBtnClick_GiftBox(btnItem, nIndex)
+  if PlayerData.Item:GetItemCountByID(self._tbGiftBoxIds[nIndex]) > 0 then
+    self._nSelectedGiftBoxId = self._tbGiftBoxIds[nIndex]
+    self:RefreshGiftBoxes()
+  end
+  self:OpenGiftBox(self._tbGiftBoxIds[nIndex], btnItem.transform)
+end
+
+function PhoneGiftCtrl:OnBtnClick_ItemSelected(btnItem)
+  self:OpenGiftBox(self._nGiftBoxId, btnItem.transform)
+end
+
+function PhoneGiftCtrl:OnBtnClick_GiftCrafting()
+  local function func_Open()
+    self:SetGiftBoxesExpanded(false)
+    
+    EventManager.Hit(EventId.OpenPanel, PanelId.Crafting)
+  end
+  
+  PlayerData.Base:CheckFunctionBtn(GameEnum.OpenFuncType.Crafting, func_Open)
+end
+
+function PhoneGiftCtrl:OnEvent_GiftInventoryChanged()
+  if self._panel.nCurTog ~= AllEnum.PhoneTogType.Gift then
+    return
+  end
+  self:Refresh(self.nCharId)
 end
 
 function PhoneGiftCtrl:InitEmptyJumpTo()
@@ -142,8 +294,26 @@ function PhoneGiftCtrl:GetGiftFavourLevelById(itemId)
 end
 
 function PhoneGiftCtrl:Refresh(nCharId)
+  self:RefreshGiftBoxes()
+  self:SetGiftBoxesExpanded(false)
+  self:StopProgressAnim()
   self._mapNode.rectPreProgress.gameObject:SetActive(false)
   self.nCharId = nCharId
+  local bHasSelection = nCharId ~= nil
+  local goGiftContent = self.gameObject.transform:Find("AnimRoot")
+  if goGiftContent ~= nil then
+    goGiftContent.gameObject:SetActive(bHasSelection)
+  end
+  self._mapNode.goGiftEmpty:SetActive(not bHasSelection)
+  if nCharId == nil then
+    self.tbChooseItem = {}
+    self.tbItemData = {}
+    self.PreferenceData = nil
+    self._mapNode.btnPresent.gameObject:SetActive(false)
+    self._mapNode.btnPresentGray.gameObject:SetActive(false)
+    self._mapNode.loopsvGiftList:Init(0, self, self.RefreshItemGrid, self.OnBtn_ClickItemGrid)
+    return
+  end
   local cfgData = PlayerData.Phone:GetAvgContactsData(self.nCharId)
   if cfgData ~= nil then
     NovaAPI.SetTMPText(self._mapNode.txtCharLandmark, orderedFormat(ConfigTable.GetUIText("Phone_Gift_Send_Char"), cfgData.landmark))
@@ -177,7 +347,7 @@ function PhoneGiftCtrl:Refresh(nCharId)
   else
     NovaAPI.SetTMPText(self._mapNode.txtProgress, string.format("%d/%d", self.curFavourExp, data.NeedExp))
   end
-  self._mapNode.rectProgress.gameObject:SetActive(self.curFavourExp > 0 or self.curFavourLevel >= self.MaxAffinityLevel)
+  self._mapNode.rectProgress.gameObject:SetActive(0 < self.curFavourExp or self.curFavourLevel >= self.MaxAffinityLevel)
   self:SetPngSprite(self._mapNode.imgAffinity, curData.AffinityLevelIcon .. "_s")
   local curCount = PlayerData.Base:GetSendGiftCount()
   NovaAPI.SetTMPText(self._mapNode.txtGiftCount, orderedFormat(ConfigTable.GetUIText("Phone_Gift_Send_Day_Count_1"), curCount, self.nMaxSendGiftCount))
@@ -253,6 +423,7 @@ function PhoneGiftCtrl:RefreshItemGrid(grid)
     self.tbGridCtrl[nInstanceID] = self:BindCtrlByNode(itemObj, "Game.UI.TemplateEx.TemplateItemCtrl")
   end
   self.tbGridCtrl[nInstanceID]:SetItem(mapItem.nTid, mapItem.nRarity, nil, mapItem.nExpire)
+  self.tbGridCtrl[nInstanceID]:SetMultiSelected_Blue(false)
   local imgAffinityLevel = grid.transform:Find("btnGrid/AnimRoot/tc_item_02/imgAffinityGiftLevel"):GetComponent("Image")
   local level = mapItem.favourLevel
   self:SetAtlasSprite(imgAffinityLevel, "11_ico", "zs_present_heart_" .. level)
@@ -365,7 +536,15 @@ function PhoneGiftCtrl:OnItemChosen()
   self:PlayPreProgressAnim(mapLevelBefore, mapLevelAfter)
 end
 
+function PhoneGiftCtrl:StopProgressAnim(bComplete)
+  if nil ~= self.seqPreProgress then
+    self.seqPreProgress:Kill(bComplete == true)
+    self.seqPreProgress = nil
+  end
+end
+
 function PhoneGiftCtrl:PlayPreProgressAnim(mapBefore, mapAfter)
+  self:StopProgressAnim(true)
   local bMaxLv = mapAfter.nLevel == mapAfter.nMaxLevel
   local nAddLevel = mapAfter.nLevel - mapBefore.nLevel
   local nAddCount = 0
@@ -414,77 +593,13 @@ function PhoneGiftCtrl:PlayPreProgressAnim(mapBefore, mapAfter)
     end)
   end
   sequence:SetUpdate(true)
-  nAllTime = nAllTime + 0.2
-  EventManager.Hit(EventId.TemporaryBlockInput, nAllTime)
-end
-
-function PhoneGiftCtrl:PlayProgressAnim(mapBefore, mapAfter, callback)
-  local bMaxLv = mapAfter.nLevel == mapAfter.nMaxLevel
-  local nAddLevel = mapAfter.nLevel - mapBefore.nLevel
-  local nAddCount = 0
-  if nAddLevel == 0 then
-    nAddCount = 1
-  elseif 0 < mapAfter.nExp then
-    nAddCount = nAddLevel + 1
-  else
-    nAddCount = nAddLevel
-  end
-  local nAniTime = 0.2
-  if nAddCount < 6 then
-    nAniTime = 0.2
-  elseif 6 <= nAddCount then
-    nAniTime = 0.1
-  end
-  local nBeforeToMaxTime = nAniTime * (1 - mapBefore.nExp / mapBefore.nMaxExp)
-  local nBeforeToAfterTime = nAniTime * ((mapAfter.nExp - mapBefore.nExp) / mapAfter.nMaxExp)
-  local nZeroToAfterTime = nAniTime * mapAfter.nExp / mapAfter.nMaxExp
-  local nAllTime = 0
-  local heigth = self._mapNode.rectPreProgress.sizeDelta.y
-  local sequence = DOTween.Sequence()
-  for i = 1, nAddCount - 1 do
-    local nTime = i == 1 and nBeforeToMaxTime or nAniTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(self.progressBarWidth, heigth), nTime))
-    sequence:AppendCallback(function()
-      self._mapNode.rectProgress.sizeDelta = Vector2(0, heigth)
-    end)
-  end
-  if bMaxLv then
-    local nTime = 1 < nAddCount and nAniTime or nBeforeToMaxTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(self.progressBarWidth, heigth), nTime))
-  elseif mapAfter.nExp > 0 then
-    local nTime = 1 < nAddCount and nZeroToAfterTime or nBeforeToAfterTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    local width = self.progressBarWidth * mapAfter.nExp / mapAfter.nMaxExp
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(width, heigth), nTime))
-  elseif mapAfter.nExp == 0 then
-    local nTime = 1 < nAddCount and nAniTime or nBeforeToMaxTime
-    nAllTime = nAllTime + nTime
-    sequence:AppendCallback(function()
-      WwiseAudioMgr:PlaySound("ui_common_levelUp")
-    end)
-    sequence:Append(self._mapNode.rectProgress:DOSizeDelta(Vector2(self.progressBarWidth, heigth), nTime))
-    sequence:AppendCallback(function()
-      self._mapNode.rectProgress.sizeDelta = Vector2(0, heigth)
-    end)
-  end
-  sequence:SetUpdate(true)
-  nAllTime = nAllTime + 0.2
-  EventManager.Hit(EventId.TemporaryBlockInput, nAllTime)
-  self:AddTimer(1, nAllTime, callback, true, true, true)
+  self.seqPreProgress = sequence
 end
 
 function PhoneGiftCtrl:OnBtn_ClickSendGift()
+  if self.nCharId == nil then
+    return
+  end
   if #self.tbItemData == 0 then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Gift_Send_Item_Empty"))
     return
@@ -587,6 +702,9 @@ function PhoneGiftCtrl:OnBtn_ClickSendGift()
 end
 
 function PhoneGiftCtrl:OnBtn_ClickItemGrid(grid)
+  if self.nCharId == nil then
+    return
+  end
   local nInstanceID = grid:GetInstanceID()
   if not self.tbGridCtrl[nInstanceID] then
     return
@@ -628,7 +746,7 @@ function PhoneGiftCtrl:OnBtnClick_Source(btn, nIdx)
 end
 
 function PhoneGiftCtrl:OnEvent_AffinityChange(charId, curLevel, lastFavourLevel)
-  if self.nCharId == nil or self._panel.nCurTog ~= AllEnum.PhoneTogType.Gift then
+  if self.nCharId == nil or self.nCharId ~= charId or self._panel.nCurTog ~= AllEnum.PhoneTogType.Gift then
     return
   end
   local lastExp = self.curFavourExp

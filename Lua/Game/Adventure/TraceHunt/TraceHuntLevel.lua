@@ -213,7 +213,7 @@ function TraceHuntLevel:TraceHuntResult(levelState, totalTime)
     EventManager.Hit(EventId.OpenMessageBox, msg)
     return
   end
-  self.parent:SendTraceHuntSettleReq(self.LevelId)
+  self.parent:SendBattleSettleReq(self.LevelId)
 end
 
 function TraceHuntLevel:RefreshCharDamageData()

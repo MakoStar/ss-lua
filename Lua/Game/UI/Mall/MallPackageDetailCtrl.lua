@@ -49,6 +49,7 @@ MallPackageDetailCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Mall_Btn_All"
   },
+  rtShow = {},
   goShow = {
     nCount = 5,
     sCtrlName = "Game.UI.TemplateEx.TemplateItemCtrl"
@@ -62,12 +63,27 @@ MallPackageDetailCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Close"
   },
-  txtDisable = {sComponentName = "TMP_Text"}
+  txtDisable = {sComponentName = "TMP_Text"},
+  svCustom = {sComponentName = "ScrollRect"},
+  goCustom = {},
+  txtBuyTips = {sComponentName = "TMP_Text"}
 }
 MallPackageDetailCtrl._mapEventConfig = {}
 
 function MallPackageDetailCtrl:Refresh(mapData)
   self.sId = mapData.sId
+  self.bCustom = mapData.bCustom == true
+  self._mapNode.rtShow:SetActive(not self.bCustom)
+  self._mapNode.svCustom.gameObject:SetActive(self.bCustom)
+  self._mapNode.txtBuyTips.gameObject:SetActive(self.bCustom)
+  if self.bCustom then
+    self:RefreshCustom(mapData)
+  else
+    self:RefreshNormal(mapData)
+  end
+end
+
+function MallPackageDetailCtrl:RefreshNormal(mapData)
   local mapCfg = ConfigTable.GetData("MallPackage", mapData.sId)
   self:PlayInAni()
   self:RefreshInfo(mapCfg)
@@ -76,6 +92,108 @@ function MallPackageDetailCtrl:Refresh(mapData)
   self:RefreshTime(mapData)
   self:RefreshItem(mapCfg)
   self:RefreshBuy(mapCfg, mapData)
+end
+
+function MallPackageDetailCtrl:RefreshCustom(mapData)
+  local mapCfg = PlayerData.Mall:GetCustomPackageCfg(mapData.sId)
+  if mapCfg == nil then
+    return
+  end
+  self:PlayInAni()
+  self:RefreshInfo(mapCfg)
+  self._mapNode.goCurrency:SetActive(false)
+  NovaAPI.SetTMPText(self._mapNode.txtPrice, tostring(mapCfg.ShowPrice))
+  NovaAPI.SetTMPText(self._mapNode.txtLimit, mapData.nCurStock .. "/" .. mapCfg.Stock)
+  NovaAPI.SetTMPText(self._mapNode.txtLimitCn, ConfigTable.GetUIText("Mall_Package_LimitTitle"))
+  self:RefreshTime(mapData)
+  self:RefreshCustomItem()
+  NovaAPI.SetHorizontalNormalizedPosition(self._mapNode.svCustom, 0)
+  local bAble = mapData.nCurStock > 0
+  self._mapNode.btnBuy1.gameObject:SetActive(bAble)
+  self._mapNode.btnBuy2.gameObject:SetActive(not bAble)
+  self._mapNode.txtDisable.gameObject:SetActive(not bAble)
+  if not bAble then
+    NovaAPI.SetTMPText(self._mapNode.txtDisable, ConfigTable.GetUIText("Shop_Cond_SoldOutShort"))
+    self.sDisableTip = ConfigTable.GetUIText("Shop_GoodsEmpty")
+  end
+  NovaAPI.SetTMPText(self._mapNode.txtBuyTips, ConfigTable.GetUIText("Mall_Package_Custom_BuyDesc"))
+end
+
+function MallPackageDetailCtrl:RefreshCustomItem()
+  self:ClearCustomGrid()
+  self._mapNode.btnAll.gameObject:SetActive(false)
+  self.tbCustomShow = {}
+  for _, v in ipairs(PlayerData.Mall:GetCustomPackageFixedItems(self.sId)) do
+    table.insert(self.tbCustomShow, {
+      nId = v.nId,
+      nCount = v.nCount
+    })
+  end
+  for _, mapSlot in ipairs(PlayerData.Mall:GetCustomPackageSlots(self.sId)) do
+    local mapShow = {
+      nSlot = mapSlot.nSlot
+    }
+    if mapSlot.nSelectId ~= nil then
+      for _, v in ipairs(mapSlot.tbOption) do
+        if v.nId == mapSlot.nSelectId then
+          mapShow.nId = v.nId
+          mapShow.nCount = v.nCount
+          break
+        end
+      end
+    end
+    table.insert(self.tbCustomShow, mapShow)
+  end
+  local trContent = self._mapNode.svCustom.content
+  for i, mapShow in ipairs(self.tbCustomShow) do
+    local goGrid = instantiate(self._mapNode.goCustom, trContent)
+    goGrid:SetActive(true)
+    local goMat = goGrid.transform:Find("tc_mat_grid_01").gameObject
+    local ctrlGrid = self:BindCtrlByNode(goMat, "Game.UI.TemplateEx.TemplateMatGridCtrl")
+    ctrlGrid:RerfeshSelected(mapShow.nId ~= nil and {
+      nId = mapShow.nId,
+      nCost = mapShow.nCount
+    } or nil)
+    if mapShow.nSlot ~= nil and mapShow.nId ~= nil then
+      ctrlGrid:SetSelectedCount(mapShow.nCount)
+    end
+    local btnAdd = goMat.transform:Find("btnAdd"):GetComponent("UIButton")
+    btnAdd.onClick:AddListener(ui_handler(self, self.OnBtnClick_CustomAdd, btnAdd, i))
+    local btnReduce = goMat.transform:Find("goReduce/btnReduce"):GetComponent("UIButton")
+    btnReduce.onClick:AddListener(ui_handler(self, self.OnBtnClick_CustomReduce, btnReduce, i))
+    table.insert(self.tbCustomGrid, ctrlGrid)
+  end
+end
+
+function MallPackageDetailCtrl:BuyCustom()
+  local mapCfg = PlayerData.Mall:GetCustomPackageCfg(self.sId)
+  if not mapCfg then
+    return
+  end
+  if not PlayerData.Mall:CheckCustomSelectComplete(self.sId) then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Mall_Package_Custom_SelectNotComplete"))
+    return
+  end
+  PlayerData.Mall:BuyCustomPackage(self.sId, mapCfg.StatisticalGroup)
+end
+
+function MallPackageDetailCtrl:OpenCustomSelect(nSlot)
+  EventManager.Hit("MallOpenPackageOptional", self.sId, nSlot)
+end
+
+function MallPackageDetailCtrl:Reopen()
+  self:PlayInAni()
+  if self.bCustom then
+    self:RefreshCustomItem()
+  end
+end
+
+function MallPackageDetailCtrl:ClearCustomGrid()
+  for _, objCtrl in ipairs(self.tbCustomGrid) do
+    self:UnbindCtrlByNode(objCtrl)
+  end
+  self.tbCustomGrid = {}
+  delChildren(self._mapNode.svCustom.content)
 end
 
 function MallPackageDetailCtrl:RefreshInfo(mapCfg)
@@ -183,9 +301,14 @@ function MallPackageDetailCtrl:PlayInAni()
   EventManager.Hit(EventId.TemporaryBlockInput, 0.3)
 end
 
-function MallPackageDetailCtrl:PlayOutAni()
+function MallPackageDetailCtrl:PlayOutAni(callback)
   self.ani:Play("t_window_04_t_out")
-  self:AddTimer(1, 0.2, "Close", true, true, true)
+  self:AddTimer(1, 0.2, function()
+    self:Close()
+    if callback ~= nil then
+      callback()
+    end
+  end, true, true, true)
 end
 
 function MallPackageDetailCtrl:Close()
@@ -194,18 +317,25 @@ end
 
 function MallPackageDetailCtrl:Awake()
   self.ani = self.gameObject.transform:GetComponent("Animator")
+  self._mapNode.goCustom:SetActive(false)
+  self.tbCustomGrid = {}
 end
 
 function MallPackageDetailCtrl:OnEnable()
 end
 
 function MallPackageDetailCtrl:OnDisable()
+  self:ClearCustomGrid()
 end
 
 function MallPackageDetailCtrl:OnDestroy()
 end
 
 function MallPackageDetailCtrl:OnBtnClick_Buy()
+  if self.bCustom then
+    self:BuyCustom()
+    return
+  end
   local mapCfg = ConfigTable.GetData("MallPackage", self.sId)
   if not mapCfg then
     return
@@ -272,6 +402,28 @@ end
 
 function MallPackageDetailCtrl:OnBtnClick_Tips(btn, nIndex)
   UTILS.ClickItemGridWithTips(self.tbShow[nIndex].nId, btn.transform, true, true, false)
+end
+
+function MallPackageDetailCtrl:OnBtnClick_CustomAdd(btn, nIndex)
+  local mapShow = self.tbCustomShow[nIndex]
+  if mapShow == nil then
+    return
+  end
+  if mapShow.nId == nil then
+    if mapShow.nSlot ~= nil then
+      self:OpenCustomSelect(mapShow.nSlot)
+    end
+    return
+  end
+  UTILS.ClickItemGridWithTips(mapShow.nId, btn.transform, true, true, false)
+end
+
+function MallPackageDetailCtrl:OnBtnClick_CustomReduce(btn, nIndex)
+  local mapShow = self.tbCustomShow[nIndex]
+  if mapShow == nil or mapShow.nSlot == nil then
+    return
+  end
+  self:OpenCustomSelect(mapShow.nSlot)
 end
 
 return MallPackageDetailCtrl

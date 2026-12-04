@@ -112,6 +112,9 @@ end
 
 function ui_handler(obj, method, uiComponent, nIndex)
   return function(...)
+    if NovaAPI.IsEditorPlatform() == true then
+      NovaAPI.PrintUICallbackSrc(uiComponent.transform)
+    end
     if type(nIndex) == "number" then
       return method(obj, uiComponent, nIndex, ...)
     else
@@ -574,4 +577,35 @@ function clearFloat(a)
     return ceil
   end
   return a
+end
+
+function BinarySearch(tbNumArray, nNum, bDecreaseOrder)
+  local left = 1
+  local right = #tbNumArray
+  local mid
+  while left <= right do
+    mid = math.floor((left + right) / 2)
+    local _n = tbNumArray[mid]
+    if _n == nNum then
+      return mid
+    elseif bDecreaseOrder == true then
+      if nNum < _n then
+        left = mid + 1
+      else
+        right = mid - 1
+      end
+    elseif nNum > _n then
+      left = mid + 1
+    else
+      right = mid - 1
+    end
+  end
+  return left
+end
+
+function shuffleTable(t)
+  for i = #t, 2, -1 do
+    local j = math.random(i)
+    t[i], t[j] = t[j], t[i]
+  end
 end

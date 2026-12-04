@@ -40,10 +40,11 @@ function FilterSubItemCtrl:Refresh(optionType, optionItemType, parentCtrl)
   self.fKey = optionType
   self.sKey = optionItemType
   self.parentCtrl = parentCtrl
-  local choose, bCache = PlayerData.Filter:GetCacheFilterByKey(self.fKey, self.sKey)
+  self._objFilter = parentCtrl._objFilter or PlayerData.Filter
+  local choose, bCache = self._objFilter:GetCacheFilterByKey(self.fKey, self.sKey)
   self.choose = choose
   if not bCache then
-    PlayerData.Filter:SetCacheFilterByKey(self.fKey, self.sKey, self.choose)
+    self._objFilter:SetCacheFilterByKey(self.fKey, self.sKey, self.choose)
   end
   if optionItemType == "All" then
     self._mapNode.root_normal:SetActive(true)
@@ -129,7 +130,7 @@ function FilterSubItemCtrl:SetBtnState(bActive)
   self._mapNode.img_choose:SetActive(self.choose)
   self._mapNode.img_choose2:SetActive(self.choose)
   if self.sKey ~= "All" then
-    PlayerData.Filter:SetCacheFilterByKey(self.fKey, self.sKey, self.choose)
+    self._objFilter:SetCacheFilterByKey(self.fKey, self.sKey, self.choose)
   end
 end
 
@@ -138,7 +139,7 @@ function FilterSubItemCtrl:OnBtnClick()
     self.choose = not self.choose
     self._mapNode.img_choose:SetActive(self.choose)
     self._mapNode.img_choose2:SetActive(self.choose)
-    PlayerData.Filter:SetCacheFilterByKey(self.fKey, self.sKey, self.choose)
+    self._objFilter:SetCacheFilterByKey(self.fKey, self.sKey, self.choose)
     self.parentCtrl:CheckSelectionState()
   else
     self.parentCtrl:OnBtnClick_All()

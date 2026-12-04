@@ -1,5 +1,6 @@
 local WeeklyCopiesCtrl = class("WeeklyCopiesCtrl", BaseCtrl)
 local WwiseAudioMgr = CS.WwiseAudioManager.Instance
+local bRaidOpen = false
 WeeklyCopiesCtrl._mapNodeConfig = {
   TopBar = {
     sNodeName = "TopBarPanel",
@@ -37,10 +38,6 @@ WeeklyCopiesCtrl._mapNodeConfig = {
   },
   txtThroughTime = {
     sNodeName = "txtThroughTime",
-    sComponentName = "TMP_Text"
-  },
-  txtRewardCount = {
-    sNodeName = "txtRewardCount",
     sComponentName = "TMP_Text"
   },
   txtEnemySkill = {
@@ -125,6 +122,14 @@ WeeklyCopiesCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnClickBtnCrusade"
   },
+  btnRaid = {
+    sComponentName = "UIButton",
+    callback = "OnClickBtnRaid"
+  },
+  txtRaid = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "WeeklyBoss_Btn_Raid"
+  },
   winTipNode = {sNodeName = "MsgNode", sComponentName = "GameObject"},
   btnConfirm1 = {
     sNodeName = "btnConfirmGo",
@@ -158,11 +163,13 @@ WeeklyCopiesCtrl._mapNodeConfig = {
 }
 WeeklyCopiesCtrl._mapEventConfig = {
   [EventId.UIHomeConfirm] = "OnEvent_Home",
-  [EventId.UIBackConfirm] = "OnEvent_Back"
+  [EventId.UIBackConfirm] = "OnEvent_Back",
+  RaidSuccess = "OnEvent_RaidSuccess"
 }
 WeeklyCopiesCtrl._mapRedDotConfig = {}
 
 function WeeklyCopiesCtrl:Awake()
+  self._mapNode.btnRaid.gameObject:SetActive(false)
   self.curSelectBossType = nil
   self.curSelectBossLevelData = nil
   self.tbReward = nil
@@ -190,19 +197,9 @@ function WeeklyCopiesCtrl:OnEnable()
   end
   self:SetSprite_Coin(self._mapNode.imgTicketIcon, AllEnum.CoinItemId.RogueHardCoreTick)
   self:SetSprite_Coin(self._mapNode.imgIconTicketBtn, AllEnum.CoinItemId.RogueHardCoreTick)
-  local nTicketCount = PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.RogueHardCoreTick)
-  local nTicketMax = ConfigTable.GetConfigNumber("WeekBossTicketMax")
-  NovaAPI.SetTMPText(self._mapNode.txtTicketCount, string.format("%d/%d", nTicketCount, nTicketMax))
-  NovaAPI.SetTMPColor(self._mapNode.txtCountTicketBtn, 0 < nTicketCount and Blue_Normal or Red_Unable)
-  if nTicketCount < nTicketMax then
-    self._mapNode.imgTicketTimeBg:SetActive(true)
-    self:SetTimes()
-  else
-    self._mapNode.imgTicketTimeBg:SetActive(false)
-  end
+  self:RefreshTicket()
   NovaAPI.SetTMPText(self._mapNode.txtChallenge, ConfigTable.GetUIText("WeeklyBoss_Chanllenge"))
   NovaAPI.SetTMPText(self._mapNode.txtThroughTime, ConfigTable.GetUIText("WeeklyBoss_ThroughTime"))
-  NovaAPI.SetTMPText(self._mapNode.txtRewardCount, ConfigTable.GetUIText("WeeklyBoss_RewardCount"))
   NovaAPI.SetTMPText(self._mapNode.txtEnemySkill, ConfigTable.GetUIText("WeeklyBoss_EnemySkill"))
   NovaAPI.SetTMPText(self._mapNode.txtDetailInfo, ConfigTable.GetUIText("WeeklyBoss_DetailInfo"))
   NovaAPI.SetTMPText(self._mapNode.txtLevelLimit, ConfigTable.GetUIText("WeeklyBoss_LevelLimit"))
@@ -276,8 +273,22 @@ function WeeklyCopiesCtrl:OnEnable()
   self:RefreshSelectMonster(initSelIndex - 1)
 end
 
+function WeeklyCopiesCtrl:RefreshTicket()
+  local nTicketCount = PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.RogueHardCoreTick)
+  local nTicketMax = ConfigTable.GetConfigNumber("WeekBossTicketMax")
+  NovaAPI.SetTMPText(self._mapNode.txtTicketCount, string.format("%d/%d", nTicketCount, nTicketMax))
+  NovaAPI.SetTMPColor(self._mapNode.txtCountTicketBtn, 0 < nTicketCount and Blue_Normal or Red_Unable)
+  if nTicketCount < nTicketMax then
+    self._mapNode.imgTicketTimeBg:SetActive(true)
+    self:SetTimes()
+  else
+    self._mapNode.imgTicketTimeBg:SetActive(false)
+  end
+end
+
 function WeeklyCopiesCtrl:SetTimes()
   if self.timerCountDown then
+    self.timerCountDown:Cancel(false)
     self.timerCountDown = nil
   end
   if self.timerCountDown == nil then
@@ -438,6 +449,7 @@ function WeeklyCopiesCtrl:RefreshDiffToggleShow(selIndex, playAni)
     NovaAPI.SetTMPText(self._mapNode.txtLevelLimit, orderedFormat(ConfigTable.GetUIText("WeeklyBoss_LevelLimit"), self.curSelectBossLevelData.NeedWorldClass))
   end
   local cacheLevelData = PlayerData.RogueBoss:GetCacheWeeklyBossMsg(self.curSelectBossLevelData.Id)
+  self._mapNode.btnRaid.gameObject:SetActive(bRaidOpen and go and cacheLevelData ~= nil)
   if cacheLevelData == nil then
     NovaAPI.SetTMPText(self._mapNode.txtThroughTime, ConfigTable.GetUIText("WeeklyBoss_ThroughTimeNoData"))
   else
@@ -574,6 +586,22 @@ function WeeklyCopiesCtrl:OnClickBtnCrusade()
   else
     self:ShowMsgNode(ConfigTable.GetUIText("WeeklyBoss_TipContent"))
   end
+end
+
+function WeeklyCopiesCtrl:OnClickBtnRaid()
+  if not bRaidOpen or self.curSelectBossLevelData == nil then
+    return
+  end
+  local nTicketCount = PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.RogueHardCoreTick)
+  if nTicketCount <= 0 then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("WeeklyBoss_Tips_RaidNotEnough"))
+    return
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.WeeklyCopiesRaid, self.curSelectBossLevelData.Id)
+end
+
+function WeeklyCopiesCtrl:OnEvent_RaidSuccess()
+  self:RefreshTicket()
 end
 
 function WeeklyCopiesCtrl:OnClickBtnTicket(btn)

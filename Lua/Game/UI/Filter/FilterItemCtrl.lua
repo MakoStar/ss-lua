@@ -38,7 +38,8 @@ function FilterItemCtrl:ResetView()
   self.objList = {}
 end
 
-function FilterItemCtrl:Refresh(optionType)
+function FilterItemCtrl:Refresh(optionType, objFilter)
+  self._objFilter = objFilter or PlayerData.Filter
   self:ResetView()
   NovaAPI.SetTMPText(self._mapNode.lab_title, ConfigTable.GetUIText(AllEnum.ChooseOptionCfg[optionType].sLanguage))
   self.indexList = {}

@@ -478,12 +478,44 @@ function RegionBossFormationCtrl:OpenInfinityTower()
     
     local function CheckItemCountExceededLimitCb(isExceeded)
       if not isExceeded then
-        PlayerData.InfinityTower:EnterITApplyReq(self.selLvId, self.mbuildId, true)
+        PlayerData.InfinityTower:EnterITApplyReq(self.selLvId, self.mbuildId, self.Other[1], self.Other[2], self.Other[3], true)
       end
     end
     
     PlayerData.Item:CheckItemCountExceededLimit(CheckItemCountExceededLimitCb)
   end
+end
+
+function RegionBossFormationCtrl:CheckInfinityTowerSeasonSameChar()
+  local nSeasonId = self.Other[3]
+  local nFloorOrder = self.Other[2]
+  local nEntryFloorId = 0
+  for _, floorData in ipairs(PlayerData.InfinityTower:GetSeasonStageFloorList(self.selLvId)) do
+    if floorData.FloorOrder == nFloorOrder then
+      nEntryFloorId = floorData.Id
+      break
+    end
+  end
+  
+  local function callBack(tbOtherFloor)
+    if #tbOtherFloor == 0 then
+      self:OpenInfinityTower()
+      return
+    end
+    
+    local function ConfirmCb()
+      self:OpenInfinityTower()
+      NovaAPI.SetEntryLevelFade(true)
+    end
+    
+    local function CancelCb()
+      self.bStartBattle = false
+    end
+    
+    EventManager.Hit(EventId.OpenPanel, PanelId.InfinityTowerClearBDSeason, nSeasonId, tbOtherFloor, ConfirmCb, CancelCb)
+  end
+  
+  PlayerData.InfinityTower:JudgeSeasonOtherBossHaveSameChar(nSeasonId, nEntryFloorId, self.mbuildId, callBack)
 end
 
 function RegionBossFormationCtrl:OpenEquipmentInstance()
@@ -549,7 +581,11 @@ function RegionBossFormationCtrl:OpenTraceHuntBattle()
         return
       end
     end
-    PlayerData.TraceHunt:SendTraceHuntApplyReq(self.Other[1], self.selLvId, self.mbuildId, self.Other[2], self.Other[3])
+    if self.Other[1] == 0 then
+      PlayerData.TraceHunt:EnterTraceHuntNpc(self.selLvId, self.mbuildId)
+    else
+      PlayerData.TraceHunt:SendTraceHuntApplyReq(self.Other[1], self.selLvId, self.mbuildId, self.Other[2], self.Other[3])
+    end
   end
 end
 
@@ -650,18 +686,9 @@ function RegionBossFormationCtrl:OnEnable()
       self.bSendGuideMsg = true
     end
   elseif self.nType == AllEnum.RegionBossFormationType.InfinityTower then
-    self.mbuildId = 0
     local tempBuildId = PlayerData.InfinityTower:GetCachedBuildId(self.selLvId)
-    if tempBuildId ~= 0 then
-      self.mbuildId = tempBuildId
-    else
-      self.mbuildId = PlayerData.InfinityTower:GetSaveBuildId(self.selLvId)
-    end
-    if self.mbuildId == 0 then
-    end
-    if self.mbuildId ~= 0 then
-      self.isHaveTeam = true
-    end
+    self.mbuildId = tempBuildId ~= 0 and tempBuildId or PlayerData.InfinityTower:GetSaveBuildId(self.selLvId)
+    self.isHaveTeam = self.mbuildId ~= 0
   elseif self.nType == AllEnum.RegionBossFormationType.EquipmentInstance then
     self.mbuildId = PlayerData.EquipmentInstance:GetCachedBuildId(self.selLvId)
     if self.mbuildId == 0 then
@@ -816,19 +843,7 @@ function RegionBossFormationCtrl:OnEnable()
     end
   end
   self.mapCurModel = {}
-  local sSceneName = ConfigTable.GetConfigValue("SelectRole_Main")
-  if self.nType == AllEnum.RegionBossFormationType.InfinityTower then
-    local mapInfLevel = ConfigTable.GetData("InfinityTowerLevel", self.selLvId)
-    if mapInfLevel ~= nil then
-      local mapDifficuly = ConfigTable.GetData("InfinityTowerDifficulty", mapInfLevel.DifficultyId)
-      if mapDifficuly ~= nil then
-        local mapInfTower = ConfigTable.GetData("InfinityTower", mapDifficuly.TowerId)
-        if mapInfTower ~= nil then
-          sSceneName = mapInfTower.FormationSceneName
-        end
-      end
-    end
-  end
+  local sSceneName = self:GetFormationSceneName()
   
   local function callbak(bSuccess)
     if bSuccess == true then
@@ -850,20 +865,28 @@ function RegionBossFormationCtrl:OnEnable()
   CS.MainMenuModuleHelper.GetActiveScene(sSceneName, callbak)
 end
 
-function RegionBossFormationCtrl:OnDisable()
+function RegionBossFormationCtrl:GetFormationSceneName()
   local sSceneName = ConfigTable.GetConfigValue("SelectRole_Main")
-  if self.nType == AllEnum.RegionBossFormationType.InfinityTower then
-    local mapInfLevel = ConfigTable.GetData("InfinityTowerLevel", self.selLvId)
-    if mapInfLevel ~= nil then
-      local mapDifficuly = ConfigTable.GetData("InfinityTowerDifficulty", mapInfLevel.DifficultyId)
-      if mapDifficuly ~= nil then
-        local mapInfTower = ConfigTable.GetData("InfinityTower", mapDifficuly.TowerId)
-        if mapInfTower ~= nil then
-          sSceneName = mapInfTower.FormationSceneName
-        end
-      end
-    end
+  if self.nType ~= AllEnum.RegionBossFormationType.InfinityTower then
+    return sSceneName
   end
+  local nTowerId
+  if self.Other ~= nil and self.Other[1] == 8 then
+    nTowerId = 8
+  else
+    local mapInfLevel = ConfigTable.GetData("InfinityTowerLevel", self.selLvId)
+    local mapDifficuly = mapInfLevel and ConfigTable.GetData("InfinityTowerDifficulty", mapInfLevel.DifficultyId)
+    nTowerId = mapDifficuly and mapDifficuly.TowerId
+  end
+  local mapInfTower = nTowerId and ConfigTable.GetData("InfinityTower", nTowerId)
+  if mapInfTower ~= nil then
+    sSceneName = mapInfTower.FormationSceneName
+  end
+  return sSceneName
+end
+
+function RegionBossFormationCtrl:OnDisable()
+  local sSceneName = self:GetFormationSceneName()
   
   local function callback()
     EventManager.Hit(EventId.SetTransition)
@@ -966,7 +989,11 @@ function RegionBossFormationCtrl:OnBtnClick_Start(btn)
   elseif self.nType == AllEnum.RegionBossFormationType.DailyInstance then
     self:OpenDailyInstance()
   elseif self.nType == AllEnum.RegionBossFormationType.InfinityTower then
-    self:OpenInfinityTower()
+    if self.Other ~= nil and self.Other[1] == 8 and PlayerData.InfinityTower:IsHardSeasonLevel(self.selLvId) then
+      self:CheckInfinityTowerSeasonSameChar()
+    else
+      self:OpenInfinityTower()
+    end
   elseif self.nType == AllEnum.RegionBossFormationType.EquipmentInstance then
     self:OpenEquipmentInstance()
   elseif self.nType == AllEnum.RegionBossFormationType.Story then

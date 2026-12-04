@@ -2113,6 +2113,17 @@ function CmdInfo.ParseParam_Clear(ctrl, tr, tbParam)
   tbParam[4] = NovaAPI.GetToggleIsOn(tr:Find("togClearTalk"):GetComponent("Toggle"))
 end
 
+function CmdInfo.VisualizedCmd_ClearStage(ctrl, tr, param)
+  return nil
+end
+
+function CmdInfo.TbDataToCfgStr_ClearStage(ctrl, tbParam)
+  return "  {cmd=\"ClearStage\"},"
+end
+
+function CmdInfo.ParseParam_ClearStage(ctrl, tr, tbParam)
+end
+
 function CmdInfo.VisualizedCmd_Comment(ctrl, tr, param)
   if param == nil then
     return {""}

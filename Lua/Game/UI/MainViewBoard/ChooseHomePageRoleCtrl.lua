@@ -104,6 +104,19 @@ ChooseHomePageRoleCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Board_Switch_Anim"
   },
+  btnRandomSwitch = {
+    nCount = 2,
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Random"
+  },
+  txt_RandomSwitchOff = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Board_Switch_Fixed"
+  },
+  txt_RandomSwitchOn = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Board_Switch_Random"
+  },
   btnOrderArrow = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Order"
@@ -118,10 +131,15 @@ ChooseHomePageRoleCtrl._mapNodeConfig = {
   },
   goSelectList = {sComponentName = "Transform"},
   goOrderItem = {
-    nCount = 5,
+    nCount = 10,
     sCtrlName = "Game.UI.MainViewBoard.BoardSortCtrl"
   },
-  imgMask = {}
+  imgMask = {},
+  btnBGM = {sComponentName = "UIButton", callback = "OnBtn_BGM"},
+  txt_Bgm = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BoardBGM_Entrance"
+  }
 }
 ChooseHomePageRoleCtrl._mapEventConfig = {
   [EventId.BoardItemOrderFinish] = "OnBoardItemOrderFinish",
@@ -284,8 +302,12 @@ function ChooseHomePageRoleCtrl:RefreshSelectInfo()
   PlayerBoardData:SetBoardPanelSelectId(self._panel.nSelectId or 0)
 end
 
+local order_row_count = 5
+
 function ChooseHomePageRoleCtrl:RefreshOrderList()
+  local bShowSecondRow = #self.tbTmpSelectList > order_row_count
   for k, v in ipairs(self._mapNode.goOrderItem) do
+    v.gameObject:SetActive(k <= order_row_count or bShowSecondRow)
     v:RefreshSortItem(self.tbTmpSelectList[k], k)
   end
 end
@@ -736,6 +758,12 @@ function ChooseHomePageRoleCtrl:SetBtnChangeState()
   self._mapNode.btnChangeSwicth[2].gameObject:SetActive(nIndex == 2)
 end
 
+function ChooseHomePageRoleCtrl:SetBtnRandomState()
+  local bRandom = PlayerBoardData:GetRandomBoard()
+  self._mapNode.btnRandomSwitch[1].gameObject:SetActive(not bRandom)
+  self._mapNode.btnRandomSwitch[2].gameObject:SetActive(bRandom)
+end
+
 function ChooseHomePageRoleCtrl:ClosePanel(bHome)
   local tbBoardList = PlayerData.Board:GetSelectBoardData()
   for _, nId in ipairs(tbBoardList) do
@@ -795,7 +823,7 @@ function ChooseHomePageRoleCtrl:OnEnable()
   self.nLastSelectCharId = 0
   self:SetOrderListShow(false)
   for k, v in ipairs(self._mapNode.goOrderItem) do
-    v:InitSortingOrder(self._nSortingOrder, self._mapNode.goDragMin, self._mapNode.goDragMax)
+    v:InitSortingOrder(self._nSortingOrder, self._mapNode.goDragMin, self._mapNode.goDragMax, self._mapNode.goOrderItem)
   end
   local tbHandbookSkinList = PlayerHandbookData:GetUnlockHandbookByType(GameEnum.handbookType.SKIN)
   self.tbAllSkin = {}
@@ -859,6 +887,7 @@ function ChooseHomePageRoleCtrl:OnEnable()
     bSelect = true
   }
   self:ChangeTab(nTabType)
+  self:SetBtnRandomState()
 end
 
 function ChooseHomePageRoleCtrl:FadeOut()
@@ -966,6 +995,11 @@ function ChooseHomePageRoleCtrl:OnBtnClick_Change()
   end
 end
 
+function ChooseHomePageRoleCtrl:OnBtnClick_Random()
+  PlayerBoardData:SetRandomBoard(not PlayerBoardData:GetRandomBoard())
+  self:SetBtnRandomState()
+end
+
 function ChooseHomePageRoleCtrl:OnBtnClick_Back(nPanelId)
   if self._panel._nPanelId ~= nPanelId then
     return
@@ -1039,21 +1073,27 @@ function ChooseHomePageRoleCtrl:OnEvent_BoardItemDragStart()
   self._mapNode.imgMask.gameObject:SetActive(true)
 end
 
-function ChooseHomePageRoleCtrl:OnBoardItemDragging(nDragInsId, nPointerInsId)
+function ChooseHomePageRoleCtrl:OnBoardItemDragging(nDragInsId, nTargetIdx)
   self.nExchangeIdx1 = nil
   self.nExchangeIdx2 = nil
   for k, v in ipairs(self.tbDragOrderList) do
-    local nInsId = v.itemCtrl:GetItemBtnInstanceId()
-    if nInsId == nDragInsId then
+    if v.itemCtrl:GetItemBtnInstanceId() == nDragInsId then
       self.nExchangeIdx1 = k
-    end
-    if nInsId == nPointerInsId then
-      self.nExchangeIdx2 = k
+      break
     end
   end
+  if nil ~= self.tbDragOrderList[nTargetIdx] then
+    self.nExchangeIdx2 = nTargetIdx
+  end
   if nil ~= self.nExchangeIdx1 and nil ~= self.nExchangeIdx2 and self.nExchangeIdx1 ~= self.nExchangeIdx2 then
-    self.tbDragOrderList[self.nExchangeIdx1].nSortIndex = self.nExchangeIdx2
-    if self.nExchangeIdx1 > self.nExchangeIdx2 then
+    local dragItem = self.tbDragOrderList[self.nExchangeIdx1]
+    local bSameRow = math.ceil(self.nExchangeIdx1 / order_row_count) == math.ceil(self.nExchangeIdx2 / order_row_count)
+    dragItem.nSortIndex = self.nExchangeIdx2
+    if not bSameRow then
+      local targetItem = self.tbDragOrderList[self.nExchangeIdx2]
+      targetItem.nSortIndex = self.nExchangeIdx1
+      targetItem.itemCtrl:PlayItemMoveAnim(self.nExchangeIdx1)
+    elseif self.nExchangeIdx1 > self.nExchangeIdx2 then
       for i = self.nExchangeIdx2, self.nExchangeIdx1 - 1 do
         local nCurSort = self.tbDragOrderList[i].nSortIndex + 1
         nCurSort = nCurSort > #self.tbTmpSelectList and #self.tbTmpSelectList or nCurSort
@@ -1095,6 +1135,10 @@ function ChooseHomePageRoleCtrl:OnEvent_GuideChangeCharShowOrder()
   if not self.bShowOrder then
     self:OnBtnClick_Order()
   end
+end
+
+function ChooseHomePageRoleCtrl:OnBtn_BGM()
+  EventManager.Hit(EventId.OpenPanel, PanelId.MainViewDiscPanel)
 end
 
 return ChooseHomePageRoleCtrl
