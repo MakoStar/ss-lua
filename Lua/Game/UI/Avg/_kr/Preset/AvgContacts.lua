@@ -99,6 +99,14 @@ return {
     signature = "숙제가 뭔지 묻는 건 모두 답장 안 함"
   },
   {
+    id = 121,
+    icon = "Icon/Head/head_12101_S",
+    name = "카에데",
+    landmark = "필리에 외곽 동부 숲 하나사키 여단",
+    signature = "별의 탑 탐색, 사람과 물건 찾기, 마물 토벌…… 각종 의뢰 받습니다.",
+    ver = "2.2.0"
+  },
+  {
     id = 123,
     icon = "Icon/Head/head_12301_S",
     name = "안즈",
@@ -414,6 +422,13 @@ return {
     name = "비상 연락 관리팀",
     landmark = "",
     signature = "차단해도 탈퇴 금지, 탈퇴해도 차단 금지"
+  },
+  {
+    id = 988,
+    icon = "Icon/Head/head_group_S",
+    name = "하나사키 가족",
+    landmark = "",
+    signature = "이제 우린 부족한 게 없어!"
   },
   {
     id = 9152,
