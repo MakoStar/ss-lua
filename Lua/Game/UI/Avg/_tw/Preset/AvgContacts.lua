@@ -99,6 +99,14 @@ return {
     signature = "問作業是什麼的一律不回覆"
   },
   {
+    id = 121,
+    icon = "Icon/Head/head_12101_S",
+    name = "楓",
+    landmark = "菲萊城外東部森林花令旅團駐地",
+    signature = "星塔探索、尋人找物、魔物討伐…誠接各類委託～",
+    ver = "2.2.0"
+  },
+  {
     id = 123,
     icon = "Icon/Head/head_12301_S",
     name = "杏子",

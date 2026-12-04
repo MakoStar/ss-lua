@@ -123,5 +123,107 @@ return {
       ""
     }
   },
+  {
+    cmd = "SetGroupId",
+    param = {"1"}
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_161",
+      5,
+      "none",
+      "",
+      0
+    }
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_157",
+      1,
+      "none",
+      "",
+      1
+    }
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_161",
+      0,
+      "none",
+      "think_a",
+      0
+    }
+  },
+  {
+    cmd = "SetTalk",
+    param = {
+      7,
+      "avg1_161",
+      "",
+      0,
+      "",
+      false,
+      "",
+      "欸，你耳朵上好像沾到什麼東西了…",
+      ""
+    }
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_157",
+      0,
+      "avg_emoji_vexation",
+      "",
+      0
+    }
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_157",
+      0,
+      "none",
+      "special_a",
+      0
+    }
+  },
+  {
+    cmd = "SetTalk",
+    param = {
+      6,
+      "avg1_157",
+      "",
+      0,
+      "",
+      false,
+      "",
+      "啊！在哪裡？在哪裡？掉了沒？",
+      ""
+    }
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_161",
+      6,
+      "none",
+      "",
+      0
+    }
+  },
+  {
+    cmd = "SetCharL2D",
+    param = {
+      "avg1_157",
+      2,
+      "none",
+      "",
+      1
+    }
+  },
   {cmd = "End"}
 }
