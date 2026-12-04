@@ -147,8 +147,8 @@ return {
   },
   {
     id = "avg1_121",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "枫",
+    name_bg_color = "#f192c5",
     ver = "2.2.0"
   },
   {
@@ -369,8 +369,8 @@ return {
   },
   {
     id = "avg1_177",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "希尔弗",
+    name_bg_color = "#d1b398",
     ver = "2.2.0"
   },
   {
@@ -387,6 +387,30 @@ return {
     id = "avg2_003",
     name = "树树鼠·掷弹兵",
     name_bg_color = "#0ABEC5"
+  },
+  {
+    id = "avg2_933",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
+  },
+  {
+    id = "avg2_934",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
+  },
+  {
+    id = "avg2_935",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
+  },
+  {
+    id = "avg2_936",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
   },
   {
     id = "avg2_937",
@@ -1324,13 +1348,13 @@ return {
   },
   {
     id = "avg3_236",
-    name = "***",
+    name = "嘭嘭鱼帕帕",
     name_bg_color = "#0ABEC5",
     ver = "2.2.0"
   },
   {
     id = "avg3_237",
-    name = "***",
+    name = "甜酿村村长",
     name_bg_color = "#0ABEC5",
     ver = "2.2.0"
   },
@@ -1341,10 +1365,76 @@ return {
     ver = "2.3.0"
   },
   {
+    id = "avg3_239",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.3.0"
+  },
+  {
     id = "avg3_240",
     name = "***",
     name_bg_color = "#0ABEC5",
     ver = "2.3.0"
+  },
+  {
+    id = "avg3_241",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_242",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
+  },
+  {
+    id = "avg3_243",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
+  },
+  {
+    id = "avg3_244",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.6.0"
+  },
+  {
+    id = "avg3_245",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.6.0"
+  },
+  {
+    id = "avg3_246",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
+  },
+  {
+    id = "avg3_247",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
+  },
+  {
+    id = "avg3_248",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
+  },
+  {
+    id = "avg3_249",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
+  },
+  {
+    id = "avg3_250",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.8.0"
   },
   {
     id = "avg3_873",
@@ -3321,7 +3411,7 @@ return {
   },
   {
     id = "avg3_1349",
-    name = "***",
+    name = "杏子A",
     name_bg_color = "#0ABEC5",
     reuse = "avg1_123",
     ver = "2.2.0"

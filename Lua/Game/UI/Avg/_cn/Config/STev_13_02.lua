@@ -161,6 +161,19 @@ return {
     }
   },
   {
+    cmd = "Wait",
+    param = {1}
+  },
+  {
+    cmd = "SetAudio",
+    param = {
+      0,
+      "se_557_stop",
+      0.0,
+      false
+    }
+  },
+  {
     cmd = "SetAudio",
     param = {
       0,
@@ -168,10 +181,6 @@ return {
       0.5,
       false
     }
-  },
-  {
-    cmd = "Wait",
-    param = {1}
   },
   {
     cmd = "CtrlBg",
@@ -225,15 +234,6 @@ return {
     }
   },
   {
-    cmd = "SetAudio",
-    param = {
-      0,
-      "se_559",
-      0.5,
-      true
-    }
-  },
-  {
     cmd = "SetChar",
     param = {
       0,
@@ -241,7 +241,7 @@ return {
       "none",
       "avg1_161",
       "a",
-      "019",
+      "018",
       "none",
       2,
       0.5,
@@ -278,6 +278,18 @@ return {
       1.0,
       false,
       nil
+    }
+  },
+  {
+    cmd = "SetBGM",
+    param = {
+      0,
+      "music_avg_volume100_3s",
+      0,
+      "m2",
+      "500ms",
+      0.0,
+      false
     }
   },
   {
@@ -397,27 +409,6 @@ return {
   {
     cmd = "Wait",
     param = {0.5}
-  },
-  {
-    cmd = "SetAudio",
-    param = {
-      0,
-      "se_559_stop",
-      0.0,
-      false
-    }
-  },
-  {
-    cmd = "SetBGM",
-    param = {
-      0,
-      "music_avg_volume100_3s",
-      0,
-      "m2",
-      "none",
-      0.0,
-      false
-    }
   },
   {
     cmd = "SetMainRoleTalk",
@@ -2416,11 +2407,11 @@ return {
   {
     cmd = "SetBGM",
     param = {
-      4,
+      1,
       "music_avg_volume50_1s",
       0,
       "",
-      "none",
+      "1000ms",
       0.0,
       false
     }
@@ -2520,6 +2511,18 @@ return {
   {
     cmd = "Wait",
     param = {0.5}
+  },
+  {
+    cmd = "SetBGM",
+    param = {
+      0,
+      "music_avg_volume100_1s",
+      0,
+      "m38",
+      "4000ms",
+      0.0,
+      false
+    }
   },
   {
     cmd = "CtrlChar",
@@ -2758,18 +2761,6 @@ return {
     }
   },
   {
-    cmd = "SetBGM",
-    param = {
-      1,
-      "music_avg_volume100_0s",
-      0,
-      "",
-      "4000ms",
-      0.0,
-      false
-    }
-  },
-  {
     cmd = "Wait",
     param = {0.5}
   },
@@ -2992,18 +2983,6 @@ return {
       2.0,
       true,
       "default"
-    }
-  },
-  {
-    cmd = "SetBGM",
-    param = {
-      0,
-      "music_avg_volume100_1s",
-      0,
-      "m38",
-      "4000ms",
-      0.0,
-      false
     }
   },
   {
@@ -4254,7 +4233,7 @@ return {
       "avg1_161",
       "a",
       nil,
-      "none",
+      "avg_emoji_exclamation",
       nil,
       nil,
       nil,
@@ -4893,7 +4872,7 @@ return {
     param = {
       0,
       "avg1_161",
-      "所以就算你没向会长申请调查，哪怕只有我一个人，就算是游我也要游过去做测绘。",
+      "所以就算你没向会长申请调查，哪怕只有我一个人，就算是游，我也要游过去做测绘。",
       0,
       "",
       false,
@@ -7045,7 +7024,7 @@ return {
       "avg1_161",
       "a",
       "010",
-      "none",
+      "avg_emoji_idea",
       nil,
       nil,
       nil,
@@ -7175,7 +7154,7 @@ return {
     cmd = "SetAudio",
     param = {
       0,
-      "se_483",
+      "se_112",
       0.0,
       false
     }
@@ -7395,7 +7374,7 @@ return {
     param = {
       "avg1_161",
       "a",
-      "017",
+      "010",
       "none",
       nil,
       nil,

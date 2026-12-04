@@ -99,6 +99,14 @@ return {
     signature = "问作业是啥的一律不回复"
   },
   {
+    id = 121,
+    icon = "Icon/Head/head_12101_S",
+    name = "枫",
+    landmark = "菲莱城外东部森林花令旅团驻地",
+    signature = "星塔探索、寻人找物、魔物讨伐……诚接各类委托~",
+    ver = "2.2.0"
+  },
+  {
     id = 123,
     icon = "Icon/Head/head_12301_S",
     name = "杏子",
@@ -414,6 +422,13 @@ return {
     name = "防失联小组",
     landmark = "",
     signature = "拉黑不退群,退群不拉黑"
+  },
+  {
+    id = 988,
+    icon = "Icon/Head/head_group_S",
+    name = "花令一家人",
+    landmark = "",
+    signature = "我们现在什么都不缺了！"
   },
   {
     id = 9152,
