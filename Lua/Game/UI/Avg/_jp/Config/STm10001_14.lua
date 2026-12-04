@@ -24487,7 +24487,7 @@ return {
     cmd = "SetMainRoleTalk",
     param = {
       1,
-      0,
+      1,
       "007",
       "avg_emoji_question",
       "none",
@@ -24512,7 +24512,7 @@ return {
   {
     cmd = "SetTalk",
     param = {
-      1,
+      2,
       "avg3_100",
       "",
       0,

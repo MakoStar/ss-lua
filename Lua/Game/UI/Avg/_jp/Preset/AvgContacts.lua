@@ -99,6 +99,14 @@ return {
     signature = "仕事が恋人ですがなにか？"
   },
   {
+    id = 121,
+    icon = "Icon/Head/head_12101_S",
+    name = "カエデ",
+    landmark = "フィーリエ郊外-東の森-旧地理セン",
+    signature = "各種ご依頼、お気軽にご相談ください",
+    ver = "2.2.0"
+  },
+  {
     id = 123,
     icon = "Icon/Head/head_12301_S",
     name = "アンズ",
@@ -414,6 +422,13 @@ return {
     name = "スパクルを監視する会",
     landmark = "",
     signature = "ブロックするなら退会するな！退会するならブロックするな！"
+  },
+  {
+    id = 988,
+    icon = "Icon/Head/head_group_S",
+    name = "フユカを見守る会",
+    landmark = "",
+    signature = "どうしてわたしなんですか！？なんだか怖いです！"
   },
   {
     id = 9152,

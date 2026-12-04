@@ -147,8 +147,8 @@ return {
   },
   {
     id = "avg1_121",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "カエデ",
+    name_bg_color = "#f192c5",
     ver = "2.2.0"
   },
   {
@@ -369,7 +369,7 @@ return {
   },
   {
     id = "avg1_177",
-    name = "***",
+    name = "シルフィード",
     name_bg_color = "#0ABEC5",
     ver = "2.2.0"
   },
@@ -1324,18 +1324,24 @@ return {
   },
   {
     id = "avg3_236",
-    name = "***",
+    name = "パルパル",
     name_bg_color = "#0ABEC5",
     ver = "2.2.0"
   },
   {
     id = "avg3_237",
-    name = "***",
+    name = "村長",
     name_bg_color = "#0ABEC5",
     ver = "2.2.0"
   },
   {
     id = "avg3_238",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_239",
     name = "***",
     name_bg_color = "#0ABEC5",
     ver = "2.3.0"
@@ -1533,7 +1539,7 @@ return {
   },
   {
     id = "avg3_910",
-    name = "村民们",
+    name = "村人たち",
     name_bg_color = "#0ABEC5"
   },
   {
@@ -3321,7 +3327,7 @@ return {
   },
   {
     id = "avg3_1349",
-    name = "***",
+    name = "杏子A",
     name_bg_color = "#0ABEC5",
     reuse = "avg1_123",
     ver = "2.2.0"
