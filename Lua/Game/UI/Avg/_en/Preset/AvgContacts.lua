@@ -99,6 +99,14 @@ return {
     signature = "Not gonna reply any \"What's the homework for today\" questions"
   },
   {
+    id = 121,
+    icon = "Icon/Head/head_12101_S",
+    name = "Kaede",
+    landmark = "Petal Bloom Camp, Eastern Forest, Philae Outskirts",
+    signature = "Monolith exploration, search & rescue, monster hunts... Taking comms of all kinds~",
+    ver = "2.2.0"
+  },
+  {
     id = 123,
     icon = "Icon/Head/head_12301_S",
     name = "Ann",
@@ -414,6 +422,13 @@ return {
     name = "Anti-Ghosting Squad",
     landmark = "",
     signature = "If you block us, don't leave the chat. If you leave, don't block."
+  },
+  {
+    id = 988,
+    icon = "Icon/Head/head_group_S",
+    name = "Petal Bloom Fam <3",
+    landmark = "",
+    signature = "Home sweet home, whole and happy!"
   },
   {
     id = 9152,
