@@ -430,8 +430,17 @@ function GingerbreadCtrl:OnBtnClick_Next()
   end, true, true, true)
 end
 
+function GingerbreadCtrl:ShowRestockTips()
+  local groupData = PlayerData.Activity:GetActivityGroupDataByActivityId(self.nActId)
+  local sTipsKey = "Gingerbread_Tips"
+  if groupData and groupData:GetActGroupRemainTime() <= 0 then
+    sTipsKey = "Gingerbread_End"
+  end
+  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText(sTipsKey))
+end
+
 function GingerbreadCtrl:OnBtnClick_Restock()
-  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Gingerbread_Tips"))
+  self:ShowRestockTips()
 end
 
 function GingerbreadCtrl:OnBtnClick_IllustratedGuide()
@@ -474,7 +483,7 @@ function GingerbreadCtrl:OnBtnClick_Item(btn, index)
   if data ~= nil then
     if data.nState == AllEnum.GingerbreadState.Empty then
       if self.actData:GetItemCount() <= 0 then
-        EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Gingerbread_Tips"))
+        self:ShowRestockTips()
         return
       end
       self.actData:RequestUseItem(nIndex)

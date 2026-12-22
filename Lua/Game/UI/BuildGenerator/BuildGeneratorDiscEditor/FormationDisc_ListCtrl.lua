@@ -59,6 +59,8 @@ FormationDisc_ListCtrl._mapRedDotConfig = {}
 function FormationDisc_ListCtrl:Awake()
   self.tmpSelectDiscIdList = {}
   self.tbSortedDisc = {}
+  self.tbMainDisc = {}
+  self.tbSubDisc = {}
   self.tbDiscIdMain = {}
   self.tbDiscIdSub = {}
   self.tbGridCtrl = {}
@@ -75,6 +77,7 @@ function FormationDisc_ListCtrl:OnEnable()
 end
 
 function FormationDisc_ListCtrl:OnDisable()
+  self.bOpen = false
 end
 
 function FormationDisc_ListCtrl:OnDestroy()
@@ -84,6 +87,10 @@ function FormationDisc_ListCtrl:OnRelease()
 end
 
 function FormationDisc_ListCtrl:OpenPanel()
+  self.bOpen = false
+  self.tbMainDisc = {}
+  self.tbSubDisc = {}
+  self.tbAllDisc = {}
   self.tmpSelectDiscIdList = {}
   self.tbSortedDisc = {}
   self.tbDiscIdMain = {}
@@ -192,7 +199,10 @@ function FormationDisc_ListCtrl:FilterDisc()
   for _, data in pairs(self.tbAllDisc) do
     local mapCfg = ConfigTable.GetData("Disc", data.nId)
     if mapCfg.Available then
-      local isSelect = table.indexof(self.tbMainDisc, data.nId) > 0 or 0 < table.indexof(self.tbSubDisc, data.nId)
+      local isSelect = false
+      if self.tbMainDisc ~= nil and self.tbSubDisc ~= nil then
+        isSelect = table.indexof(self.tbMainDisc, data.nId) > 0 or table.indexof(self.tbSubDisc, data.nId) > 0
+      end
       local bUnget = PlayerData.Disc:GetDiscById(data.nId) == nil
       if isSelect then
         table.insert(self.tbSortedDisc, data)
