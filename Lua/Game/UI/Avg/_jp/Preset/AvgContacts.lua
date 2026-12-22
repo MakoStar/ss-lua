@@ -326,6 +326,14 @@ return {
     ver = "2.0.0"
   },
   {
+    id = 166,
+    icon = "Icon/Head/head_16601_S",
+    name = "ナズナ（聖夜）",
+    landmark = "フィーリエ郊外-東の森-旧地理セン",
+    signature = "真相はいつもひとつ！",
+    ver = "2.3.0"
+  },
+  {
     id = 3136,
     icon = "Icon/Head/head_npc13601_S",
     name = "ルビィ",
