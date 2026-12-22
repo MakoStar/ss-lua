@@ -2066,7 +2066,7 @@ return {
       "",
       false,
       "",
-      "All the sudden I'm very confidence.",
+      "All of a sudden I'm very confident.",
       ""
     }
   },

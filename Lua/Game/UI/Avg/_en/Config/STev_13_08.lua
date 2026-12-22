@@ -11801,7 +11801,7 @@ return {
       "",
       false,
       "",
-      "Well, it's in good hands then.==W==<size=52>Hold on! For the last time, it's a fire lizard, not a fire dragon!</size>",
+      "Well, it's in good hands then.==W== <size=52>Hold on! For the last time, it's a fire lizard, not a fire dragon!</size>",
       ""
     }
   },

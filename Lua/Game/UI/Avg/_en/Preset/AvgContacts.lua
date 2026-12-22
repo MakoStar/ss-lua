@@ -326,6 +326,14 @@ return {
     ver = "2.0.0"
   },
   {
+    id = 166,
+    icon = "Icon/Head/head_16601_S",
+    name = "Snowish Nazuna",
+    landmark = "Petal Bloom Camp, Eastern Forest, Philae Outskirts",
+    signature = "There is always only one truth!",
+    ver = "2.3.0"
+  },
+  {
     id = 3136,
     icon = "Icon/Head/head_npc13601_S",
     name = "Ruby",

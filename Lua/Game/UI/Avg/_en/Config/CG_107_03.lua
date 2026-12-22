@@ -2082,7 +2082,7 @@ return {
     cmd = "SetTalk",
     param = {
       0,
-      "avg3_100",
+      "avg1_107",
       "",
       0,
       "",
@@ -2501,12 +2501,12 @@ return {
     param = {
       11,
       "avg1_107",
-      "If it weren’t for you… if you hadn’t give me that push,==W== I probably wouldn’t have had the courage to face that thing.",
+      "If it weren't for you… if you hadn't give me that push,==W== I probably wouldn't have had the courage to face that thing.",
       0,
       "",
       false,
       "",
-      "If you hadn’t give me that push,==W== I probably wouldn’t have had the courage to make the move.",
+      "If you hadn't give me that push,==W== I probably wouldn't have had the courage to make the move.",
       ""
     }
   },
@@ -2526,7 +2526,7 @@ return {
         0
       },
       {
-        "I didn’t do anything special.",
+        "I didn't do anything special.",
         "",
         "",
         ""
@@ -2545,7 +2545,7 @@ return {
       },
       "",
       {
-        "I didn’t do anything special.",
+        "I didn't do anything special.",
         "",
         "",
         ""
@@ -2607,12 +2607,12 @@ return {
     param = {
       11,
       "avg1_107",
-      "Ugh,==W== I’m such a mess.==W== I always said I’d stand by my own sense of justice,==W== but I still let others’ opinions get to me==W== so easily.",
+      "Ugh,==W== I'm such a mess.==W== I always said I'd stand by my own sense of justice,==W== but I still let others' opinions get to me==W== so easily.",
       0,
       "",
       false,
       "",
-      "Ugh,==W== I’m such a mess.==W== I always said I’d stand by my own sense of justice,==W== but I still let others’ opinions==W== get to me so easily.",
+      "Ugh,==W== I'm such a mess.==W== I always said I'd stand by my own sense of justice,==W== but I still let others' opinions==W== get to me so easily.",
       ""
     }
   },
@@ -2713,12 +2713,12 @@ return {
     param = {
       11,
       "avg1_107",
-      "Is that why==W== I’ve never been able to become a real Knight?",
+      "Is that why==W== I've never been able to become a real Knight?",
       0,
       "",
       false,
       "",
-      "I’ve never been able to become a real Knight...==W== Maybe this is the reason…",
+      "I've never been able to become a real Knight...==W== Maybe this is the reason…",
       ""
     }
   },
@@ -2738,7 +2738,7 @@ return {
         0
       },
       {
-        "Don’t beat yourself up. Think about what you’ve already done.",
+        "Don't beat yourself up. Think about what you've already done.",
         "",
         "",
         ""
@@ -2757,7 +2757,7 @@ return {
       },
       "",
       {
-        "Don’t beat yourself up. Think about what you’ve already done.",
+        "Don't beat yourself up. Think about what you've already done.",
         "",
         "",
         ""
@@ -2805,7 +2805,7 @@ return {
     param = {
       11,
       "avg1_107",
-      "What I’ve already done?",
+      "What I've already done?",
       0,
       "",
       false,
@@ -3003,7 +3003,7 @@ return {
         0
       },
       {
-        "As your partner in justice, I’ll always be right behind you.",
+        "As your partner in justice, I'll always be right behind you.",
         "",
         "",
         ""
@@ -3022,7 +3022,7 @@ return {
       },
       "",
       {
-        "As your partner in justice, I’ll always be right behind you.",
+        "As your partner in justice, I'll always be right behind you.",
         "",
         "",
         ""
@@ -3084,12 +3084,12 @@ return {
     param = {
       11,
       "avg1_107",
-      "You’re right. Since you believe in me so much,==W== I can’t afford to be useless anymore.",
+      "You're right. Since you believe in me so much,==W== I can't afford to be useless anymore.",
       1,
       "",
       false,
       "",
-      "You’re right.==W== Since you believe in me so much,==W== I need to pull myself together!",
+      "You're right.==W== Since you believe in me so much,==W== I need to pull myself together!",
       ""
     }
   },

@@ -1539,7 +1539,7 @@ return {
       "",
       false,
       "",
-      "Jinglin squeezes her eyes shut, pushes his bangs aside, and leans towards me.",
+      "Jinglin squeezes her eyes shut, pushes her bangs aside, and leans towards me.",
       ""
     }
   },

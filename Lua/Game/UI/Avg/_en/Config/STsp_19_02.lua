@@ -2390,7 +2390,7 @@ return {
       "",
       false,
       "",
-      "But look at you. You're so tense sticking out like a sore thumb. Any smart enemy will see right through your disguise.",
+      "But look at you. You're so tense, sticking out like a sore thumb. Any smart enemy will see right through your disguise.",
       ""
     }
   },

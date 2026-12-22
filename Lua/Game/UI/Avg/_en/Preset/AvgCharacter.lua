@@ -84,7 +84,7 @@ return {
   {
     id = "avg1_109",
     name = "Aobelle",
-    name_bg_color = "#ffa8bf"
+    name_bg_color = "#a4dcee"
   },
   {
     id = "avg1_110",
@@ -357,15 +357,27 @@ return {
   },
   {
     id = "avg1_166",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "Nazuna",
+    name_bg_color = "#b4504c",
     ver = "2.3.0"
   },
   {
     id = "avg1_168",
+    name = "Aika",
+    name_bg_color = "#ce5646",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg1_172",
     name = "***",
     name_bg_color = "#0ABEC5",
-    ver = "2.3.0"
+    ver = "2.9.0"
+  },
+  {
+    id = "avg1_176",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.9.0"
   },
   {
     id = "avg1_177",
@@ -387,6 +399,12 @@ return {
     id = "avg2_003",
     name = "Shrubshrew Grenadier",
     name_bg_color = "#0ABEC5"
+  },
+  {
+    id = "avg2_932",
+    name = "Theater Emberflies",
+    name_bg_color = "#0ABEC5",
+    ver = "2.3.0"
   },
   {
     id = "avg2_933",
@@ -702,13 +720,15 @@ return {
     id = "avg3_100",
     name = "Sylar",
     name_bg_color = "#0ABEC5",
-    surfix = "女"
+    surfix = "女",
+    reuse = "avg3_100"
   },
   {
     id = "avg3_101",
     name = "Sylar",
     name_bg_color = "#0ABEC5",
-    surfix = "男"
+    surfix = "男",
+    reuse = "avg3_101"
   },
   {
     id = "avg3_102",
@@ -727,13 +747,15 @@ return {
   },
   {
     id = "avg3_106",
-    name = "Bill",
-    name_bg_color = "#0ABEC5"
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
   },
   {
     id = "avg3_107",
-    name = "Teddy",
-    name_bg_color = "#0ABEC5"
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
   },
   {
     id = "avg3_108",
@@ -752,8 +774,9 @@ return {
   },
   {
     id = "avg3_111",
-    name = "Man in Charge",
-    name_bg_color = "#0ABEC5"
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
   },
   {
     id = "avg3_112",
@@ -1360,25 +1383,25 @@ return {
   },
   {
     id = "avg3_238",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "Vera",
+    name_bg_color = "#fcf7e7",
     ver = "2.3.0"
   },
   {
     id = "avg3_239",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "Bagel",
+    name_bg_color = "#facda1",
     ver = "2.3.0"
   },
   {
     id = "avg3_240",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "Arya",
+    name_bg_color = "#61587f",
     ver = "2.3.0"
   },
   {
     id = "avg3_241",
-    name = "***",
+    name = "Momo",
     name_bg_color = "#0ABEC5",
     ver = "2.3.0"
   },
@@ -1435,6 +1458,12 @@ return {
     name = "***",
     name_bg_color = "#0ABEC5",
     ver = "2.8.0"
+  },
+  {
+    id = "avg3_253",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
   },
   {
     id = "avg3_873",
@@ -3425,9 +3454,30 @@ return {
   },
   {
     id = "avg3_1351",
-    name = "***",
+    name = "Ophir A",
     name_bg_color = "#0ABEC5",
     reuse = "avg3_128",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1352",
+    name = "Aika A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg1_168",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1353",
+    name = "Nazuna A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg1_166",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1354",
+    name = "Arya A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg3_240",
     ver = "2.3.0"
   },
   {
@@ -3472,6 +3522,18 @@ return {
     id = "avg4_107",
     name = "Black Block",
     name_bg_color = "#0ABEC5"
+  },
+  {
+    id = "avg4_108",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
+  },
+  {
+    id = "avg4_109",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
   },
   {
     id = "avg4_999",

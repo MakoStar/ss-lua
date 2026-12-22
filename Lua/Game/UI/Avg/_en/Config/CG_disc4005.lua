@@ -1515,7 +1515,7 @@ return {
       "",
       false,
       "",
-      "Donna would've handled this way better—she could probably even turned them into a loyal customer.",
+      "Donna would've handled this way better. She could probably even have turned them into a loyal customer.",
       ""
     }
   },
@@ -3532,7 +3532,7 @@ return {
       "",
       false,
       "",
-      "I blew a perfect chance to promote Post Haste when a customer wanted more services...==W== Donna, you would've totally won them over as regulars.",
+      "I blew a perfect chance to promote Post Haste when a customer wanted more services...==W== Donna, you would've totally won them over as a regular.",
       ""
     }
   },

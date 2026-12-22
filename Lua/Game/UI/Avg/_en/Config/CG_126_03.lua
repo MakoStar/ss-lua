@@ -1801,7 +1801,7 @@ return {
       "",
       false,
       "",
-      "Yeah, that must be why——You're the only one who accepts the real me...",
+      "Yeah, that must be why. You're the only one who accepts the real me...",
       ""
     }
   },
@@ -2108,7 +2108,7 @@ return {
       "",
       false,
       "",
-      "The responsibility of being guild leader, the drive to make my fans happy... All of it kind of forces me feel that way...",
+      "The responsibility of being guild leader, the drive to make my fans happy... All of it kind of makes me ask myself...",
       ""
     }
   },
@@ -4281,12 +4281,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Hee hee hee!==W== What's the matter,  ==PLAYER_NAME==?",
+      "Hehe...==W== What's the matter, ==PLAYER_NAME==?",
       0,
       "",
       false,
       "",
-      "Hee hee hee!==W== What's the matter, ==W== ==PLAYER_NAME==?",
+      "Hehe...==W== What's the matter,==W== ==PLAYER_NAME==?",
       ""
     }
   },
@@ -4295,12 +4295,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Unlike usual,==W== I feel like I'm getting some very heated stares...==W== Are you captivated by this rarely-worn costume? ",
+      "Unlike before... I can feel a rather passionate gaze on me...==W== Has this old outfit of mine==W== left you spellbound?",
       0,
       "",
       false,
       "",
-      "Unlike usual,==W== I feel like I'm getting some very heated stares...==W== Are you captivated by this rarely-worn costume? ==W==",
+      "Unlike before...==W== I can feel a rather passionate gaze on me...==W== Has this old outfit of mine==W== left you spellbound?",
       ""
     }
   },
@@ -4320,7 +4320,7 @@ return {
         0
       },
       {
-        "",
+        "The thing you wanted to do ... was get changed?",
         "",
         "",
         ""
@@ -4339,7 +4339,7 @@ return {
       },
       "",
       {
-        "So, that thing you wanted to do was changing your clothes?",
+        "The thing you wanted to do ... was get changed?",
         "",
         "",
         ""
@@ -4380,12 +4380,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "That's right!==W== I usually ask Fannie to dress me,==W== but I wanted to give it a try today!",
+      "That's right.==W== Fannie usually helps me get dressed,==W== but today I did it all by myself!",
       0,
       "",
       false,
       "",
-      "That's right!==W== I usually ask Fannie to dress me,==W== but I wanted to give it a try today!",
+      "That's right.==W== Fannie usually helps me get dressed,==W== but today I did it all by myself!",
       ""
     }
   },
@@ -4394,12 +4394,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Hee hee! ==W==Pretty nice, huh?==W== Feel free to give me lots and lots of compliments!==W==",
+      "Hmhm~♪==W== Well? Impressive, isn't it?==W== Don't be shy.==W== Go ahead and give me lots and lots of compliments!",
       0,
       "",
       false,
       "",
-      "Hee hee! ==W==Pretty nice, huh?==W== Feel free to give me lots and lots of compliments!==W==",
+      "Hmhm~♪==W== Well? Impressive, isn't it?==W== Don't be shy.==W== Go ahead and give me lots and lots of compliments!",
       ""
     }
   },
@@ -4419,7 +4419,7 @@ return {
         0
       },
       {
-        "",
+        "Well… You certainly gave it a try.",
         "",
         "",
         ""
@@ -4438,7 +4438,7 @@ return {
       },
       "",
       {
-        "Well, you certainly gave it a try.",
+        "Well… You certainly gave it a try.",
         "",
         "",
         ""
@@ -4475,7 +4475,7 @@ return {
         0
       },
       {
-        "",
+        "Uh, what's up with your skirt? ",
         "",
         "",
         ""
@@ -4494,7 +4494,7 @@ return {
       },
       "",
       {
-        "What's up with your skirt?",
+        "Uh, what's up with your skirt? ",
         "",
         "",
         ""
@@ -4535,12 +4535,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "My skirt?==W== Um...==W== It's so strange.==W== No matter how many times I do it,==W== I always get the buttons wrong.==W====W==",
+      "My skirt...==W== Uh...==W== Strange,==W== isn't it?==W== No matter how many times I try,==W== I always==W== get the buttons wrong.",
       0,
       "",
       false,
       "",
-      "My skirt?==W== Um...==W== It's so strange.==W== No matter how many times I do it,==W== I always get the buttons wrong.",
+      "My skirt...==W== Uh...==W== Strange, isn't it?==W== No matter how many times I try,==W== I always get the buttons wrong.",
       ""
     }
   },
@@ -4549,12 +4549,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "I wonder if...==W== maybe someone gunning for the top magician spot==W== put a curse on me.",
+      "Could it be ...==W== that someone after my title as top magician==W== has put a curse on me?",
       0,
       "",
       false,
       "",
-      "I wonder if...==W== maybe someone gunning for the top magician spot==W== put a curse on me.",
+      "Could it be ...==W== that someone after my title as top magician==W== has put a curse on me?",
       ""
     }
   },
@@ -4574,7 +4574,7 @@ return {
         0
       },
       {
-        "",
+        "Looks like you're still a ways off from doing it all yourself…",
         "",
         "",
         ""
@@ -4593,7 +4593,7 @@ return {
       },
       "",
       {
-        "It'll be a while before you can do things on your own.",
+        "Looks like you're still a ways off from doing it all yourself…",
         "",
         "",
         ""
@@ -4634,12 +4634,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Hey!==W== B-But I've gotten better about lots of other things, right?==W== And I was only kidding about being cursed. I need a little time,==W== but I can...==W====W====W==",
+      "Wha...?!==W== But==W==, but I've gotten much better at everything else, haven't I?!==W== And==W== the curse thing was just a joke.==W== If I take my time,==W== I can do it properly…",
       0,
       "",
       false,
       "",
-      "Hey!==W== B-But I've gotten better about lots of other things, right?==W== And I was only kidding about being cursed. I need a little time,==W== but I can...",
+      "Wha...?!==W== B-But I've gotten much better at everything else, haven't I?!==W== And the curse thing was just a joke.==W== If I take my time, I can do it properly…",
       ""
     }
   },
@@ -4659,7 +4659,7 @@ return {
         0
       },
       {
-        "",
+        "It's not that I doubt you, but…",
         "",
         "",
         ""
@@ -4678,7 +4678,7 @@ return {
       },
       "",
       {
-        "I trust you and all, but...",
+        "It's not that I doubt you, but…",
         "",
         "",
         ""
@@ -4715,7 +4715,7 @@ return {
         0
       },
       {
-        "",
+        "We're running out of time…",
         "",
         "",
         ""
@@ -4734,7 +4734,7 @@ return {
       },
       "",
       {
-        "You don't have much time until the show starts.",
+        "We're running out of time…",
         "",
         "",
         ""
@@ -4775,12 +4775,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "True...==W== Th-Then,==W== could you help me with the skirt?==W====W==",
+      "Um...==W== That's true...==W== Th-Then, ==PLAYER_NAME==,==W== could you help me==W== with the skirt?",
       0,
       "",
       false,
       "",
-      "True...==W== Th-Then,==W== could you help me with the skirt?==W==",
+      "That's true...==W== Th-Then,==W== could you help me==W== with the skirt?",
       ""
     }
   },
@@ -4800,7 +4800,7 @@ return {
         0
       },
       {
-        "",
+        "Brush up on putting on your skirt later, okay?",
         "",
         "",
         ""
@@ -4860,12 +4860,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Ugh...==W== O-Okay...",
+      "Ugh...==W== I-I'll... do my best…",
       0,
       "",
       false,
       "",
-      "Ugh...==W== O-Okay...",
+      "Ugh...==W== I-I'll...==W== do my best…",
       ""
     }
   },
@@ -4874,12 +4874,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "(Sigh)...==W== I really wanted to show you how far==W== I've come by changing on my own...==W==",
+      "Sigh...==W== I wanted to change all by myself==W== so I could show you==W== how much I've grown…",
       0,
       "",
       false,
       "",
-      "(Sigh)...==W== I really wanted to show you how far==W== I've come by changing on my own...==W==",
+      "Sigh...==W== I wanted to change all by myself==W== so I could show you==W== how much I've grown…",
       ""
     }
   },
@@ -4899,7 +4899,7 @@ return {
         0
       },
       {
-        "",
+        "Maybe next time. Well then…",
         "",
         "",
         ""
@@ -4918,7 +4918,7 @@ return {
       },
       "",
       {
-        "Maybe next time, I guess. Well, then—",
+        "Maybe next time. Well then…",
         "",
         "",
         ""
@@ -4959,12 +4959,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Hwaaaah...?!==W== H-Hey!==W== Why are you breathing on my back? ==W==",
+      "Hyaaah...?!==W== H-Hey,==W== wait!==W== Don't breathe on my back!",
       0,
       "",
       false,
       "",
-      "Hwaaaah...?!==W== H-Hey!==W== Why are you breathing on my back? ==W==",
+      "Hyaaah...?!==W== H-Hey,==W== wait!==W== Don't breathe on my back!",
       ""
     }
   },
@@ -4984,7 +4984,7 @@ return {
         0
       },
       {
-        "",
+        "There's not much I can do about it in this position...!",
         "",
         "",
         ""
@@ -5003,7 +5003,7 @@ return {
       },
       "",
       {
-        "I mean, there's not much I can do about it!",
+        "There's not much I can do about it in this position...!",
         "",
         "",
         ""
@@ -5044,12 +5044,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Kyah!==W== Hey, stop!==W== That tickles!==W== H-Hey! Is that on purpose?==W== You better stop or else!",
+      "Kyah...!==W== No, that...==W== That tickles!==W== G-Geez!==W== You're doing that on purpose, aren't you?!",
       0,
       "",
       false,
       "",
-      "Kyah!==W== Hey, stop!==W== That tickles!==W== H-Hey! Is that on purpose?==W== You better stop or else!",
+      "Kyah...!==W== No, that...==W== That tickles!==W== G-Geez!==W== You're doing that on purpose, aren't you?!==W== I'm going to get angry, you know!",
       ""
     }
   },
@@ -5069,7 +5069,7 @@ return {
         0
       },
       {
-        "",
+        "Okay, should I just stop?",
         "",
         "",
         ""
@@ -5088,7 +5088,7 @@ return {
       },
       "",
       {
-        "Okay, should I just not help you?",
+        "Okay, should I just stop?",
         "",
         "",
         ""
@@ -5129,12 +5129,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "N-No!==W== We don't have that kind of time!==W==",
+      "Wait,==W== that's...==W== There's little time left! I really won't make it!",
       0,
       "",
       false,
       "",
-      "N-No!==W== We don't have that kind of time!==W====W==",
+      "Wait,==W== that's...==W== There's little time left!==W== I really won't make it!",
       ""
     }
   },
@@ -5143,12 +5143,12 @@ return {
     param = {
       11,
       "avg1_126",
-      "Okay, fine!==W== I'll just deal with it!==W== Let's get this over with!==W==",
+      "Ahh,==W== I get it!==W== I'll put up with it,==W== so please get this over with!!",
       0,
       "",
       false,
       "",
-      "Okay, fine!==W== I'll just deal with it!==W== Let's get this over with!==W==",
+      "Ahh, fine!==W== I get it!==W== I'll put up with it,==W== so please get this over with!!",
       ""
     }
   },

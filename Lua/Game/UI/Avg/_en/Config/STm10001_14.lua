@@ -5291,7 +5291,7 @@ return {
       "",
       false,
       "",
-      "Ugh...==W==How is this supposed to help...==W== Huh? Wait,==W== the soreness is actually fading.",
+      "Ugh...==W== How is this supposed to help...==W== Huh? Wait,==W== the soreness is actually fading.",
       ""
     }
   },
