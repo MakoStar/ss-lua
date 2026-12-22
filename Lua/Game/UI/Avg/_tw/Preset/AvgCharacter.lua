@@ -84,7 +84,7 @@ return {
   {
     id = "avg1_109",
     name = "青葉",
-    name_bg_color = "#ffa8bf"
+    name_bg_color = "#a4dcee"
   },
   {
     id = "avg1_110",
@@ -357,15 +357,27 @@ return {
   },
   {
     id = "avg1_166",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "小禾",
+    name_bg_color = "#b4504c",
     ver = "2.3.0"
   },
   {
     id = "avg1_168",
+    name = "愛歌",
+    name_bg_color = "#ce5646",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg1_172",
     name = "***",
     name_bg_color = "#0ABEC5",
-    ver = "2.3.0"
+    ver = "2.9.0"
+  },
+  {
+    id = "avg1_176",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.9.0"
   },
   {
     id = "avg1_177",
@@ -387,6 +399,12 @@ return {
     id = "avg2_003",
     name = "樹樹鼠·擲彈兵",
     name_bg_color = "#0ABEC5"
+  },
+  {
+    id = "avg2_932",
+    name = "劇場螢輝",
+    name_bg_color = "#0ABEC5",
+    ver = "2.3.0"
   },
   {
     id = "avg2_933",
@@ -702,13 +720,15 @@ return {
     id = "avg3_100",
     name = "塞拉",
     name_bg_color = "#0ABEC5",
-    surfix = "女"
+    surfix = "女",
+    reuse = "avg3_100"
   },
   {
     id = "avg3_101",
     name = "塞拉",
     name_bg_color = "#0ABEC5",
-    surfix = "男"
+    surfix = "男",
+    reuse = "avg3_101"
   },
   {
     id = "avg3_102",
@@ -727,13 +747,15 @@ return {
   },
   {
     id = "avg3_106",
-    name = "小甲",
-    name_bg_color = "#0ABEC5"
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
   },
   {
     id = "avg3_107",
-    name = "小乙",
-    name_bg_color = "#0ABEC5"
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
   },
   {
     id = "avg3_108",
@@ -752,8 +774,9 @@ return {
   },
   {
     id = "avg3_111",
-    name = "領頭的男人",
-    name_bg_color = "#0ABEC5"
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.4.0"
   },
   {
     id = "avg3_112",
@@ -1360,25 +1383,25 @@ return {
   },
   {
     id = "avg3_238",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "薇拉",
+    name_bg_color = "#fcf7e7",
     ver = "2.3.0"
   },
   {
     id = "avg3_239",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "貝果",
+    name_bg_color = "#facda1",
     ver = "2.3.0"
   },
   {
     id = "avg3_240",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "艾瑞婭",
+    name_bg_color = "#61587f",
     ver = "2.3.0"
   },
   {
     id = "avg3_241",
-    name = "***",
+    name = "克萊兒",
     name_bg_color = "#0ABEC5",
     ver = "2.3.0"
   },
@@ -1435,6 +1458,12 @@ return {
     name = "***",
     name_bg_color = "#0ABEC5",
     ver = "2.8.0"
+  },
+  {
+    id = "avg3_253",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
   },
   {
     id = "avg3_873",
@@ -3425,9 +3454,30 @@ return {
   },
   {
     id = "avg3_1351",
-    name = "***",
+    name = "奧菲爾A",
     name_bg_color = "#0ABEC5",
     reuse = "avg3_128",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1352",
+    name = "愛歌A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg1_168",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1353",
+    name = "小禾A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg1_166",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1354",
+    name = "艾瑞雅A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg3_240",
     ver = "2.3.0"
   },
   {
@@ -3472,6 +3522,18 @@ return {
     id = "avg4_107",
     name = "黑塊",
     name_bg_color = "#0ABEC5"
+  },
+  {
+    id = "avg4_108",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
+  },
+  {
+    id = "avg4_109",
+    name = "***",
+    name_bg_color = "#0ABEC5",
+    ver = "2.5.0"
   },
   {
     id = "avg4_999",

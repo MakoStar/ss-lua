@@ -103,7 +103,7 @@ return {
     icon = "Icon/Head/head_12101_S",
     name = "楓",
     landmark = "菲萊城外東部森林花令旅團駐地",
-    signature = "星塔探索、尋人找物、魔物討伐…誠接各類委託～",
+    signature = "探索、尋物、討伐…誠接各類委託～",
     ver = "2.2.0"
   },
   {
@@ -324,6 +324,14 @@ return {
     landmark = "菲蘭尼斯",
     signature = "這裡要我簽名，可是我沒有筆要怎麼簽？",
     ver = "2.0.0"
+  },
+  {
+    id = 166,
+    icon = "Icon/Head/head_16601_S",
+    name = "聖夜小禾",
+    landmark = "菲萊城外東部森林花令旅團駐地",
+    signature = "真相只有一個！",
+    ver = "2.3.0"
   },
   {
     id = 3136,
