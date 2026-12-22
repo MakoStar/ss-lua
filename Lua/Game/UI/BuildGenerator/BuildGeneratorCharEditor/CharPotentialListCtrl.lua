@@ -14,6 +14,10 @@ CharPotentialListCtrl._mapNodeConfig = {
   rtPotential = {
     nCount = 3,
     sComponentName = "RectTransform"
+  },
+  txtSelectPotential = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_CharPotentialTypeTitle"
   }
 }
 CharPotentialListCtrl._mapEventConfig = {}
@@ -50,7 +54,7 @@ function CharPotentialListCtrl:RefreshPotential(nCharId, mapPotential, goPotenti
         if nil == self.tbPotentialItemCtrl[nPotentialCount] then
           local itemObj = instantiate(goPotentialItem, rtContent)
           itemObj.gameObject:SetActive(true)
-          local itemCtrl = self:BindCtrlByNode(itemObj, "Game.UI.StarTower.Depot.DepotPotentialItemCtrl")
+          local itemCtrl = self:BindCtrlByNode(itemObj, "Game.UI.BuildGenerator.BuildGeneratorCharEditor.DepotPotentialItemCtrl")
           itemCtrl:InitItem(v.nId, v.nLevel, 0, true)
           table.insert(self.tbPotentialItemCtrl, itemCtrl)
           self.mapPotentialCtrl[v.nId] = itemCtrl
@@ -77,6 +81,8 @@ function CharPotentialListCtrl:RefreshPotential(nCharId, mapPotential, goPotenti
     local sCount
     if self.nHasCount > self.nTypeLimit then
       sCount = orderedFormat("<color=#ed4d6b>{0}</color>/{1}", self.nHasCount, self.nTypeLimit)
+    elseif self.nHasCount < self.nTypeLimit then
+      sCount = orderedFormat("<color=#ec6d21>{0}</color>/{1}", self.nHasCount, self.nTypeLimit)
     else
       sCount = orderedFormat("{0}/{1}", self.nHasCount, self.nTypeLimit)
     end
@@ -130,6 +136,8 @@ function CharPotentialListCtrl:RefreshPotentialLevel(nPotentialId, nLevel, nLast
     local sCount
     if self.nHasCount > self.nTypeLimit then
       sCount = orderedFormat("<color=#ed4d6b>{0}</color>/{1}", self.nHasCount, self.nTypeLimit)
+    elseif self.nHasCount < self.nTypeLimit then
+      sCount = orderedFormat("<color=#ec6d21>{0}</color>/{1}", self.nHasCount, self.nTypeLimit)
     else
       sCount = orderedFormat("{0}/{1}", self.nHasCount, self.nTypeLimit)
     end

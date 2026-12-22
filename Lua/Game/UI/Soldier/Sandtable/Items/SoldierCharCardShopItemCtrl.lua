@@ -15,6 +15,8 @@ end
 SoldierCharCardShopItemCtrl._mapNodeConfig = {
   imgUpgradeStar = {nCount = 5},
   imgUpgrade = {},
+  imgHigherStar = {nCount = 5},
+  imgHigher = {},
   btnItem = {
     sComponentName = "UIButton",
     callback = "OnBtnItemClick"
@@ -82,7 +84,7 @@ function SoldierCharCardShopItemCtrl:SetClickCallback(host, func)
   self._fnClickCallback = func
 end
 
-function SoldierCharCardShopItemCtrl:SetData(nCharId, nCost, nStar, bDisablePurchase)
+function SoldierCharCardShopItemCtrl:SetData(nCharId, nCost, nStar, nHigherStar, bDisablePurchase)
   self.nCharId = nCharId
   if nCharId == nil or nCharId <= 0 then
     self:SetEmpty()
@@ -97,9 +99,7 @@ function SoldierCharCardShopItemCtrl:SetData(nCharId, nCost, nStar, bDisablePurc
   self:SetNodeActive(self._mapNode.Container, true)
   self:RefreshBaseCard(mapChar)
   self:SetInHand(nStar)
-  if nStar ~= nil then
-    self:SetUpgradeHint(nStar or 0)
-  end
+  self:SetUpgradeHint(nStar or 0, nHigherStar or 0)
   local mapShopData
   ForEachTableLine(DataTable.SoldierShopPool, function(mapData)
     if mapData.ChessCharacterId == nCharId then
@@ -107,7 +107,7 @@ function SoldierCharCardShopItemCtrl:SetData(nCharId, nCost, nStar, bDisablePurc
     end
   end)
   if mapShopData ~= nil then
-    local nHasMoney = PlayerData.SoldierData:GetCurLevelData():GetItem(AllEnum.CoinItemId.SoldierCurrency)
+    local nHasMoney = PlayerData.SoldierData:GetCurLevelData():GetRes(AllEnum.CoinItemId.SoldierCurrency)
     self:SetAvailable(nHasMoney >= (nCost or 0) and not bDisablePurchase)
     local sCost = tostring(nCost or 0)
     if nHasMoney < (nCost or 0) then
@@ -219,19 +219,27 @@ function SoldierCharCardShopItemCtrl:SetInHand(nStar)
   self:SetNodeActive(self._mapNode.imgInHand, bInHand)
 end
 
-function SoldierCharCardShopItemCtrl:SetUpgradeHint(nStar)
+function SoldierCharCardShopItemCtrl:SetUpgradeHint(nStar, nHigherStar)
   nStar = nStar or 0
+  nHigherStar = nHigherStar or 0
   if nStar < 2 then
     nStar = 0
   end
   if nStar == 0 then
     self:SetNodeActive(self._mapNode.imgUpgrade, false)
-    return
   else
     self:SetNodeActive(self._mapNode.imgUpgrade, true)
+    for i = 1, 5 do
+      self:SetNodeActive(self._mapNode.imgUpgradeStar and self._mapNode.imgUpgradeStar[i], nStar >= i)
+    end
   end
-  for i = 1, 5 do
-    self:SetNodeActive(self._mapNode.imgUpgradeStar and self._mapNode.imgUpgradeStar[i], nStar >= i)
+  if nHigherStar == 0 or 0 < nStar then
+    self:SetNodeActive(self._mapNode.imgHigher, false)
+  else
+    self:SetNodeActive(self._mapNode.imgHigher, true)
+    for i = 1, 5 do
+      self:SetNodeActive(self._mapNode.imgHigherStar and self._mapNode.imgHigherStar[i], nHigherStar >= i)
+    end
   end
 end
 
@@ -249,7 +257,7 @@ end
 
 function SoldierCharCardShopItemCtrl:GetAnimator()
   if self._mapNode.animRoot == nil then
-    self._mapNode.animRoot = self.gameObejct.transform:GetChild(0):GetChild(0):GetComponent("Animator")
+    self._mapNode.animRoot = self.gameObject.transform:GetChild(0):GetChild(0):GetComponent("Animator")
     if self._mapNode.animRoot == nil then
       return nil
     end

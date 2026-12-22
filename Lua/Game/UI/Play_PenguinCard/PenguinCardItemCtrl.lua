@@ -1,5 +1,6 @@
 local PenguinCardItemCtrl = class("PenguinCardItemCtrl", BaseCtrl)
 local WwiseManger = CS.WwiseAudioManager.Instance
+local PenguinCardUtils = require("Game.UI.Play_PenguinCard.PenguinCardUtils")
 local _, NotMaxLevel = ColorUtility.TryParseHtmlString("#FFF7EA")
 local _, MaxLevel = ColorUtility.TryParseHtmlString("#ffe075")
 local _, NotMaxLevel_Gray = ColorUtility.TryParseHtmlString("#D1C8D0")
@@ -331,7 +332,8 @@ function PenguinCardItemCtrl:OnEvent_AuraTriggered()
   if mapCard == 0 then
     return
   end
-  if mapCard.nTriggerPhase ~= GameEnum.PenguinCardTriggerPhase.Aura then
+  local nRoll = self._panel.mapLevel.mapCardAuraResult[mapCard.nGroupId]
+  if not PenguinCardUtils.CheckAuraProbability(mapCard, nRoll) then
     return
   end
   self:PlayTriggerAni()

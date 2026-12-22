@@ -988,6 +988,14 @@ function PlayerItemData:ProcessRewardChangeInfo(mapChangeInfo)
         end
       end
     end
+    if type(mapDecodeInfo["proto.AvatarFrame"]) == "table" then
+      for _, mapData in ipairs(mapDecodeInfo["proto.AvatarFrame"]) do
+        local itemInfo = ConfigTable.GetData_Item(mapData.Tid)
+        if itemInfo then
+          add_reward(mapData.Tid, 1)
+        end
+      end
+    end
     if type(mapDecodeInfo["proto.TraceHuntItem"]) == "table" then
       for _, mapData in ipairs(mapDecodeInfo["proto.TraceHuntItem"]) do
         local itemInfo = ConfigTable.GetData_Item(mapData.Tid)

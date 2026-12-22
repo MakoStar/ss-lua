@@ -22,6 +22,7 @@ DormFriendGridCtrl._mapNodeConfig = {
     callback = "OnBtnClick_Visit"
   },
   imgHead = {sComponentName = "Image"},
+  imgFrame = {sComponentName = "Image"},
   TMPBtnVisit = {
     sComponentName = "TMP_Text",
     sLanguageId = "DormFriend_Visit"
@@ -57,6 +58,10 @@ function DormFriendGridCtrl:Refresh(mapFriendDormDetail, mapFriendDetail)
   local mapCfg = ConfigTable.GetData("PlayerHead", mapFriendDetail.nHeadIconId)
   if mapCfg then
     self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  end
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", mapFriendDetail.nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgFrame, mapFrameCfg.Icon)
   end
   NovaAPI.SetTMPText(self._mapNode.txtName, mapFriendDetail.sName)
   local tbHonorTitle = mapFriendDetail.tbHonorTitle or {}

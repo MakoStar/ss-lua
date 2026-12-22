@@ -28,7 +28,19 @@ function PenguinCardAide:Init(nId, mapAideLevel)
   self.nLevel = mapAideLevel and mapAideLevel.nLevel or 1
   self.mapUpgradeCount = mapAideLevel and clone(mapAideLevel.mapUpgradeCount) or {}
   self:ParseConfigData(nId)
-  self:ParsePenguinCard()
+  self:ParsePenguinCard(mapAideLevel and mapAideLevel.nGrowthLayer)
+end
+
+function PenguinCardAide:GetLevelData()
+  local mapData = {
+    nLevel = self.nLevel,
+    mapUpgradeCount = clone(self.mapUpgradeCount)
+  }
+  local mapCard = self.mapPenguinCard
+  if mapCard and mapCard.nGrowthType == GameEnum.PenguinCardGrowthType.FullGame then
+    mapData.nGrowthLayer = mapCard.nGrowthLayer
+  end
+  return mapData
 end
 
 function PenguinCardAide:ParseConfigData(nId)
@@ -54,7 +66,7 @@ function PenguinCardAide:ParseConfigData(nId)
   end
 end
 
-function PenguinCardAide:ParsePenguinCard()
+function PenguinCardAide:ParsePenguinCard(nGrowthLayer)
   if not self.nCardGroupId then
     return
   end
@@ -67,9 +79,9 @@ function PenguinCardAide:ParsePenguinCard()
   end
   local nId = self.nCardGroupId * 100 + nLevel
   if self.mapPenguinCard == nil then
-    self.mapPenguinCard = PenguinCard.new(nId)
+    self.mapPenguinCard = PenguinCard.new(nId, nGrowthLayer)
   else
-    self.mapPenguinCard:Init(nId)
+    self.mapPenguinCard:Init(nId, nGrowthLayer)
   end
 end
 
@@ -172,11 +184,11 @@ function PenguinCardAide:ResetTurnTrigger()
   self.mapPenguinCard:ResetTurnTrigger()
 end
 
-function PenguinCardAide:Trigger(nTriggerPhase, mapTriggerSource, callback)
+function PenguinCardAide:Trigger(nTriggerPhase, mapTriggerSource, callback, mapAuraResult)
   if nil == self.mapPenguinCard then
     return
   end
-  local bTriggered = self.mapPenguinCard:Trigger(nTriggerPhase, mapTriggerSource, callback)
+  local bTriggered = self.mapPenguinCard:Trigger(nTriggerPhase, mapTriggerSource, callback, mapAuraResult, self.nId)
   if bTriggered then
     EventManager.Hit("PenguinCardAideTriggered", self.nSlotIndex)
   end

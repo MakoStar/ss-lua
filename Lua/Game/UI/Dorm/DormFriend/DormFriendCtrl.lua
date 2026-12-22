@@ -133,7 +133,7 @@ end
 
 function DormFriendCtrl:OnEvent_DormGridVisitFriendRoomClick(nUid)
   EventManager.Hit(EventId.ClosePanel, PanelId.DormFriendPanel)
-  EventManager.Hit("DormVisitFriendRoom", nUid, 701001)
+  EventManager.Hit("DormVisitFriendRoom", nUid)
 end
 
 return DormFriendCtrl

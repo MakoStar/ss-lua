@@ -57,7 +57,8 @@ local function convertUnpackData(tbUnpackData)
     for _, mapPotential in ipairs(mapCharData.Potentials or {}) do
       table.insert(tbPotential, {
         nId = mapPotential.Id,
-        nLevel = mapPotential.Level
+        nLevel = mapPotential.Level,
+        bPrefer = mapPotential.bPrefer == true
       })
     end
     table.insert(tbCharPotential, {
@@ -75,7 +76,8 @@ local function convertToNetPotential(tbCharPotential)
     for _, mapPotential in ipairs(mapCharData.tbPotential or {}) do
       table.insert(tbPotential, {
         Id = mapPotential.nId,
-        Level = mapPotential.nLevel
+        Level = mapPotential.nLevel,
+        bPrefer = mapPotential.bPrefer == true
       })
     end
     table.insert(tbNetPotential, {
@@ -96,7 +98,7 @@ function CharPotentialPresetCtrl:Refresh(nCharId)
   local tbPotentialPreset = ConfigTable.Get("PotentialPreset")
   ForEachTableLine(tbPotentialPreset, function(mapCfg)
     if mapCfg.CharacterId == self._nCharId then
-      local tbUnpackData = PlayerData.PotentialPreselection:UnPackPotentialData(mapCfg.ShareCode)
+      local tbUnpackData, mapDiscData = PlayerData.PotentialPreselection:UnPackShareCode(mapCfg.ShareCode)
       if tbUnpackData ~= nil then
         local mapData = {
           nId = mapCfg.Id,
@@ -104,7 +106,9 @@ function CharPotentialPresetCtrl:Refresh(nCharId)
           sDescription = mapCfg.Description,
           sShareCode = mapCfg.ShareCode,
           bPreference = false,
-          tbCharPotential = convertUnpackData(tbUnpackData)
+          tbCharPotential = convertUnpackData(tbUnpackData),
+          tbDisc = mapDiscData.tbDisc,
+          tbNote = mapDiscData.tbNote
         }
         table.insert(self._tbPresetList, mapData)
       end
@@ -231,7 +235,11 @@ function CharPotentialPresetCtrl:OnBtnClick_Save(btn, nIndex)
     EventManager.Hit("RefreshPreselectionList")
   end
   
-  PlayerData.PotentialPreselection:SavePreselectionFromRank(sName, false, tbCharPotential, callback)
+  local mapDiscData = {
+    tbDisc = clone(mapData.tbDisc or {}),
+    tbNote = clone(mapData.tbNote or {})
+  }
+  PlayerData.PotentialPreselection:SavePreselectionFromRank(sName, false, tbCharPotential, callback, mapDiscData)
 end
 
 return CharPotentialPresetCtrl

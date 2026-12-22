@@ -28,6 +28,18 @@ SoldierHandbookCtrl._mapNodeConfig = {
   },
   go_boss_in = {},
   go_boss_off = {},
+  btn_end = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_End"
+  },
+  go_end_in = {},
+  go_end_off = {},
+  btn_equip = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Equip"
+  },
+  go_equip_in = {},
+  go_equip_off = {},
   txt_char = {
     nCount = 2,
     sComponentName = "TMP_Text",
@@ -48,6 +60,16 @@ SoldierHandbookCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_Handbook_StrategyCard"
   },
+  txt_end = {
+    nCount = 2,
+    sComponentName = "TMP_Text",
+    sLanguageId = "Soldier_Handbook_End"
+  },
+  txt_equip = {
+    nCount = 2,
+    sComponentName = "TMP_Text",
+    sLanguageId = "Soldier_Handbook_Equip"
+  },
   CharCtrl = {
     sNodeName = "CharRoot",
     sCtrlName = "Game.UI.Soldier.Handbook.SoldierHandbookCharCtrl"
@@ -63,6 +85,14 @@ SoldierHandbookCtrl._mapNodeConfig = {
   StrategyCardCtrl = {
     sNodeName = "StrategyCardRoot",
     sCtrlName = "Game.UI.Soldier.Handbook.SoldierHandbookStrategyCardCtrl"
+  },
+  EndCtrl = {
+    sNodeName = "EndRoot",
+    sCtrlName = "Game.UI.Soldier.Handbook.SoldierHandbookEndCtrl"
+  },
+  EquipCtrl = {
+    sNodeName = "EquipRoot",
+    sCtrlName = "Game.UI.Soldier.Handbook.SoldierHandbookEquipCtrl"
   }
 }
 SoldierHandbookCtrl._mapEventConfig = {}
@@ -70,17 +100,22 @@ SoldierHandbookCtrl._mapRedDotConfig = {}
 
 function SoldierHandbookCtrl:Awake()
   local param = self:GetPanelParam()
-  local nSelectedType = 0
-  if type(param) == "table" then
-    nSelectedType = param[1]
-  end
+  local nSelectedType = type(param) == "table" and param[1] or 0
+  self._bUseEndEntryAnim = nSelectedType == AllEnum.SoldierHandbookType.End
   if nSelectedType == 0 then
-    nSelectedType = AllEnum.SoldierHandbookType.Character
+    nSelectedType = AllEnum.SoldierHandbookType.End
   end
-  self:SwitchToSelectedType(nSelectedType)
+  local bEquipUnlock = PlayerData.SoldierData:CheckEquipSystemUnlock()
+  self._mapNode.btn_equip.gameObject:SetActive(bEquipUnlock)
+  if nSelectedType == AllEnum.SoldierHandbookType.Equip and not bEquipUnlock then
+    nSelectedType = AllEnum.SoldierHandbookType.End
+  end
+  self:SwitchToSelectedType(nSelectedType, true)
 end
 
 function SoldierHandbookCtrl:OnEnable()
+  self._animRoot = self.gameObject:GetComponent("Animator")
+  self._animRoot:Play(self._bUseEndEntryAnim and "SoldierHandbookPanel_in2" or "SoldierHandbookPanel_in", 0, 0)
   EventManager.Hit("SoldierHandbookPanel_Open")
 end
 
@@ -88,16 +123,28 @@ function SoldierHandbookCtrl:OnDisable()
   EventManager.Hit("SoldierHandbookPanel_Close")
 end
 
-function SoldierHandbookCtrl:SwitchToSelectedType(nSelectedType)
+function SoldierHandbookCtrl:SwitchToSelectedType(nSelectedType, bInitialSelection)
+  if not bInitialSelection then
+    self._bUseEndEntryAnim = nSelectedType == AllEnum.SoldierHandbookType.End
+    if nSelectedType == AllEnum.SoldierHandbookType.End then
+      self._animRoot:Play("SoldierHandbookPanel_in3", 0, 0)
+    elseif self.nSelectedType == AllEnum.SoldierHandbookType.End then
+      self._animRoot:Play("SoldierHandbookPanel_out", 0, 0)
+    end
+  end
   self._mapNode.CharCtrl:Clear()
   self._mapNode.PartnerCtrl:Clear()
   self._mapNode.BossCtrl:Clear()
   self._mapNode.StrategyCardCtrl:Clear()
+  self._mapNode.EndCtrl:Clear()
+  self._mapNode.EquipCtrl:Clear()
   self.nSelectedType = nSelectedType
   self._mapNode.CharCtrl.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Character)
   self._mapNode.PartnerCtrl.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Partner)
   self._mapNode.BossCtrl.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Boss)
   self._mapNode.StrategyCardCtrl.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.StrategyCard)
+  self._mapNode.EndCtrl.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.End)
+  self._mapNode.EquipCtrl.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Equip)
   self._mapNode.go_char_in.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Character)
   self._mapNode.go_char_off.gameObject:SetActive(self.nSelectedType ~= AllEnum.SoldierHandbookType.Character)
   self._mapNode.go_partner_in.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Partner)
@@ -106,6 +153,10 @@ function SoldierHandbookCtrl:SwitchToSelectedType(nSelectedType)
   self._mapNode.go_boss_off.gameObject:SetActive(self.nSelectedType ~= AllEnum.SoldierHandbookType.Boss)
   self._mapNode.go_strategyCard_in.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.StrategyCard)
   self._mapNode.go_strategyCard_off.gameObject:SetActive(self.nSelectedType ~= AllEnum.SoldierHandbookType.StrategyCard)
+  self._mapNode.go_end_in.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.End)
+  self._mapNode.go_end_off.gameObject:SetActive(self.nSelectedType ~= AllEnum.SoldierHandbookType.End)
+  self._mapNode.go_equip_in.gameObject:SetActive(self.nSelectedType == AllEnum.SoldierHandbookType.Equip)
+  self._mapNode.go_equip_off.gameObject:SetActive(self.nSelectedType ~= AllEnum.SoldierHandbookType.Equip)
   if self.nSelectedType == AllEnum.SoldierHandbookType.Character then
     self._mapNode.CharCtrl:Init()
   elseif self.nSelectedType == AllEnum.SoldierHandbookType.Partner then
@@ -114,6 +165,10 @@ function SoldierHandbookCtrl:SwitchToSelectedType(nSelectedType)
     self._mapNode.BossCtrl:Init()
   elseif self.nSelectedType == AllEnum.SoldierHandbookType.StrategyCard then
     self._mapNode.StrategyCardCtrl:Init()
+  elseif self.nSelectedType == AllEnum.SoldierHandbookType.End then
+    self._mapNode.EndCtrl:Init()
+  elseif self.nSelectedType == AllEnum.SoldierHandbookType.Equip then
+    self._mapNode.EquipCtrl:Init()
   end
 end
 
@@ -143,6 +198,20 @@ function SoldierHandbookCtrl:OnBtnClick_StrategyCard()
     return
   end
   self:SwitchToSelectedType(AllEnum.SoldierHandbookType.StrategyCard)
+end
+
+function SoldierHandbookCtrl:OnBtnClick_End()
+  if self.nSelectedType == AllEnum.SoldierHandbookType.End then
+    return
+  end
+  self:SwitchToSelectedType(AllEnum.SoldierHandbookType.End)
+end
+
+function SoldierHandbookCtrl:OnBtnClick_Equip()
+  if self.nSelectedType == AllEnum.SoldierHandbookType.Equip then
+    return
+  end
+  self:SwitchToSelectedType(AllEnum.SoldierHandbookType.Equip)
 end
 
 return SoldierHandbookCtrl

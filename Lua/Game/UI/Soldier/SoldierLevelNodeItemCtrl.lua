@@ -64,7 +64,7 @@ function SoldierLevelNodeItemCtrl:SetNode(mapData, nNodeIndex, nTotalCount, nTyp
   self._mapNode.txtTimeTipsTitle.gameObject:SetActive(nNodeIndex == nTotalCount)
   local progressFill = self.progressFill.transform:Find("imgActProgress"):GetComponent("RectTransform")
   if nNodeIndex < nTotalCount then
-    progressFill.anchoredPosition = Vector2(-((1.0 - nActProgress) * self.nProgressLength), progressFill.anchoredPosition.y)
+    progressFill.sizeDelta = Vector2(nActProgress * self.nProgressLength, progressFill.sizeDelta.y)
     self._mapNode.imgStarNode:SetActive(1 <= nActProgress)
     self._mapNode.goNodeItem:SetItem(self.mapData.RewardId, nil, self.mapData.RewardQty, nil, nType == 1)
     self._mapNode.imgOkay:SetActive(nType == 2)
@@ -74,7 +74,7 @@ function SoldierLevelNodeItemCtrl:SetNode(mapData, nNodeIndex, nTotalCount, nTyp
     NovaAPI.SetTMPText(self._mapNode.txtNmlspecial, self.mapData.Level)
     self._mapNode.imgMultiSelected3:SetActive(self.mapData.KeyReward)
   else
-    progressFill.anchoredPosition = Vector2(-((1.0 - nActProgress) * self.nProgressLength), progressFill.anchoredPosition.y)
+    progressFill.sizeDelta = Vector2(nActProgress * self.nProgressLength, progressFill.sizeDelta.y)
     self._mapNode.txtNmlValue.gameObject:SetActive(false)
     self._mapNode.imgStarNode:SetActive(1 <= nActProgress)
   end

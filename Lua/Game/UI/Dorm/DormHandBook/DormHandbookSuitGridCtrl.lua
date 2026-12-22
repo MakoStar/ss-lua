@@ -24,7 +24,8 @@ DormHandbookSuitGridCtrl._mapNodeConfig = {
   btnReward = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Reward"
-  }
+  },
+  img_Reward = {}
 }
 DormHandbookSuitGridCtrl._mapEventConfig = {
   DormUpdatePresetNameSuc = "OnEvent_DormUpdatePresetNameSuc",
@@ -89,13 +90,13 @@ function DormHandbookSuitGridCtrl:SetSuit(nSuitId, bEnable, bReceived, mapBagCou
   self._mapNode.Use_Num:SetActive(false)
   if bReceived then
     self._mapNode.btnReward.gameObject:SetActive(false)
-    local str = string.format("%d/%d", nTotalCount, nTotalCount)
-    NovaAPI.SetTMPText(self._mapNode.TMPNum, str)
+    self._mapNode.img_Reward:SetActive(true)
   else
+    self._mapNode.img_Reward:SetActive(false)
     self._mapNode.btnReward.gameObject:SetActive(nCurCount >= nTotalCount)
-    local str = nCurCount >= nTotalCount and string.format("%d/%d", nCurCount, nTotalCount) or string.format("<color=#ef3d5c>%d</color>/%d", nCurCount, nTotalCount)
-    NovaAPI.SetTMPText(self._mapNode.TMPNum, str)
   end
+  local str = nCurCount >= nTotalCount and string.format("%d/%d", nCurCount, nTotalCount) or string.format("<color=#ef3d5c>%d</color>/%d", nCurCount, nTotalCount)
+  NovaAPI.SetTMPText(self._mapNode.TMPNum, str)
   self.nCurCount = nCurCount
   self.nTotalCount = nTotalCount
   NovaAPI.SetTMPText(self._mapNode.TMPName, mapSuitCfgData.RoomLayoutName)
@@ -168,6 +169,7 @@ function DormHandbookSuitGridCtrl:OnBtnClick_Reward(btn)
   local function callback(changeInfo, _)
     self._mapNode.btnReward.gameObject:SetActive(false)
     
+    self._mapNode.img_Reward:SetActive(true)
     UTILS.OpenReceiveByChangeInfo(changeInfo)
   end
   
@@ -180,12 +182,10 @@ function DormHandbookSuitGridCtrl:OnEvent_LayoutRewardReceive()
   local bReceived = PlayerData.PlayerDormData:CheckLayoutReceived(self.nId)
   if bReceived then
     self._mapNode.btnReward.gameObject:SetActive(false)
-    local str = string.format("%d/%d", self.nTotalCount, self.nTotalCount)
-    NovaAPI.SetTMPText(self._mapNode.TMPNum, str)
+    self._mapNode.img_Reward:SetActive(true)
   else
     self._mapNode.btnReward.gameObject:SetActive(self.nCurCount >= self.nTotalCount)
-    local str = self.nCurCount >= self.nTotalCount and string.format("%d/%d", self.nCurCount, self.nTotalCount) or string.format("<color=#ef3d5c>%d</color>/%d", self.nCurCount, self.nTotalCount)
-    NovaAPI.SetTMPText(self._mapNode.TMPNum, str)
+    self._mapNode.img_Reward:SetActive(false)
   end
 end
 

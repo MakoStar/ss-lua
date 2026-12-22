@@ -53,42 +53,40 @@ function PotentialPreselectionCharListCtrl:ShowList(tbCurSelectChar)
   self._mapNode.imgFilterChoose:SetActive(isDirty)
   self.tbOriginChar = clone(tbCurSelectChar)
   self.gameObject:SetActive(true)
-  if self.tbAllChar == nil then
-    self.tbAllChar = {}
-    
-    local function func_EachChar(mapLineData)
-      if mapLineData.Visible == true and mapLineData.Available == true then
-        local mapChar = {}
-        local nCharId = mapLineData.Id
-        local mapCharData = PlayerData.Char:GetCharDataByTid(nCharId)
-        local nCharLv = 0
-        local nCreateTime = 0
-        local nCharAdvance = 0
-        local nAffinityLevel = 0
-        if mapCharData ~= nil then
-          nCharLv = PlayerData.Char:GetCharLv(nCharId)
-          nCreateTime = PlayerData.Char:GetCreateTime(nCharId)
-          nCharAdvance = PlayerData.Char:GetCharAdvance(nCharId)
-          local mapData = PlayerData.Char:GetCharAffinityData(nCharId)
-          nAffinityLevel = mapData ~= nil and mapData.Level or 0
-        end
-        mapChar.nId = nCharId
-        mapChar.Name = mapLineData.Name
-        mapChar.Rare = mapLineData.Grade
-        mapChar.Class = mapLineData.Class
-        mapChar.EET = mapLineData.EET
-        mapChar.Level = nCharLv
-        mapChar.CreateTime = nCreateTime
-        mapChar.Advance = nCharAdvance
-        mapChar.Favorability = nAffinityLevel
-        if mapCharData ~= nil or 0 < table.indexof(self.tbOriginChar, nCharId) then
-          table.insert(self.tbAllChar, mapChar)
-        end
+  self.tbAllChar = {}
+  
+  local function func_EachChar(mapLineData)
+    if mapLineData.Visible == true and mapLineData.Available == true then
+      local mapChar = {}
+      local nCharId = mapLineData.Id
+      local mapCharData = PlayerData.Char:GetCharDataByTid(nCharId)
+      local nCharLv = 0
+      local nCreateTime = 0
+      local nCharAdvance = 0
+      local nAffinityLevel = 0
+      if mapCharData ~= nil then
+        nCharLv = PlayerData.Char:GetCharLv(nCharId)
+        nCreateTime = PlayerData.Char:GetCreateTime(nCharId)
+        nCharAdvance = PlayerData.Char:GetCharAdvance(nCharId)
+        local mapData = PlayerData.Char:GetCharAffinityData(nCharId)
+        nAffinityLevel = mapData ~= nil and mapData.Level or 0
+      end
+      mapChar.nId = nCharId
+      mapChar.Name = mapLineData.Name
+      mapChar.Rare = mapLineData.Grade
+      mapChar.Class = mapLineData.Class
+      mapChar.EET = mapLineData.EET
+      mapChar.Level = nCharLv
+      mapChar.CreateTime = nCreateTime
+      mapChar.Advance = nCharAdvance
+      mapChar.Favorability = nAffinityLevel
+      if mapCharData ~= nil or 0 < table.indexof(self.tbOriginChar, nCharId) then
+        table.insert(self.tbAllChar, mapChar)
       end
     end
-    
-    ForEachTableLine(DataTable.Character, func_EachChar)
   end
+  
+  ForEachTableLine(DataTable.Character, func_EachChar)
   self.curChar = tbCurSelectChar
   self.tbSortCfg = {
     nSortType = PlayerData.Filter.nFormationCharSrotType,
@@ -115,6 +113,12 @@ function PotentialPreselectionCharListCtrl:ShowList(tbCurSelectChar)
   self._mapNode.btnCloseList.gameObject:SetActive(true)
 end
 
+function PotentialPreselectionCharListCtrl:ResetScrollPos()
+  if self._mapNode.sv ~= nil then
+    self._mapNode.sv:SetScrollPos(1)
+  end
+end
+
 function PotentialPreselectionCharListCtrl:Refresh()
   local isDirty = PlayerData.Filter:IsDirty(AllEnum.OptionType.Char)
   self._mapNode.imgFilterChoose:SetActive(isDirty)
@@ -139,6 +143,7 @@ function PotentialPreselectionCharListCtrl:CloseList()
     self.mapGridCtrl[nInstanceId] = nil
   end
   self.mapGridCtrl = {}
+  self.tbAllChar = nil
   self.gameObject:SetActive(false)
 end
 
@@ -246,6 +251,9 @@ function PotentialPreselectionCharListCtrl:RefreshOrderState()
 end
 
 function PotentialPreselectionCharListCtrl:RefreshByFilter()
+  if self._panel.nPanelState ~= 2 or self.tbAllChar == nil then
+    return
+  end
   self:Refresh()
 end
 
@@ -324,7 +332,7 @@ function PotentialPreselectionCharListCtrl:OnBtnClick_Confirm()
     end
   end
   if bHasLock then
-    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText(""))
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_CharSaveErr_1"))
     return
   end
   if not bFull then

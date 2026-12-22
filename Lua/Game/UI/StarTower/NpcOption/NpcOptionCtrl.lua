@@ -1,3 +1,4 @@
+local AutoSpeed = require("Game.Adventure.StarTower.StarTowerAutoSpeed")
 local NpcOptionCtrl = class("NpcOptionCtrl", BaseCtrl)
 local Path = require("path")
 local Offset = CS.Actor2DOffsetData
@@ -527,6 +528,7 @@ function NpcOptionCtrl:RefreshNoteList()
       end
     end
   end
+  local mapNoteTarget = PlayerData.StarTower:GetPreselectionNoteTarget(nil, self.nStarTowerId)
   for k, v in ipairs(self._mapNode.imgNote) do
     local nNoteId = self.tbShowNote[k]
     v.gameObject:SetActive(nNoteId ~= nil)
@@ -541,7 +543,7 @@ function NpcOptionCtrl:RefreshNoteList()
         self:SetPngSprite(v, sIconPath)
       end
       local tmpCount = v.gameObject.transform:Find("txtNoteCount"):GetComponent("TMP_Text")
-      NovaAPI.SetTMPText(tmpCount, self.tbNote[nNoteId] or 0)
+      NovaAPI.SetTMPText(tmpCount, PlayerData.StarTower:GetNoteCountText(nNoteId, self.tbNote[nNoteId], mapNoteTarget))
     end
   end
   local tbOutFitId = {}
@@ -567,6 +569,9 @@ function NpcOptionCtrl:RefreshNoteList()
               for nTid, nCount in pairs(mapData.tbNote) do
                 table.insert(tbNoteInfo, {nTid, nCount})
               end
+              table.sort(tbNoteInfo, function(a, b)
+                return a[1] < b[1]
+              end)
               table.insert(self.tbShowInfo, {
                 nId = mapData.nId,
                 tbNote = tbNoteInfo,
@@ -773,6 +778,11 @@ function NpcOptionCtrl:StartAutoDisplay(nSerial)
     return type(mapAutoDisplay.isEnabledCallback) ~= "function" or mapAutoDisplay.isEnabledCallback()
   end
   
+  local function IsPanelReady()
+    local state = self._mapNode.ainPanel:GetCurrentAnimatorStateInfo(0)
+    return state.normalizedTime >= 1 or not state:IsName("NpcOptionTalk_in") and not state:IsName("NpcOptionSelect_in") and not state:IsName("NpcOptionSelectRed_in")
+  end
+  
   local function PreviewAndReady()
     if not IsAutoDisplayEnabled() then
       return
@@ -784,7 +794,7 @@ function NpcOptionCtrl:StartAutoDisplay(nSerial)
     
     local function Ready()
       if IsAutoDisplayEnabled() then
-        mapAutoDisplay.readyCallback()
+        mapAutoDisplay.readyCallback(IsPanelReady)
       end
     end
     
@@ -799,7 +809,7 @@ function NpcOptionCtrl:StartAutoDisplay(nSerial)
     PreviewAndReady()
     return
   end
-  self:AddTimer(1, 2, function()
+  AutoSpeed.Wait(self, 2, function()
     if not IsAutoDisplayEnabled() then
       return
     end
@@ -809,7 +819,7 @@ function NpcOptionCtrl:StartAutoDisplay(nSerial)
     else
       PreviewAndReady()
     end
-  end, true, true, true)
+  end, IsPanelReady)
 end
 
 function NpcOptionCtrl:OnEvent_AutoDisplayEvent(nEventId, mapAutoDisplay)

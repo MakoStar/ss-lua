@@ -319,6 +319,7 @@ local AvgPreset = {
     "4013_B",
     "4014_B",
     "4021_B",
+    "logo_nocturn_eterna",
     "story_character_112",
     "story_character_141",
     "story_event_01_001",
@@ -395,6 +396,8 @@ local AvgPreset = {
     "story_event_14_003",
     "story_event_15_001_01",
     "story_event_15_001_02",
+    "story_event_15_001_02_a",
+    "story_event_15_001_02_b",
     "story_event_15_002",
     "story_event_15_003",
     "story_event_15_003_a",
@@ -402,8 +405,10 @@ local AvgPreset = {
     "story_event_15_005",
     "story_event_15_006",
     "story_event_15_007",
-    "story_event_15_007_a",
     "story_event_15_008",
+    "story_event_16_001",
+    "story_event_16_002",
+    "story_event_16_002_a",
     "story_main_00_001",
     "story_main_00_002",
     "story_main_00_003_FP",
@@ -763,12 +768,17 @@ local AvgPreset = {
     "story_tales_16_001_b",
     "story_tales_17_001",
     "story_tales_18_001",
-    "story_tales_19_001"
+    "story_tales_19_001",
+    "story_tales_20_001",
+    "story_tales_21_001"
   },
   FgResName = {
     "circle_light",
     "sniper_black",
     "sniper_white",
+    "story_event_15_005_a",
+    "story_event_15_006_a",
+    "story_event_15_007_a",
     "story_main_01_032_FP",
     "story_main_01_032_MP",
     "story_main_01_033",
@@ -2492,6 +2502,126 @@ local AvgPreset = {
             0,
             0,
             2
+          },
+          {
+            1,
+            1,
+            1
+          },
+          {
+            1,
+            1,
+            1
+          }
+        },
+        true
+      }
+    },
+    {
+      "jingtouyaohuang2",
+      {
+        {
+          {
+            10.0,
+            5,
+            0.0
+          },
+          {
+            6.0,
+            3,
+            0.0
+          },
+          {
+            2.0,
+            2.0,
+            0.0
+          },
+          {
+            1,
+            1,
+            1
+          },
+          {
+            1,
+            1,
+            1
+          }
+        },
+        {
+          {
+            0.0,
+            0.0,
+            0.0
+          },
+          {
+            0.0,
+            0.0,
+            0.0
+          },
+          {
+            0.0,
+            0.0,
+            0.0
+          },
+          {
+            1,
+            1,
+            1
+          },
+          {
+            1,
+            1,
+            1
+          }
+        },
+        true
+      }
+    },
+    {
+      "twinkle",
+      {
+        {
+          {
+            10.0,
+            5.0,
+            0.0
+          },
+          {
+            2.0,
+            1.0,
+            0.0
+          },
+          {
+            2.0,
+            2.0,
+            0.0
+          },
+          {
+            1,
+            1,
+            1
+          },
+          {
+            1,
+            1,
+            1
+          }
+        },
+        {
+          {
+            25,
+            25,
+            0
+          },
+          {
+            1,
+            1,
+            0
+          },
+          {
+            1,
+            1,
+            0
           },
           {
             1,

@@ -25,6 +25,18 @@ DormMainMenuCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Encyclopedia"
   },
+  btnThemeToggle = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_SceneChange"
+  },
+  btnOutfitChange = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_SkinChange"
+  },
+  btnCustomFurniture = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_CustomFurniture"
+  },
   btnClose = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Close"
@@ -91,13 +103,26 @@ DormMainMenuCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "DormMainMenu_Knowledge"
   },
+  txtBtnThemeToggle = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dorm_SceneChange_MainmenuBtn"
+  },
+  txtBtnOutfitChange = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "DormMainMenu_SelectSkin"
+  },
+  txtBtnCustomFurniture = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dorm_CustomizationBtnTitle"
+  },
   Content = {sComponentName = "Animator"},
   goRedRecord = {},
   goRedQuest = {}
 }
 DormMainMenuCtrl._mapEventConfig = {
   DormNameUpdate = "OnEvent_DormNameUpdate",
-  DormBGMSetSuccess = "OnEvent_BGMUpdate"
+  DormBGMSetSuccess = "OnEvent_BGMUpdate",
+  DORM_CS2LUA_SWITCH_ROOM_THEME_DONE = "OnEvent_DormChangeDormThemeDone"
 }
 DormMainMenuCtrl._mapRedDotConfig = {
   [RedDotDefine.DormQuest] = {sNodeName = "goRedQuest"},
@@ -297,6 +322,25 @@ function DormMainMenuCtrl:OnBtnClick_Encyclopedia()
   EventManager.Hit(EventId.ClosePanel, PanelId.DormMainMenuPanel)
 end
 
+function DormMainMenuCtrl:OnBtnClick_SceneChange()
+  EventManager.Hit(EventId.OpenPanel, PanelId.DormSceneChangePanel, self.nCurRoom)
+end
+
+function DormMainMenuCtrl:OnBtnClick_SkinChange()
+  local function waitAnim()
+    EventManager.Hit(EventId.ClosePanel, PanelId.DormMainMenuPanel)
+    
+    EventManager.Hit("Dorm_OpenCharSkinSelect", 0)
+  end
+  
+  self._mapNode.Content:Play("MenuSidePanel_out")
+  self:AddTimer(1, 0.4, waitAnim, true, true, true)
+end
+
+function DormMainMenuCtrl:OnBtnClick_CustomFurniture()
+  EventManager.Hit(EventId.OpenPanel, PanelId.DormFurnitureCustomizationPanel)
+end
+
 function DormMainMenuCtrl:OnEvent_BGMUpdate()
   local function callback(mapInfo)
     if mapInfo[self.nCurRoom] ~= nil then
@@ -314,6 +358,10 @@ function DormMainMenuCtrl:OnEvent_BGMUpdate()
   end
   
   PlayerData.PlayerDormData:GetRoomInfo(callback)
+end
+
+function DormMainMenuCtrl:OnEvent_DormChangeDormThemeDone()
+  EventManager.Hit(EventId.ClosePanel, PanelId.DormMainMenuPanel)
 end
 
 return DormMainMenuCtrl

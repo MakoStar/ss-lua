@@ -79,7 +79,7 @@ function DormEditorPresetDetailCtrl:OnEnable()
   if coverSprite ~= nil then
     NovaAPI.SetImageSpriteAsset(self._mapNode.imgTitleImg, coverSprite)
   else
-    self:SetPngSprite(self._mapNode.img_icon, DefaultPath)
+    self:SetPngSprite(self._mapNode.imgTitleImg, DefaultPath)
   end
   local mapPreset = {}
   for _, mapFurnitur in ipairs(self.mapPreset.FurnitureList) do

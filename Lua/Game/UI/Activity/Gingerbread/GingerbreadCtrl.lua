@@ -21,9 +21,13 @@ GingerbreadCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Next"
   },
+  goScore_Anim = {sNodeName = "goScore", sComponentName = "Animator"},
+  Score_Anim = {sNodeName = "TMPScore1", sComponentName = "Animator"},
   TMPScore1 = {sComponentName = "TMP_Text"},
   TMPScore2 = {sComponentName = "TMP_Text"},
+  board_Anim = {sNodeName = "goCurBoard", sComponentName = "Animator"},
   txt_TitleName = {sComponentName = "TMP_Text"},
+  imgboardTitle = {sComponentName = "Image"},
   CookieGridItem = {nCount = 9},
   btn_Item = {
     nCount = 9,
@@ -36,6 +40,11 @@ GingerbreadCtrl._mapNodeConfig = {
   },
   HaveItem = {},
   TMPItemNum = {sComponentName = "TMP_Text"},
+  TMPComplete = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Gingerbread_Complete"
+  },
+  ItemNum_Anim = {sNodeName = "TMPItemNum", sComponentName = "Animator"},
   ItemNone = {},
   TMPBtnRestock = {
     sComponentName = "TMP_Text",
@@ -96,6 +105,8 @@ function GingerbreadCtrl:OnEnable()
   self:UpdateSwitchBtnState()
   self:UpdateRestockState()
   self:UpdateScore()
+  NovaAPI.SetTMPText(self._mapNode.txt_TitleName, orderedFormat(ConfigTable.GetUIText("Gingerbread_Title"), self._panel.nIndex, self.cfg.TrayCount))
+  self:SetPngSprite(self._mapNode.imgboardTitle, orderedFormat(assetPath, self.nActId) .. "db_bakingcookies_main_title_" .. self._panel.nIndex)
   if self.actData:GetIsFirstIn() then
     local function cb()
       local DicConfig = ConfigTable.GetData("TopBar", string.format("GingerbreadPanel_%s", self.nActId))
@@ -110,23 +121,11 @@ function GingerbreadCtrl:OnEnable()
     end
     
     self:AddTimer(1, 0.9, cb, true, true, true)
-    EventManager.Hit(EventId.TemporaryBlockInput, 1.1)
   end
-  local bInActGroup, nActGroupId = PlayerData.Activity:IsActivityInActivityGroup(self.nActId)
-  if bInActGroup then
-    local mapActivityData = ConfigTable.GetData("Activity", self.nActId)
-    local actGroupId = mapActivityData.MidGroupId
-    local actGroupData = PlayerData.Activity:GetActivityGroupDataById(actGroupId)
-    local taskActId = actGroupData:GetActivityDataByIndex(AllEnum.ActivityThemeFuncIndex.Task).ActivityId
-    local taskActData = PlayerData.Activity:GetActivityDataById(taskActId)
-    if taskActData ~= nil and taskActData:CheckActivityOpen() then
-      RedDotManager.RegisterNode(RedDotDefine.Activity_Group_Task_Group, {
-        nActGroupId,
-        taskActId,
-        mapActivityData.MiniGameRedDot
-      }, self._mapNode.goRedDotTask)
-    end
-  end
+  EventManager.Hit(EventId.TemporaryBlockInput, 1.1)
+  RedDotManager.RegisterNode(RedDotDefine.Activity_Gingerbread, {
+    self.nActId
+  }, self._mapNode.goRedDotTask)
 end
 
 function GingerbreadCtrl:OnDisable()
@@ -193,8 +192,7 @@ function GingerbreadCtrl:UpdateState(bForce)
   if bForce then
     self._mapNode.BG.anchoredPosition = Vector2(tbBgPosX[self._panel.nIndex], 0)
   else
-    EventManager.Hit(EventId.TemporaryBlockInput, 0.5)
-    self._mapNode.BG:DOLocalMoveX(tbBgPosX[self._panel.nIndex], 0.5)
+    self._mapNode.BG:DOLocalMoveX(tbBgPosX[self._panel.nIndex], 0.4):SetEase(CS.DG.Tweening.Ease.InOutSine)
   end
   for i = 1, 9 do
     local nIndex = (self._panel.nIndex - 1) * 9 + i
@@ -208,9 +206,13 @@ function GingerbreadCtrl:UpdateState(bForce)
   self:UpdateConnectedDisplay()
 end
 
-function GingerbreadCtrl:UpdateCookieGridItem(cell, data)
+function GingerbreadCtrl:UpdateCookieGridItem(cell, data, bPlayAnim)
+  bPlayAnim = bPlayAnim or false
   local imgCookieAdd = cell.transform:Find("imgCookieAdd")
   imgCookieAdd.gameObject:SetActive(data.nState == AllEnum.GingerbreadState.Empty)
+  if bPlayAnim then
+    imgCookieAdd.gameObject:GetComponent("Animator"):Play("imgCookieAdd_in", 0, 0)
+  end
   local BakingCookiesIcon = cell.transform:Find("BakingCookiesIcon")
   local imgCookieIcon = cell.transform:Find("BakingCookiesIcon/AnimRoot/ImageIcon")
   if data.nState == AllEnum.GingerbreadState.Cooked then
@@ -219,14 +221,13 @@ function GingerbreadCtrl:UpdateCookieGridItem(cell, data)
     self:SetPngSprite(imgCookieIcon:GetComponent("Image"), sPath .. cfg.Icon)
   end
   BakingCookiesIcon.gameObject:SetActive(data.nState == AllEnum.GingerbreadState.Cooked)
+  if data.nState == AllEnum.GingerbreadState.Cooked and bPlayAnim then
+    BakingCookiesIcon:Find("AnimRoot"):GetComponent("Animator"):Play("BakingCookiesIcon_in", 0, 0)
+  end
   local imgPlate = cell.transform:Find("imgPlate")
   imgPlate.gameObject:SetActive(data.nState == AllEnum.GingerbreadState.Cooking)
-  local TMPNum = cell.transform:Find("TMPNum")
-  local TMPNum2 = cell.transform:Find("TMPNum/TMPNum2")
-  TMPNum.gameObject:SetActive(false)
-  TMPNum2.gameObject:SetActive(false)
-  local imgCookieDuang = cell.transform:Find("BakingCookiesIcon/AnimRoot/imgCookieDuang")
-  imgCookieDuang.gameObject:SetActive(false)
+  local TMPNumRoot = cell.transform:Find("TMPNumRoot")
+  TMPNumRoot.gameObject:SetActive(false)
 end
 
 function GingerbreadCtrl:UpdateSwitchBtnState()
@@ -240,22 +241,26 @@ function GingerbreadCtrl:UpdateSwitchBtnState()
   else
     self._mapNode.btnNext.gameObject:SetActive(true)
   end
-  NovaAPI.SetTMPText(self._mapNode.txt_TitleName, orderedFormat(ConfigTable.GetUIText("Gingerbread_Title"), self._panel.nIndex, self.cfg.TrayCount))
 end
 
 function GingerbreadCtrl:UpdateRestockState()
   local nItemCount = self.actData:GetItemCount()
   self._mapNode.HaveItem.gameObject:SetActive(0 < nItemCount)
   self._mapNode.ItemNone.gameObject:SetActive(nItemCount <= 0)
+  self._mapNode.TMPComplete.gameObject:SetActive(0 < nItemCount)
   NovaAPI.SetTMPText(self._mapNode.TMPItemNum, "X" .. tostring(nItemCount))
 end
 
 function GingerbreadCtrl:UpdateScore()
+  self._mapNode.Score_Anim:Play("TMPScore1_in", 0, 0)
   local nScore = self.actData:GetScore()
   NovaAPI.SetTMPText(self._mapNode.TMPScore1, nScore)
   local nTargetScore = self.actData:GetTargetScore()
-  self._mapNode.TMPScore2.gameObject:SetActive(0 < nTargetScore)
-  NovaAPI.SetTMPText(self._mapNode.TMPScore2, orderedFormat(ConfigTable.GetUIText("Gingerbread_Score"), nTargetScore))
+  if 0 < nTargetScore then
+    NovaAPI.SetTMPText(self._mapNode.TMPScore2, orderedFormat(ConfigTable.GetUIText("Gingerbread_Score"), nTargetScore))
+  else
+    NovaAPI.SetTMPText(self._mapNode.TMPScore2, ConfigTable.GetUIText("Gingerbread_Finished"))
+  end
 end
 
 function GingerbreadCtrl:GetConnectedCookieData(nDataIndex)
@@ -300,31 +305,33 @@ function GingerbreadCtrl:UpdateConnectedDisplay()
       local data = self.tbCookieData[nIndex]
       if data ~= nil and data.nState == AllEnum.GingerbreadState.Cooked then
         local tbList = self:GetConnectedCookieData(nIndex)
-        for _, v in ipairs(tbList) do
-          table.insert(tbConnected, v)
-          local tbConnectedState = {
-            bUp = false,
-            bDown = false,
-            bLeft = false,
-            bRight = false
-          }
-          if (v - 1) % 3 ~= 0 and table.indexof(tbList, v - 1) > 0 then
-            tbConnectedState.bLeft = true
+        if 1 < #tbList then
+          for _, v in ipairs(tbList) do
+            table.insert(tbConnected, v)
+            local tbConnectedState = {
+              bUp = false,
+              bDown = false,
+              bLeft = false,
+              bRight = false
+            }
+            if (v - 1) % 3 ~= 0 and table.indexof(tbList, v - 1) > 0 then
+              tbConnectedState.bLeft = true
+            end
+            if v % 3 ~= 0 and table.indexof(tbList, v + 1) > 0 then
+              tbConnectedState.bRight = true
+            end
+            if 0 < table.indexof(tbList, v - 3) then
+              tbConnectedState.bUp = true
+            end
+            if 0 < table.indexof(tbList, v + 3) then
+              tbConnectedState.bDown = true
+            end
+            tbConnectedState.bLeftUp = tbConnectedState.bLeft and tbConnectedState.bUp and 0 < table.indexof(tbList, v - 4)
+            tbConnectedState.bLeftDown = tbConnectedState.bLeft and tbConnectedState.bDown and 0 < table.indexof(tbList, v + 2)
+            tbConnectedState.bRightUp = tbConnectedState.bRight and tbConnectedState.bUp and 0 < table.indexof(tbList, v - 2)
+            tbConnectedState.bRightDown = tbConnectedState.bRight and tbConnectedState.bDown and 0 < table.indexof(tbList, v + 4)
+            self:RefreshCellConnectedDisplayState((v - 1) % 9 + 1, tbConnectedState)
           end
-          if v % 3 ~= 0 and table.indexof(tbList, v + 1) > 0 then
-            tbConnectedState.bRight = true
-          end
-          if 0 < table.indexof(tbList, v - 3) then
-            tbConnectedState.bUp = true
-          end
-          if 0 < table.indexof(tbList, v + 3) then
-            tbConnectedState.bDown = true
-          end
-          tbConnectedState.bLeftUp = tbConnectedState.bLeft and tbConnectedState.bUp and 0 < table.indexof(tbList, v - 4)
-          tbConnectedState.bLeftDown = tbConnectedState.bLeft and tbConnectedState.bDown and 0 < table.indexof(tbList, v + 2)
-          tbConnectedState.bRightUp = tbConnectedState.bRight and tbConnectedState.bUp and 0 < table.indexof(tbList, v - 2)
-          tbConnectedState.bRightDown = tbConnectedState.bRight and tbConnectedState.bDown and 0 < table.indexof(tbList, v + 4)
-          self:RefreshCellConnectedDisplayState((v - 1) % 9 + 1, tbConnectedState)
         end
       end
     end
@@ -385,8 +392,20 @@ function GingerbreadCtrl:OnBtnClick_Prev()
     return
   end
   self._panel.nIndex = nPrevIndex
-  self:UpdateState()
-  self:UpdateSwitchBtnState()
+  EventManager.Hit(EventId.BlockInput, true)
+  self._mapNode.board_Anim:Play("goCurBoard_out")
+  self._mapNode.goScore_Anim:Play("goScore_switchL", 0, 0)
+  self._mapNode.btnPrev.gameObject:SetActive(false)
+  self._mapNode.btnNext.gameObject:SetActive(false)
+  self:AddTimer(1, 0.33, function()
+    self:UpdateState()
+    NovaAPI.SetTMPText(self._mapNode.txt_TitleName, orderedFormat(ConfigTable.GetUIText("Gingerbread_Title"), self._panel.nIndex, self.cfg.TrayCount))
+    self:SetPngSprite(self._mapNode.imgboardTitle, orderedFormat(assetPath, self.nActId) .. "db_bakingcookies_main_title_" .. self._panel.nIndex)
+  end, true, true, true)
+  self:AddTimer(1, 0.8, function()
+    self:UpdateSwitchBtnState()
+    EventManager.Hit(EventId.BlockInput, false)
+  end, true, true, true)
 end
 
 function GingerbreadCtrl:OnBtnClick_Next()
@@ -395,8 +414,20 @@ function GingerbreadCtrl:OnBtnClick_Next()
     return
   end
   self._panel.nIndex = nNextIndex
-  self:UpdateState()
-  self:UpdateSwitchBtnState()
+  EventManager.Hit(EventId.BlockInput, true)
+  self._mapNode.board_Anim:Play("goCurBoard_out")
+  self._mapNode.goScore_Anim:Play("goScore_switchR", 0, 0)
+  self._mapNode.btnPrev.gameObject:SetActive(false)
+  self._mapNode.btnNext.gameObject:SetActive(false)
+  self:AddTimer(1, 0.33, function()
+    self:UpdateState()
+    NovaAPI.SetTMPText(self._mapNode.txt_TitleName, orderedFormat(ConfigTable.GetUIText("Gingerbread_Title"), self._panel.nIndex, self.cfg.TrayCount))
+    self:SetPngSprite(self._mapNode.imgboardTitle, orderedFormat(assetPath, self.nActId) .. "db_bakingcookies_main_title_" .. self._panel.nIndex)
+  end, true, true, true)
+  self:AddTimer(1, 0.8, function()
+    self:UpdateSwitchBtnState()
+    EventManager.Hit(EventId.BlockInput, false)
+  end, true, true, true)
 end
 
 function GingerbreadCtrl:OnBtnClick_Restock()
@@ -408,32 +439,46 @@ function GingerbreadCtrl:OnBtnClick_IllustratedGuide()
 end
 
 function GingerbreadCtrl:OnBtnClick_OpenTask()
-  if PlayerData.Activity:IsActivityInActivityGroup(self.nActId) then
-    local mapActivityData = ConfigTable.GetData("Activity", self.nActId)
-    local actGroupId = mapActivityData.MidGroupId
-    local actGroupData = PlayerData.Activity:GetActivityGroupDataById(actGroupId)
-    local taskActId = actGroupData:GetActivityDataByIndex(AllEnum.ActivityThemeFuncIndex.Task).ActivityId
-    local taskActData = PlayerData.Activity:GetActivityDataById(taskActId)
-    if taskActData ~= nil and taskActData:CheckActivityOpen() then
-      EventManager.Hit(EventId.OpenPanel, PanelId.Task_11100, taskActId, GameEnum.ActivityTaskTabType.Tab4)
-      return
+  if not self.actData:CheckActivityOpen() then
+    NovaAPI.InputDisable()
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Gingerbread_End"))
+    
+    local function wait()
+      coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+      EventManager.Hit(EventId.ClosePanel, self._panel.nPanelId)
+      NovaAPI.InputEnable()
     end
-    RedDotManager.UnRegisterNode(RedDotDefine.Activity_Group_Task_Group, {
-      actGroupId,
-      taskActId,
-      mapActivityData.MiniGameRedDot
-    }, self._mapNode.goRedDotTask)
-    self._mapNode.goRedDotTask:SetActive(false)
-    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Activity_End_Notice"))
+    
+    cs_coroutine.start(wait)
+    return
   end
+  EventManager.Hit(EventId.OpenPanel, PanelId.GingerbreadQuestPanel_400021, self.nActId)
 end
 
 function GingerbreadCtrl:OnBtnClick_Item(btn, index)
+  if not self.actData:CheckActivityOpen() then
+    NovaAPI.InputDisable()
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Gingerbread_End"))
+    
+    local function wait()
+      coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+      EventManager.Hit(EventId.ClosePanel, self._panel.nPanelId)
+      NovaAPI.InputEnable()
+    end
+    
+    cs_coroutine.start(wait)
+    return
+  end
   local nIndex = (self._panel.nIndex - 1) * 9 + index
   local data = self.tbCookieData[nIndex]
   if data ~= nil then
     if data.nState == AllEnum.GingerbreadState.Empty then
+      if self.actData:GetItemCount() <= 0 then
+        EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Gingerbread_Tips"))
+        return
+      end
       self.actData:RequestUseItem(nIndex)
+      self._mapNode.ItemNum_Anim:Play("TMPItemNum_in", 0, 0)
     elseif data.nState == AllEnum.GingerbreadState.Cooked then
       local tbList = self:GetConnectedCookieData(nIndex)
       self.actData:RequestGetCookie(nIndex, tbList)
@@ -459,7 +504,7 @@ function GingerbreadCtrl:OnEvent_UseItemSuccess(nDataIndex, nCookieId)
         if (nDataIndex - 1) // 9 + 1 == self._panel.nIndex then
           local nCellIndex = (nDataIndex - 1) % 9 + 1
           local cell = self._mapNode.CookieGridItem[nCellIndex]
-          self:UpdateCookieGridItem(cell, data)
+          self:UpdateCookieGridItem(cell, data, true)
           self:ResetConnectedDisplay(nCellIndex)
           self:UpdateConnectedDisplay()
         end
@@ -500,18 +545,20 @@ function GingerbreadCtrl:OnEvent_GetCookieSuccess(nSigleScore, sFac, tbList)
       if (v - 1) // 9 + 1 == self._panel.nIndex then
         local nCellIndex = (v - 1) % 9 + 1
         local cell = self._mapNode.CookieGridItem[nCellIndex]
+        self:ResetConnectedDisplay(nCellIndex)
         local imgPlate = cell.transform:Find("imgPlate")
         imgPlate.gameObject:SetActive(false)
         local BakingCookiesIcon = cell.transform:Find("BakingCookiesIcon")
         BakingCookiesIcon.gameObject:SetActive(false)
-        local TMPNum = cell.transform:Find("TMPNum")
-        local TMPNum2 = cell.transform:Find("TMPNum/TMPNum2")
+        local TMPNumRoot = cell.transform:Find("TMPNumRoot")
+        local TMPNum = cell.transform:Find("TMPNumRoot/TMPNumRoot1/TMPNum")
+        local TMPNum2 = cell.transform:Find("TMPNumRoot/TMPNumRoot1/TMPNum2")
         NovaAPI.SetTMPText(TMPNum:GetComponent("TMP_Text"), nSigleScore)
         NovaAPI.SetTMPText(TMPNum2:GetComponent("TMP_Text"), "X" .. sFac)
-        TMPNum.gameObject:SetActive(true)
-        TMPNum2.gameObject:SetActive(true)
+        TMPNumRoot.gameObject:SetActive(true)
+        TMPNum2.gameObject:SetActive(1 < #tbList)
         data.nState = AllEnum.GingerbreadState.AnimPlaying
-        local timer = self:AddTimer(1, 0.5, function(_, finishedTimer)
+        local timer = self:AddTimer(1, 1, function(_, finishedTimer)
           for nIndex = #self.tbTimer, 1, -1 do
             if self.tbTimer[nIndex].timer == finishedTimer then
               table.remove(self.tbTimer, nIndex)
@@ -520,7 +567,7 @@ function GingerbreadCtrl:OnEvent_GetCookieSuccess(nSigleScore, sFac, tbList)
           end
           data.nState = AllEnum.GingerbreadState.Empty
           data.nCookieId = 0
-          self:UpdateCookieGridItem(cell, data)
+          self:UpdateCookieGridItem(cell, data, true)
           self:ResetConnectedDisplay(nCellIndex)
           self:UpdateConnectedDisplay()
         end, true, true, true)
@@ -536,6 +583,12 @@ function GingerbreadCtrl:OnEvent_GetCookieSuccess(nSigleScore, sFac, tbList)
         data.nCookieId = 0
       end
     end
+  end
+  local WwiseAudioMgr = CS.WwiseAudioManager.Instance
+  if #tbList == 1 then
+    WwiseAudioMgr:PostEvent("mode_bakeCookie_point_1")
+  elseif 1 < #tbList then
+    WwiseAudioMgr:PostEvent("mode_bakeCookie_point_3more")
   end
 end
 

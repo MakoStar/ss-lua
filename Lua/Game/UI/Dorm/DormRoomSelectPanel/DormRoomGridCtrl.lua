@@ -17,6 +17,20 @@ DormRoomGridCtrl._mapNodeConfig = {
   AnimRoot = {
     sNodeName = "AnimRootTop",
     sComponentName = "Animator"
+  },
+  btn_Default = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_SetDefault"
+  },
+  rtDefault = {},
+  rtSetDefault = {},
+  txt_Defalt = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dorm_RoomDefault"
+  },
+  txt_SetDefalt = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dorm_RoomSetDefault"
   }
 }
 DormRoomGridCtrl._mapEventConfig = {}
@@ -44,7 +58,8 @@ end
 function DormRoomGridCtrl:OnRelease()
 end
 
-function DormRoomGridCtrl:Refresh(nRoomId, nSceneId, sRoomName, bAvailable, bCurRoom, bFriend)
+function DormRoomGridCtrl:Refresh(nRoomId, nSceneId, sRoomName, bAvailable, bCurRoom, bFriend, bDefault)
+  self:RefreshDefault(nRoomId, bAvailable, bFriend, bDefault)
   self._mapNode.imgCurMark:SetActive(bCurRoom)
   self._mapNode.imgLock:SetActive(not bAvailable)
   self._mapNode.imgRoomIcon.gameObject:SetActive(bAvailable)
@@ -82,6 +97,15 @@ function DormRoomGridCtrl:Refresh(nRoomId, nSceneId, sRoomName, bAvailable, bCur
   self._mapNode.btnGoGray.gameObject:SetActive(bAvailable and bCurRoom)
 end
 
+function DormRoomGridCtrl:RefreshDefault(nRoomId, bAvailable, bFriend, bDefault)
+  local bValid = nRoomId ~= 0 and bAvailable and not bFriend
+  bDefault = bValid and bDefault == true
+  self._mapNode.rtDefault:SetActive(bDefault)
+  self._mapNode.rtSetDefault:SetActive(bValid and not bDefault)
+  self._mapNode.btn_Default.gameObject:SetActive(bValid)
+  self._mapNode.btn_Default.interactable = bValid and not bDefault
+end
+
 function DormRoomGridCtrl:PlayAnim()
   self.nUnlockAnimRoomId = self.nRoomId
   self._mapNode.AnimRoot:Play("DormRoomSelectLock", 0, 0)
@@ -96,6 +120,18 @@ end
 
 function DormRoomGridCtrl:OnBtnClick_Go(btn)
   EventManager.Hit("DormRoomSelect_ChangeRoom", self.nRoomId)
+end
+
+function DormRoomGridCtrl:OnBtnClick_SetDefault(btn)
+  if self.nRoomId == 0 or self.nRoomId == PlayerData.PlayerDormData:GetDefaultRoomId() then
+    return
+  end
+  
+  local function callback()
+    EventManager.Hit("DormRoomSelect_RefreshDefault")
+  end
+  
+  PlayerData.PlayerDormData:DormSetDefaultRoom(self.nRoomId, callback)
 end
 
 return DormRoomGridCtrl

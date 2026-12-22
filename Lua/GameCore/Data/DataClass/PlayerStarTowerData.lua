@@ -225,7 +225,15 @@ function PlayerStarTowerData:EnterTowerPrologue()
   applyCallback(nil, mapMsgData, mapLocalData)
 end
 
-function PlayerStarTowerData:EnterTowerFastBattle(nTowerId, nTeamIdx)
+function PlayerStarTowerData:GetSweepBuildLimitTip()
+  return ConfigTable.GetUIText("MainView_Build") .. " " .. ConfigTable.GetUIText("Energy_Count_Max")
+end
+
+function PlayerStarTowerData:GetSweepTicketCount()
+  return PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.StarTowerSweepTick) + PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.StarTowerSweepTickLimit)
+end
+
+function PlayerStarTowerData:EnterTowerFastBattle(nTowerId, nTeamIdx, mapHosting)
   PlayerData.StarTowerAutoPlan:EnsureInited(function()
     local tbTeam = PlayerData.Team:GetTeamCharId(nTeamIdx)
     local tbCharSkinId = {}
@@ -250,7 +258,7 @@ function PlayerStarTowerData:EnterTowerFastBattle(nTowerId, nTeamIdx)
       local starTowerInfo = mapMsgData.Info
       local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.Change)
       HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
-      EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerFastBattle, starTowerInfo)
+      EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerFastBattle, starTowerInfo, mapHosting)
     end
     
     local mapMsg = {
@@ -316,6 +324,38 @@ function PlayerStarTowerData:StarTowerEnd()
   end
 end
 
+function PlayerStarTowerData:GetPreselectionNoteTarget(mapPreselection, nTowerId)
+  if mapPreselection == nil and nTowerId ~= nil then
+    local _
+    _, mapPreselection = self:IsPreselectionData(nTowerId)
+  end
+  if mapPreselection == nil or mapPreselection.tbNote == nil or #mapPreselection.tbNote == 0 then
+    return nil
+  end
+  local mapTarget = {}
+  for _, mapNote in ipairs(mapPreselection.tbNote) do
+    if 0 < mapNote.nCount then
+      mapTarget[mapNote.nId] = mapNote.nCount
+    end
+  end
+  return next(mapTarget) ~= nil and mapTarget or nil
+end
+
+function PlayerStarTowerData:GetNoteCountText(nNoteId, nCount, mapTarget, bLightBg)
+  nCount = nCount or 0
+  local nTarget = mapTarget and mapTarget[nNoteId] or nil
+  if nTarget == nil then
+    return nCount
+  end
+  local sKey
+  if bLightBg then
+    sKey = nCount >= nTarget and "StarTower_Depot_Note_Change_3" or "StarTower_Depot_Note_Change_2"
+  else
+    sKey = nCount >= nTarget and "StarTower_Depot_Note_Change_4" or "StarTower_Depot_Note_Change_5"
+  end
+  return orderedFormat(ConfigTable.GetUIText(sKey), nCount, nTarget)
+end
+
 function PlayerStarTowerData:IsPreselectionData(nTowerId)
   local mapStarTower = ConfigTable.GetData("StarTower", nTowerId)
   if mapStarTower then
@@ -349,26 +389,23 @@ function PlayerStarTowerData:GetRecommendList(nTowerId, tbTeam, tbPotential)
   if not ispreSelect or mapPreselectionData == nil or tbTeam == nil then
     return
   end
+  return self:GetPresetRecommendList(mapPreselectionData, tbTeam, tbPotential)
+end
+
+function PlayerStarTowerData:GetPresetRecommendList(mapPreselectionData, tbTeam, tbPotential)
   local tbRecommend = {}
-  for k, v in ipairs(mapPreselectionData.tbCharPotential) do
-    if k == 1 then
-      if tbTeam[k] == v.nCharId then
+  if mapPreselectionData then
+    for k, v in ipairs(mapPreselectionData.tbCharPotential) do
+      local bMatch = k == 1 and tbTeam[1] == v.nCharId or 1 < k and 1 < table.indexof(tbTeam, v.nCharId)
+      if bMatch then
         for _, potential in ipairs(v.tbPotential) do
           if table.indexof(tbPotential, potential.nId) > 0 then
             table.insert(tbRecommend, {
               nId = potential.nId,
-              nLevel = potential.nLevel
+              nLevel = potential.nLevel,
+              bPrefer = potential.bPrefer
             })
           end
-        end
-      end
-    elseif 1 < table.indexof(tbTeam, v.nCharId) then
-      for _, potential in ipairs(v.tbPotential) do
-        if table.indexof(tbPotential, potential.nId) > 0 then
-          table.insert(tbRecommend, {
-            nId = potential.nId,
-            nLevel = potential.nLevel
-          })
         end
       end
     end
@@ -376,7 +413,7 @@ function PlayerStarTowerData:GetRecommendList(nTowerId, tbTeam, tbPotential)
   return tbRecommend
 end
 
-function PlayerStarTowerData:GiveUpReconnect(nTowerId, tbMember, bShowConfirm, giveUpCallback)
+function PlayerStarTowerData:GiveUpReconnect(nTowerId, tbMember, bShowConfirm, giveUpCallback, beforeResultCallback)
   local function callback(_, msgData)
     local tbRes = {}
     
@@ -428,14 +465,6 @@ function PlayerStarTowerData:GiveUpReconnect(nTowerId, tbMember, bShowConfirm, g
       tbRewards = msgData.TowerRewards,
       bSweep = PlayerData.State:GetStarTowerState().Sweep
     }
-    EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerResult, mapResult, tbMember)
-    print("放弃重连")
-    if giveUpCallback ~= nil then
-      giveUpCallback()
-    end
-  end
-  
-  local function callfirmCallback()
     local mapStateInfo = {
       Id = 0,
       ReConnection = 0,
@@ -445,6 +474,17 @@ function PlayerStarTowerData:GiveUpReconnect(nTowerId, tbMember, bShowConfirm, g
       Sweep = PlayerData.State:GetStarTowerState().Sweep
     }
     PlayerData.State:CacheStarTowerStateData(mapStateInfo)
+    if beforeResultCallback then
+      beforeResultCallback()
+    end
+    EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerResult, mapResult, tbMember)
+    print("放弃重连")
+    if giveUpCallback ~= nil then
+      giveUpCallback()
+    end
+  end
+  
+  local function callfirmCallback()
     HttpNetHandler.SendMsg(NetMsgId.Id.star_tower_give_up_req, {}, nil, callback)
   end
   
@@ -685,6 +725,25 @@ function PlayerStarTowerData:GetMaxPassedDifficult(nGroupId)
       ret = mapStarTower.Difficulty
     end
   end
+  return ret
+end
+
+function PlayerStarTowerData:GetGlobalMaxPassedDifficult()
+  local ret = 0
+  
+  local function foreachStarTower(mapData)
+    local mapGroup = CacheTable.GetData("_StarTower", mapData.Id)
+    if mapGroup == nil then
+      return ret
+    end
+    for _, mapStarTower in pairs(mapGroup) do
+      if self:IsStarTowerUnlock(mapStarTower.Id) and self:CheckPassedId(mapStarTower.Id) and mapStarTower.Difficulty > ret then
+        ret = mapStarTower.Difficulty
+      end
+    end
+  end
+  
+  ForEachTableLine(DataTable.StarTowerGroup, foreachStarTower)
   return ret
 end
 

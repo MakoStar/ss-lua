@@ -108,9 +108,9 @@ function GuideGroup_104:Step_5()
   EventManager.Hit("Guide_ChangeCharShowOrder")
   self.msg = {
     BindIcon = "ChooseHomePageRolePanel/----SafeAreaRoot----/---Left---/imgListBg",
-    Deviation = {0, 0},
+    Deviation = {492, 139},
     Desc = "Guide_104_4",
-    DescDeviation = {420, 260},
+    DescDeviation = {620, 380},
     Type = GameEnum.guidetype.Introductory
   }
   self.parent:ActiveHide(true)

@@ -8,7 +8,7 @@ local ImgChessRarityColor = {
 }
 SoldierSubCharItemCtrl._mapNodeConfig = {
   imgSkillStart = {sComponentName = "Image"},
-  AnimRoot = {sComponentName = "Animator"},
+  AnimRootChar = {sComponentName = "Animator"},
   SkillCharge = {
     sComponentName = "RectTransform"
   },
@@ -27,6 +27,10 @@ SoldierSubCharItemCtrl._mapNodeConfig = {
   Fx_fish = {},
   Fx_Death = {},
   ItemRoot = {},
+  Item = {
+    nCount = 3,
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  },
   imgEmpty = {}
 }
 SoldierSubCharItemCtrl._mapEventConfig = {
@@ -77,13 +81,25 @@ function SoldierSubCharItemCtrl:InitChar(mapData, tbChess, tbPartner, parent)
   for k, v in ipairs(self._mapNode.imgStar) do
     v.gameObject:SetActive(k <= mapData.nStar)
   end
-  self._mapNode.ItemRoot:SetActive(false)
-  self._mapNode.AnimRoot.gameObject:SetActive(true)
+  self:RefreshEquips()
+  self._mapNode.AnimRootChar.gameObject:SetActive(true)
   self._mapNode.imgEmpty:SetActive(false)
 end
 
+function SoldierSubCharItemCtrl:RefreshEquips()
+  local tbEquips = self.tmpMapData.tbBattleEquips or self.tmpMapData.tbEquips or {}
+  for i = 1, 3 do
+    local item = self._mapNode.Item[i]
+    local equip = tbEquips[i]
+    item.gameObject:SetActive(equip ~= nil)
+    if equip ~= nil then
+      item:SetEquipItem(equip.nTid, equip.nLayer, nil)
+    end
+  end
+end
+
 function SoldierSubCharItemCtrl:SetEmpty()
-  self._mapNode.AnimRoot.gameObject:SetActive(false)
+  self._mapNode.AnimRootChar.gameObject:SetActive(false)
   self._mapNode.imgEmpty:SetActive(true)
 end
 
@@ -122,7 +138,9 @@ function SoldierSubCharItemCtrl:OnBtnClick_Item()
   local chessData = {
     nPositionType = GameEnum.SoldierPositionType.SupportPosition,
     nId = self.tmpMapData.nId,
-    nStar = math.max(self.tmpMapData.nStar, 1)
+    nStar = math.max(self.tmpMapData.nStar, 1),
+    nBattleChessUid = self.tmpMapData.nUid,
+    tbEquips = self.tmpMapData.tbBattleEquips or self.tmpMapData.tbEquips or {}
   }
   local Info = CS.AdventureModuleHelper.GetSoldierActorInfo(self.nDataId)
   local HealthInfo = CS.AdventureModuleHelper.GetSoldierHealthInfo(self.nDataId)
@@ -144,8 +162,9 @@ function SoldierSubCharItemCtrl:OnBtnClick_Item()
   tab.nEnergy = self.nEnergy
   tab.nMaxEnergy = self.nMaxEnergy
   tab.nRecoverRate = self.nRecoverRate
-  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self.tipsRoot, chessData, self.tbChess, self.tbPartner, tab)
-  EventManager.Hit("OnSetTipsPosition", self.tipsRoot:GetChild(0).position, self.tipsRoot:GetChild(1).position, self.tipsRoot:GetChild(2).position)
+  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self.tipsRoot, chessData, self.tbChess, self.tbPartner, tab, false, chessData.tbEquips)
+  local trEquip = self.tipsRoot:Find("equipRoot")
+  EventManager.Hit("OnSetTipsPosition", self.tipsRoot:GetChild(0).position, self.tipsRoot:GetChild(1).position, self.tipsRoot:GetChild(2).position, trEquip ~= nil and trEquip.position or nil)
 end
 
 function SoldierSubCharItemCtrl:OnEvent_EnergyChange(nEnergy, nMaxEnergy, nRecoverRate)
@@ -185,7 +204,7 @@ function SoldierSubCharItemCtrl:Event_Death()
   self._mapNode.imgDeathMask:SetActive(true)
   self._mapNode.Fx_Charge:SetActive(false)
   self._mapNode.Fx_fish:SetActive(false)
-  self._mapNode.AnimRoot:Play("SoldierMainCharItem_death")
+  self._mapNode.AnimRootChar:Play("SoldierMainCharItem_death")
   if self.parent ~= nil then
     self.parent:CacheSoldierEnergyData(self.nCharId, self.nEnergy, self.nMaxEnergy, self.nRecoverRate, self.isDeath)
   end

@@ -222,7 +222,9 @@ function MainlineMonsterInfoCtrl:RefreshMonsterInfo(nMonsterId)
   else
     self._mapNode.goMonsterType:SetActive(false)
   end
-  NovaAPI.SetTMPText(self._mapNode.txtStory, monsterManual.Desc)
+  local txtStory = self._mapNode.txtStory
+  NovaAPI.SetTMPText(txtStory, monsterManual.Desc)
+  txtStory:GetPreferredValues(txtStory.rectTransform.rect.width, math.huge)
   LayoutRebuilder.ForceRebuildLayoutImmediate(self._mapNode.goStory)
   local eets = monsterAdjust.ResistEET
   self:RefreshElement(self._mapNode.goPropertyList[1], self.tbOverrideWeakEET == nil and monsterAdjust.WeakEET or self.tbOverrideWeakEET, 1)

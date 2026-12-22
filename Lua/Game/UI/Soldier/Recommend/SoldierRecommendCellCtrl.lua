@@ -132,7 +132,7 @@ function SoldierRecommendCellCtrl:RefreshCharList()
       self.tbCharItemCtrl[nInstanceId] = objCharItemCtrl
     end
     if objCharItemCtrl ~= nil then
-      objCharItemCtrl:SetRecommendData(charData, nIndex)
+      objCharItemCtrl:SetRecommendData(charData, nIndex, goChar.transform.parent:Find("rtItem"), self.bInSoldier)
     end
     SetActiveIfChanged(trCharItemRoot.gameObject, charData ~= nil)
   end
@@ -182,7 +182,7 @@ function SoldierRecommendCellCtrl:OnSupportCharRefreshGrid(goGrid, nGridIndex)
     self.tbCharItemCtrl[nInstanceId] = objCharItemCtrl
   end
   if objCharItemCtrl ~= nil then
-    objCharItemCtrl:SetRecommendData(mapCharData)
+    objCharItemCtrl:SetRecommendData(mapCharData, nil, goChar.transform.parent:Find("rtItem"), self.bInSoldier)
   end
 end
 

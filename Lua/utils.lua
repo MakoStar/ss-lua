@@ -2379,8 +2379,29 @@ local function GenerateManageredResourceId(nPanelId, nResId)
   return -math.abs(sum)
 end
 
+local function ParseSortedNeedNotes(sJson)
+  local tbNote = {}
+  if sJson == nil or sJson == "" then
+    return tbNote
+  end
+  for sNoteId, nCount in pairs(decodeJson(sJson) or {}) do
+    local nNoteId = tonumber(sNoteId)
+    if nNoteId ~= nil then
+      table.insert(tbNote, {
+        nId = nNoteId,
+        nCount = tonumber(nCount)
+      })
+    end
+  end
+  table.sort(tbNote, function(a, b)
+    return a.nId < b.nId
+  end)
+  return tbNote
+end
+
 _G.UTILS = {
   DecodeChangeInfo = DecodeChangeInfo,
+  ParseSortedNeedNotes = ParseSortedNeedNotes,
   OpenReceiveByChangeInfo = OpenReceiveByChangeInfo,
   OpenReceiveByDisplayItem = OpenReceiveByDisplayItem,
   OpenReceiveByReward = OpenReceiveByReward,

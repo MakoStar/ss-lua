@@ -530,6 +530,7 @@ function StarTowerRoomInfo:OnEvent_StarTowerEventInteract(mapNoteChange, mapItem
           nNextLevel = v.nNextLevel
         })
       else
+        tbPotential.nTriggeredLuckyRemain = v.nTriggeredLuckyRemain
         table.insert(tbPotential, {
           nId = nId,
           nLevel = v.nLevel,

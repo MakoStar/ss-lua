@@ -89,7 +89,7 @@ local function player_data_succeed_ack(mapMsgData)
   PlayerData.Dictionary:CacheDictionaryData(mapMsgData.Dictionaries)
   PlayerData.Phone:CachePhoneMsgCount(mapMsgData.Phone)
   PlayerData.Disc:CacheDiscData(mapMsgData.Discs)
-  PlayerData.Disc:CacheBGMDisc(mapMsgData.MusicInfo)
+  PlayerData.Board:CacheBoardBGMData(mapMsgData.MusicList, mapMsgData.MusicInfo)
   PlayerData.EquipmentInstance:CacheEquipmentInstanceLevel(mapMsgData.CharGemInstances)
   PlayerData.StarTower:CachePassedId(mapMsgData.RglPassedIds)
   PlayerData.Avg:CacheAvgData(mapMsgData.Story)
@@ -311,6 +311,7 @@ end
 
 local function star_tower_apply_failed_ack()
   PlayerData.StarTower:ClearData()
+  EventManager.Hit("StarTowerFastBattleApplyFailed")
 end
 
 local function tower_growth_node_unlock_succeed_ack(mapMsgData)
@@ -788,7 +789,13 @@ local function add_vampire_season_score_notify(mapMsgData)
 end
 
 local function clear_all_vampire_survivor_notify(mapMsgData)
-  PlayerData.VampireSurvivor:CachePassedId(mapMsgData.Ids)
+  local tbPassedIds = {}
+  for _, mapRecord in ipairs(mapMsgData.Records or {}) do
+    if mapRecord.Passed then
+      table.insert(tbPassedIds, mapRecord.Id)
+    end
+  end
+  PlayerData.VampireSurvivor:CachePassedId(tbPassedIds)
 end
 
 local function star_tower_sub_note_skill_info_notify(mapMsgData)
@@ -1109,6 +1116,7 @@ local function BindProcessFunction()
     [NetMsgId.Id.gacha_newbie_save_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.gacha_reward_get_succeed_ack] = HttpNetHandlerPlus.gacha_reward_get_succeed_ack,
     [NetMsgId.Id.gacha_reward_get_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.gacha_end_item_change_notify] = HttpNetHandlerPlus.gacha_end_item_change_notify,
     [NetMsgId.Id.mail_list_succeed_ack] = mail_list_succeed_ack,
     [NetMsgId.Id.mail_list_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.mail_read_succeed_ack] = mail_read_succeed_ack,
@@ -1139,13 +1147,17 @@ local function BindProcessFunction()
     [NetMsgId.Id.star_tower_build_preference_set_succeed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.star_tower_build_preference_set_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.star_tower_build_whether_save_succeed_ack] = star_tower_build_whether_save_succeed_ack,
-    [NetMsgId.Id.star_tower_build_whether_save_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.star_tower_build_whether_save_failed_ack] = function()
+      EventManager.Hit("StarTowerHostingSaveFailed")
+    end,
     [NetMsgId.Id.star_tower_build_note_modify_succeed_ack] = HttpNetHandlerPlus.star_tower_build_note_modify_succeed_ack,
     [NetMsgId.Id.star_tower_build_note_modify_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.star_tower_build_potential_modify_succeed_ack] = HttpNetHandlerPlus.star_tower_build_potential_modify_succeed_ack,
     [NetMsgId.Id.star_tower_build_potential_modify_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.star_tower_give_up_succeed_ack] = star_tower_give_up_succeed_ack,
-    [NetMsgId.Id.star_tower_give_up_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.star_tower_give_up_failed_ack] = function()
+      EventManager.Hit("StarTowerGiveUpFailed")
+    end,
     [NetMsgId.Id.star_tower_interact_succeed_ack] = star_tower_interact_succeed_ack,
     [NetMsgId.Id.star_tower_interact_failed_ack] = function(mapError)
       EventManager.Hit("StarTowerSettingRequestFailed", mapError)
@@ -1516,6 +1528,7 @@ local function BindProcessFunction()
     [NetMsgId.Id.trace_hunt_npc_settle_succeed_ack] = HttpNetHandlerPlus.trace_hunt_npc_settle_succeed_ack,
     [NetMsgId.Id.trace_hunt_npc_settle_failed_ack] = HttpNetHandlerPlus.trace_hunt_npc_settle_failed_ack,
     [NetMsgId.Id.trace_hunt_sweep_succeed_ack] = HttpNetHandlerPlus.trace_hunt_sweep_succeed_ack,
+    [NetMsgId.Id.trace_hunt_sweep_failed_ack] = HttpNetHandlerPlus.trace_hunt_sweep_failed_ack,
     [NetMsgId.Id.trace_hunt_new_control_notify] = HttpNetHandlerPlus.trace_hunt_new_control_notify,
     [NetMsgId.Id.trace_hunt_state_notify] = HttpNetHandlerPlus.trace_hunt_state_notify,
     [NetMsgId.Id.trace_hunt_item_change_notify] = HttpNetHandlerPlus.trace_hunt_item_change_notify,
@@ -1530,6 +1543,7 @@ local function BindProcessFunction()
     [NetMsgId.Id.soldier_interact_succeed_ack] = HttpNetHandlerPlus.soldier_interact_succeed_ack,
     [NetMsgId.Id.soldier_interact_failed_ack] = HttpNetHandlerPlus.soldier_interact_failed_ack,
     [NetMsgId.Id.sd_soldier_info_notify] = HttpNetHandlerPlus.sd_soldier_info_notify,
+    [NetMsgId.Id.sd_soldier_handbook_data_notify] = HttpNetHandlerPlus.sd_soldier_handbook_data_notify,
     [NetMsgId.Id.sd_buff_notify] = HttpNetHandlerPlus.sd_buff_notify,
     [NetMsgId.Id.sd_soldier_effect_notify] = HttpNetHandlerPlus.sd_soldier_effect_notify,
     [NetMsgId.Id.sd_shop_data_notify] = HttpNetHandlerPlus.sd_shop_data_notify,
@@ -1562,6 +1576,16 @@ local function BindProcessFunction()
     [NetMsgId.Id.dorm_get_change_data_succeed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.dorm_achievement_reward_receive_succeed_ack] = HttpNetHandlerPlus.dorm_achievement_reward_receive_succeed_ack,
     [NetMsgId.Id.dorm_achievement_reward_receive_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_set_room_scene_succeed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_set_room_scene_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_role_skin_wear_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_role_skin_wear_succeed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_set_default_room_succeed_ack] = HttpNetHandlerPlus.dorm_set_default_room_succeed_ack,
+    [NetMsgId.Id.dorm_set_default_room_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_get_furniture_num_succeed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_get_furniture_num_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.dorm_furniture_build_dec_succeed_ack] = HttpNetHandlerPlus.dorm_furniture_build_dec_succeed_ack,
+    [NetMsgId.Id.dorm_furniture_build_dec_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.activity_returnee_state_notify] = HttpNetHandlerPlus.activity_returnee_state_notify,
     [NetMsgId.Id.activity_returnee_quest_change_notify] = HttpNetHandlerPlus.activity_returnee_quest_change_notify,
     [NetMsgId.Id.activity_math_parkour_level_settle_succeed_ack] = HttpNetHandlerPlus.activity_math_parkour_level_settle_succeed_ack,
@@ -1573,6 +1597,11 @@ local function BindProcessFunction()
     [NetMsgId.Id.guide_mission_state_notify] = HttpNetHandlerPlus.guide_mission_state_notify,
     [NetMsgId.Id.star_tower_build_generator_succeed_ack] = HttpNetHandlerPlus.star_tower_build_generator_succeed_ack,
     [NetMsgId.Id.star_tower_build_generator_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.activity_ginger_bread_energy_convert_notify] = HttpNetHandlerPlus.activity_ginger_bread_energy_convert_notify,
+    [NetMsgId.Id.activity_ginger_bread_make_succeed_ack] = HttpNetHandlerPlus.activity_ginger_bread_make_succeed_ack,
+    [NetMsgId.Id.activity_ginger_bread_make_failed_ack] = NOTHING_NEED_TO_BE_DONE,
+    [NetMsgId.Id.activity_ginger_bread_quest_reward_receive_succeed_ack] = HttpNetHandlerPlus.activity_ginger_bread_quest_reward_receive_succeed_ack,
+    [NetMsgId.Id.activity_ginger_bread_quest_reward_receive_failed_ack] = NOTHING_NEED_TO_BE_DONE,
     [NetMsgId.Id.infinity_tower_season_level_settle_succeed_ack] = HttpNetHandlerPlus.infinity_tower_season_level_settle_succeed_ack,
     [NetMsgId.Id.infinity_tower_season_complete_notify] = HttpNetHandlerPlus.infinity_tower_season_complete_notify,
     [NetMsgId.Id.infinity_tower_season_reset_notify] = HttpNetHandlerPlus.infinity_tower_season_reset_notify
@@ -1781,6 +1810,7 @@ function HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
   PlayerData.Disc:CreateNewDisc(mapDecodedChangeInfo["proto.Disc"])
   PlayerData.Base:ChangeHonorTitle(mapDecodedChangeInfo["proto.Honor"])
   PlayerData.HeadData:ChangePlayerHead(mapDecodedChangeInfo["proto.HeadIcon"])
+  PlayerData.HeadData:ChangeAvatarFrame(mapDecodedChangeInfo["proto.AvatarFrame"])
   PlayerData.TraceHunt:ChangeItem(mapDecodedChangeInfo["proto.TraceHuntItem"])
   PlayerData.PlayerDormData:CacheFurnitureChange(mapDecodedChangeInfo["proto.DormItem"])
   PlayerData.BattlePass:ChangeBattlePassExp(mapDecodedChangeInfo["proto.BattlePassExp"])

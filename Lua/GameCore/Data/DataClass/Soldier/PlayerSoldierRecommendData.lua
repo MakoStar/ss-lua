@@ -233,6 +233,21 @@ function PlayerSoldierRecommendData:PreloadSystemRecommendList()
   ForEachTableLine(DataTable.SoldierRecommendBuilds, funcForEachRecommend)
 end
 
+local function ReadEquipIds(tbIds, mapRecommended)
+  local tbResult = {}
+  if type(tbIds) ~= "table" then
+    return tbResult
+  end
+  for i = 1, 3 do
+    local nId = tonumber(tbIds[i])
+    if nId and 0 < nId and ConfigTable.GetData("SoldierEquipment", nId) then
+      table.insert(tbResult, nId)
+      mapRecommended[nId] = true
+    end
+  end
+  return tbResult
+end
+
 function PlayerSoldierRecommendData:CreateSystemRecommendData(mapLineData)
   if mapLineData == nil then
     return nil
@@ -247,7 +262,8 @@ function PlayerSoldierRecommendData:CreateSystemRecommendData(mapLineData)
     sTitle = mapLineData.Title,
     sDesc = mapLineData.Desc or "",
     sVersion = "",
-    bSystemRecommend = true
+    bSystemRecommend = true,
+    mapRecommendedEquip = {}
   }
   mapRecommendData.nBossTemplateId = mapLineData.BossTemplate
   for nIndex = 1, 3 do
@@ -255,6 +271,7 @@ function PlayerSoldierRecommendData:CreateSystemRecommendData(mapLineData)
     if tbCharData ~= nil then
       table.insert(mapRecommendData.charList, {
         nId = tbCharData[1],
+        tbEquipIds = tbCharData[1] and tbCharData[1] > 0 and ReadEquipIds(mapLineData["Front" .. nIndex .. "Equip"], mapRecommendData.mapRecommendedEquip) or nil,
         nStar = tbCharData[2],
         nPositionType = 1,
         nPosIndex = tbCharData[4] or nIndex
@@ -263,9 +280,15 @@ function PlayerSoldierRecommendData:CreateSystemRecommendData(mapLineData)
   end
   local tbBackChar = mapLineData.Back and decodeJson(mapLineData.Back)
   if type(tbBackChar) == "table" then
+    local mapBackEquip = mapLineData.BackEquip
+    if type(mapBackEquip) == "string" and mapBackEquip ~= "" then
+      mapBackEquip = decodeJson(mapBackEquip)
+    end
     for nCharId, nStar in pairs(tbBackChar) do
+      local tbEquip = type(mapBackEquip) == "table" and mapBackEquip[nCharId] or nil
       table.insert(mapRecommendData.charList, {
         nId = tonumber(nCharId),
+        tbEquipIds = ReadEquipIds(tbEquip, mapRecommendData.mapRecommendedEquip),
         nStar = tonumber(nStar),
         nPositionType = 2,
         nPosIndex = 0
@@ -312,16 +335,27 @@ function PlayerSoldierRecommendData:CreateRecommendData(mapReport)
     tbPartner = {},
     tbExtraPartner = {},
     mapReport = mapReport,
-    bSystemRecommend = false
+    bSystemRecommend = false,
+    mapRecommendedEquip = {}
   }
   mapRecommendData.nBossTemplateId = mapReport.BossAbilityId
   local mapChallengeCfg = ConfigTable.GetData("SoldierGradeChallenge", mapReport.GradeChallengeId)
   mapRecommendData.sTitle = mapChallengeCfg and mapChallengeCfg.Name or mapReport.ReportId
   mapRecommendData.sDesc = mapReport.Version or ""
   mapRecommendData.sVersion = mapReport.Version or ""
+  local mapEquipByChessUid = {}
+  for _, equip in ipairs(mapReport.Equipments or {}) do
+    local nUid, nSlot = equip.ChessUID, equip.Slot
+    if nUid and 0 < nUid and nSlot and 1 <= nSlot and nSlot <= 3 then
+      local tbSlots = mapEquipByChessUid[nUid] or {}
+      tbSlots[nSlot] = equip.Tid
+      mapEquipByChessUid[nUid] = tbSlots
+    end
+  end
   for nIndex, mapChess in ipairs(mapReport.Chess or {}) do
     table.insert(mapRecommendData.charList, {
       nId = mapChess.Id,
+      tbEquipIds = ReadEquipIds(0 < (mapChess.Id or 0) and mapEquipByChessUid[mapChess.UID], mapRecommendData.mapRecommendedEquip),
       nStar = mapChess.Star,
       nPositionType = nIndex <= 3 and 1 or 2,
       nPosIndex = nIndex <= 3 and nIndex or 0

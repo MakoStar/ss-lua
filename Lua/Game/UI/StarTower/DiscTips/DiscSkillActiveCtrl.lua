@@ -1,3 +1,4 @@
+local AutoSpeed = require("Game.Adventure.StarTower.StarTowerAutoSpeed")
 local DiscSkillActiveCtrl = class("DiscSkillActiveCtrl", BaseCtrl)
 local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
 local WwiseManger = CS.WwiseAudioManager.Instance
@@ -84,7 +85,8 @@ DiscSkillActiveCtrl._mapEventConfig = {
   OpenNoteDepot = "OnEvent_OpenNoteDepot",
   GamepadUIReopen = "OnEvent_Reopen",
   StarTowerDiscTips = "OnEvent_StarTowerDiscTips",
-  StarTowerAutoAdvanceDiscSkill = "OnEvent_AutoAdvance"
+  StarTowerAutoAdvanceDiscSkill = "OnEvent_AutoAdvance",
+  StarTowerAutoDecisionStateChanged = "OnEvent_AutoDecisionStateChanged"
 }
 DiscSkillActiveCtrl._mapRedDotConfig = {}
 local panel_stage_note = 1
@@ -149,13 +151,15 @@ function DiscSkillActiveCtrl:ShowNoteList(tbParam, callback)
 end
 
 function DiscSkillActiveCtrl:RefreshAllNoteList(tbNoteChange)
+  local LevelData = self._panel.LevelData or PlayerData.StarTower.LevelData
+  local mapNoteTarget = PlayerData.StarTower:GetPreselectionNoteTarget(LevelData and LevelData.mapPreselectionData)
   for k, v in ipairs(self._mapNode.imgNote) do
     local nNoteId = self._panel.tbShowNote[k]
     v.gameObject:SetActive(nNoteId ~= nil)
     if nNoteId ~= nil then
       local tmpCount = v.gameObject.transform:Find("txtNoteCount"):GetComponent("TMP_Text")
       local imgArrow = v.gameObject.transform:Find("imgArrow")
-      NovaAPI.SetTMPText(tmpCount, self.tbNoteList[nNoteId] or 0)
+      NovaAPI.SetTMPText(tmpCount, PlayerData.StarTower:GetNoteCountText(nNoteId, self.tbNoteList[nNoteId], mapNoteTarget))
       imgArrow.gameObject:SetActive(tbNoteChange[nNoteId] ~= nil)
     end
   end
@@ -293,6 +297,7 @@ function DiscSkillActiveCtrl:ShowDiscUpgradeCard()
 end
 
 function DiscSkillActiveCtrl:HidePanel()
+  self._panel.bDiscSkillStageReady = false
   self.bOpen = false
   self._bAutoAdvance = false
   self._bAutoAdvanceScheduled = false
@@ -345,6 +350,10 @@ function DiscSkillActiveCtrl:OnEnable()
 end
 
 function DiscSkillActiveCtrl:OnDisable()
+  self._panel.bDiscSkillStageReady = false
+  self.bOpen = false
+  self._bAutoAdvance = false
+  self._bAutoAdvanceScheduled = false
   for _, v in ipairs(self.tbNoteSkillItemCtrl) do
     self:UnbindCtrlByNode(v)
   end
@@ -356,6 +365,7 @@ function DiscSkillActiveCtrl:OnDisable()
 end
 
 function DiscSkillActiveCtrl:TryAutoAdvance()
+  self._panel.bDiscSkillStageReady = self.bOpen
   if not self._bAutoAdvance or self._bAutoAdvanceScheduled or not self.bOpen then
     return
   end
@@ -365,12 +375,33 @@ function DiscSkillActiveCtrl:TryAutoAdvance()
   end
   self._bAutoAdvanceScheduled = true
   local nSerial = self._nAutoAdvanceSerial or 0
-  self:AddTimer(1, AUTO_ADVANCE_DELAY, function()
+  local tbAnimators = self._mapNode.contentRoot:GetComponentsInChildren(typeof(CS.UnityEngine.Animator))
+  
+  local function IsStageReady()
+    if nSerial ~= (self._nAutoAdvanceSerial or 0) then
+      return true
+    end
+    for i = 0, tbAnimators.Length - 1 do
+      local animator = tbAnimators[i]
+      if animator.isActiveAndEnabled then
+        local state = animator:GetCurrentAnimatorStateInfo(0)
+        if 1 > state.normalizedTime and (state:IsName("DiscSkillActive_in") or state:IsName("DiscSkillActive_item_in") or state:IsName("DiscSkillActive_skill_in") or state:IsName("imgSkillNote_in") or state:IsName("DiscSkillActive_Card")) then
+          return false
+        end
+      end
+    end
+    return true
+  end
+  
+  AutoSpeed.Wait(self, AUTO_ADVANCE_DELAY, function()
+    if nSerial ~= (self._nAutoAdvanceSerial or 0) then
+      return
+    end
     self._bAutoAdvanceScheduled = false
-    if nSerial == (self._nAutoAdvanceSerial or 0) and self._bAutoAdvance and self.bOpen and (self._isAutoEnabledCallback == nil or self._isAutoEnabledCallback()) then
+    if self._bAutoAdvance and self.bOpen and (self._isAutoEnabledCallback == nil or self._isAutoEnabledCallback()) then
       self:OnBtnClick_BtnBg()
     end
-  end, true, true, true)
+  end, IsStageReady)
 end
 
 function DiscSkillActiveCtrl:OnEvent_AutoAdvance(callback, isAutoEnabledCallback)
@@ -379,9 +410,21 @@ function DiscSkillActiveCtrl:OnEvent_AutoAdvance(callback, isAutoEnabledCallback
   end
   self._bAutoAdvance = true
   self._isAutoEnabledCallback = isAutoEnabledCallback
+  if self._panel.bDiscSkillStageReady then
+    self:TryAutoAdvance()
+  end
+end
+
+function DiscSkillActiveCtrl:OnEvent_AutoDecisionStateChanged(mapState)
+  if self._bAutoAdvance and (not mapState.bEnabled or mapState.bPaused) then
+    self._bAutoAdvance = false
+    self._bAutoAdvanceScheduled = false
+    self._nAutoAdvanceSerial = (self._nAutoAdvanceSerial or 0) + 1
+  end
 end
 
 function DiscSkillActiveCtrl:OnBtnClick_BtnBg()
+  self._panel.bDiscSkillStageReady = false
   self._nAutoAdvanceSerial = (self._nAutoAdvanceSerial or 0) + 1
   self._bAutoAdvanceScheduled = false
   if self.nPanelStage == panel_stage_note then
@@ -424,6 +467,11 @@ function DiscSkillActiveCtrl:OnBtnClick_Depot()
 end
 
 function DiscSkillActiveCtrl:OnEvent_ShowDiscSkillActive(tbParam, tbNoteList, callback)
+  if self.bOpen and self.tbParam == tbParam then
+    self.callback = callback
+    return
+  end
+  self._panel.bDiscSkillStageReady = false
   self.tbParam = tbParam
   self.tbNoteList = tbNoteList
   self.tbSkillActive = tbParam.tbDiscSkillAct

@@ -391,6 +391,31 @@ local function _CondFilter_PartnerCount(ctx, tbCurrent, tbParam)
   return {}
 end
 
+local function _CondFilter_HasEquipment(ctx, tbCurrent, tbParam)
+  local nEquipId = tbParam and tonumber(tbParam[1]) or 0
+  if nEquipId == 0 then
+    return {}
+  end
+  local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  if not curLevelData then
+    return {}
+  end
+  local tbResult = {}
+  for idx in pairs(tbCurrent) do
+    local chess = ctx.tbDeployed[idx]
+    if chess and chess.tbEquips then
+      for _, tbEquip in ipairs(chess.tbEquips) do
+        local equip = curLevelData:GetEquipByUid(tbEquip.nUid)
+        if equip and equip.nTid == nEquipId then
+          tbResult[idx] = true
+          break
+        end
+      end
+    end
+  end
+  return tbResult
+end
+
 _RegisterCondition(GameEnum.SoldierClientCond.None, {fnFilter = _CondFilter_None})
 _RegisterCondition(GameEnum.SoldierClientCond.Partner, {fnFilter = _CondFilter_Partner})
 _RegisterCondition(GameEnum.SoldierClientCond.PositionType, {fnFilter = _CondFilter_PositionType})
@@ -399,6 +424,7 @@ _RegisterCondition(GameEnum.SoldierClientCond.SoldierLevel, {fnFilter = _CondFil
 _RegisterCondition(GameEnum.SoldierClientCond.SoldierAttr, {fnFilter = _CondFilter_SoldierAttr})
 _RegisterCondition(GameEnum.SoldierClientCond.SoldierId, {fnFilter = _CondFilter_SoldierId})
 _RegisterCondition(GameEnum.SoldierClientCond.PartnerCount, {fnFilter = _CondFilter_PartnerCount})
+_RegisterCondition(GameEnum.SoldierClientCond.HasEquipment, {fnFilter = _CondFilter_HasEquipment})
 
 local function _ApplyAmendToChess(chess, sKey, nValue)
   if not (chess and chess.mapAttr) or not sKey then
@@ -494,6 +520,9 @@ local function _EffectApply_BattleAttrHalve(ctx, chess, idxChess, tbParam)
   table.insert(ctx.tbBattleAttrHalve[idxChess], sKey)
 end
 
+local function _EffectApply_GrantPartnerMaxEffect(ctx, chess, idxChess, tbParam)
+end
+
 _RegisterEffect(GameEnum.SoldierClientEffect.None, {fnApply = _EffectApply_None})
 _RegisterEffect(GameEnum.SoldierClientEffect.AmendAttr, {fnApply = _EffectApply_AmendAttr})
 _RegisterEffect(GameEnum.SoldierClientEffect.PercentAmendAttr, {fnApply = _EffectApply_PercentAmendAttr})
@@ -501,6 +530,7 @@ _RegisterEffect(GameEnum.SoldierClientEffect.BaseAmendAttr, {fnApply = _EffectAp
 _RegisterEffect(GameEnum.SoldierClientEffect.BasePercentAmendAttr, {fnApply = _EffectApply_BasePercentAmendAttr})
 _RegisterEffect(GameEnum.SoldierClientEffect.PartnerTag, {fnApply = _EffectApply_PartnerTag})
 _RegisterEffect(GameEnum.SoldierClientEffect.BattleAttrHalve, {fnApply = _EffectApply_BattleAttrHalve})
+_RegisterEffect(GameEnum.SoldierClientEffect.GrantPartnerMaxEffect, {fnApply = _EffectApply_GrantPartnerMaxEffect})
 
 local function _TargetSelect_None(ctx, tbCandidates, tbParam)
   return tbCandidates
@@ -837,7 +867,158 @@ local function _AddServerBuffs(ctx, tbServerBuff)
   end
 end
 
-local function _CalcAllDeployedAttrs(tbCharacter, tbActivePartner, tbServerBuff, bIsForBattle)
+local function _AddItemBuffs(ctx, mapItems)
+  if not mapItems then
+    return
+  end
+  local tbInputSet = {}
+  for i = 1, #ctx.tbDeployed do
+    tbInputSet[i] = true
+  end
+  for nItemId, nQty in pairs(mapItems) do
+    if nQty and 0 < nQty then
+      local mapItemCfg = ConfigTable.GetData("SoldierSpecialItem", nItemId)
+      if mapItemCfg and mapItemCfg.ClientBuff then
+        for _, nBuffId in ipairs(mapItemCfg.ClientBuff) do
+          local buff = _ParseBuffConfig(ConfigTable.GetData("SoldierClientBuff", nBuffId))
+          if buff then
+            local tbCandidates = _FilterChessByConditions(ctx, tbInputSet, buff.tbConds)
+            _DispatchBuff(ctx, nBuffId, buff, tbCandidates)
+          end
+        end
+      end
+    end
+  end
+end
+
+local function _GetLineupEquipConfig(tbEquip, curLevelData)
+  local nTid = tbEquip.nTid
+  if (nTid == nil or nTid == 0) and curLevelData ~= nil then
+    local equip = curLevelData:GetEquipByUid(tbEquip.nUid)
+    nTid = equip and equip.nTid
+  end
+  if nTid ~= nil and nTid ~= 0 then
+    return ConfigTable.GetData("SoldierEquipment", nTid)
+  end
+end
+
+local function _IsEquipSoloGrantPartnerMax(cfgEquip)
+  if not cfgEquip or not cfgEquip.ClientBuff then
+    return false
+  end
+  for _, nBuffId in ipairs(cfgEquip.ClientBuff) do
+    local cfgBuff = ConfigTable.GetData("SoldierClientBuff", nBuffId)
+    if cfgBuff then
+      for i = 1, 3 do
+        if cfgBuff["Effect" .. i] == GameEnum.SoldierClientEffect.GrantPartnerMaxEffect then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
+local function _AddEquipmentBuffs(ctx)
+  local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  local tbInputSet = {}
+  for i = 1, #ctx.tbDeployed do
+    tbInputSet[i] = true
+  end
+  for _, chess in ipairs(ctx.tbDeployed) do
+    if chess.tbEquips then
+      for _, tbEquip in ipairs(chess.tbEquips) do
+        local cfgEquip = _GetLineupEquipConfig(tbEquip, curLevelData)
+        if cfgEquip and cfgEquip.ClientBuff then
+          for _, nBuffId in ipairs(cfgEquip.ClientBuff) do
+            local buff = _ParseBuffConfig(ConfigTable.GetData("SoldierClientBuff", nBuffId))
+            if buff then
+              local tbCandidates = _FilterChessByConditions(ctx, tbInputSet, buff.tbConds)
+              _DispatchBuff(ctx, nBuffId, buff, tbCandidates)
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
+local function _ChessHasSoloGrantEquip(chess, curLevelData)
+  if not chess.tbEquips then
+    return false
+  end
+  for _, tbEquip in ipairs(chess.tbEquips) do
+    if _IsEquipSoloGrantPartnerMax(_GetLineupEquipConfig(tbEquip, curLevelData)) then
+      return true
+    end
+  end
+  return false
+end
+
+local function _GetPartnerMaxLevelCfg(nPartnerType)
+  local mapByLevel = CacheTable.GetData("_SoldierPartner", nPartnerType)
+  if not mapByLevel then
+    return 0, nil
+  end
+  local nMaxLevel, cfgMax = 0
+  for nLevel, cfg in pairs(mapByLevel) do
+    if nLevel > nMaxLevel then
+      nMaxLevel = nLevel
+      cfgMax = cfg
+    end
+  end
+  return nMaxLevel, cfgMax
+end
+
+local function _CountChessInPartner(ctx, nPartnerType)
+  local nCount = 0
+  for _, c in ipairs(ctx.tbDeployed) do
+    if c.tbPartnerType and 0 < table.indexof(c.tbPartnerType, nPartnerType) then
+      nCount = nCount + 1
+    end
+  end
+  return nCount
+end
+
+local function _TryDispatchSoloMaxPartner(ctx, nPartnerType, tbInputSet)
+  local nMaxLevel, cfgMax = _GetPartnerMaxLevelCfg(nPartnerType)
+  if not (not (nMaxLevel <= 1) and cfgMax) or not cfgMax.ClientEffect then
+    return
+  end
+  local activated = ctx.tbActivePartner[nPartnerType]
+  if activated and nMaxLevel <= (activated.nLevel or 0) then
+    return
+  end
+  if _CountChessInPartner(ctx, nPartnerType) ~= 1 then
+    return
+  end
+  for _, nBuffId in ipairs(cfgMax.ClientEffect) do
+    if nBuffId and nBuffId ~= 0 then
+      local subBuff = _ParseBuffConfig(ConfigTable.GetData("SoldierClientBuff", nBuffId))
+      if subBuff then
+        local tbCandidates = _FilterChessByConditions(ctx, tbInputSet, subBuff.tbConds)
+        _DispatchBuff(ctx, nBuffId, subBuff, tbCandidates)
+      end
+    end
+  end
+end
+
+local function _AddSoloGrantPartnerBuffs(ctx)
+  local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  local tbInputSet = {}
+  for i = 1, #ctx.tbDeployed do
+    tbInputSet[i] = true
+  end
+  for _, chess in ipairs(ctx.tbDeployed) do
+    if chess.tbPartnerType and _ChessHasSoloGrantEquip(chess, curLevelData) then
+      for _, nPartnerType in ipairs(chess.tbPartnerType) do
+        _TryDispatchSoloMaxPartner(ctx, nPartnerType, tbInputSet)
+      end
+    end
+  end
+end
+
+local function _CalcAllDeployedAttrs(tbCharacter, tbActivePartner, tbServerBuff, mapItems, bIsForBattle)
   if not tbCharacter then
     return nil, nil
   end
@@ -858,6 +1039,9 @@ local function _CalcAllDeployedAttrs(tbCharacter, tbActivePartner, tbServerBuff,
   _AddServerBuffs(ctx, tbServerBuff)
   _AddPartnerBuffs(ctx)
   _AddTechnologyBuffs(ctx)
+  _AddItemBuffs(ctx, mapItems)
+  _AddEquipmentBuffs(ctx)
+  _AddSoloGrantPartnerBuffs(ctx)
   _ApplyOutOfCombatCharGrowth(ctx)
   _ApplyAllBuffEffects(ctx)
   _FinalizeAll(ctx)
@@ -884,9 +1068,9 @@ local function _FindChessAttr(tbDeployed, nId, nStar)
   return nil
 end
 
-function SoldierAttrData.CalcCharacterAttr(nId, nStar, tbCharacter, tbPartner, tbServerBuff, bAddCharGrowth)
+function SoldierAttrData.CalcCharacterAttr(nId, nStar, tbCharacter, tbPartner, tbServerBuff, mapItems, bAddCharGrowth)
   if tbCharacter and 0 < #tbCharacter then
-    local _, tbDeployed = _CalcAllDeployedAttrs(clone(tbCharacter), tbPartner, tbServerBuff, false)
+    local _, tbDeployed = _CalcAllDeployedAttrs(clone(tbCharacter), tbPartner, tbServerBuff, mapItems, false)
     local map = _FindChessAttr(tbDeployed, nId, nStar)
     if map then
       _Finalize(map)
@@ -913,12 +1097,12 @@ function SoldierAttrData.CalcCharacterAttr(nId, nStar, tbCharacter, tbPartner, t
   return _FillAttrForUI(map)
 end
 
-function SoldierAttrData.CalcExtraPartnerTags(tbCharacter, tbPartner, tbServerBuff)
+function SoldierAttrData.CalcExtraPartnerTags(tbCharacter, tbPartner, tbServerBuff, mapItems)
   local mapResult = {}
   if not tbCharacter then
     return mapResult
   end
-  local ctx, tbDeployed = _CalcAllDeployedAttrs(clone(tbCharacter), tbPartner, tbServerBuff)
+  local ctx, tbDeployed = _CalcAllDeployedAttrs(clone(tbCharacter), tbPartner, tbServerBuff, mapItems)
   if not ctx or not tbDeployed then
     return mapResult
   end
@@ -935,10 +1119,10 @@ function SoldierAttrData.CalcExtraPartnerTags(tbCharacter, tbPartner, tbServerBu
   return mapResult
 end
 
-function SoldierAttrData.CalcAttrForBattle(tbCharacter, tbPartner, tbServerBuff)
+function SoldierAttrData.CalcAttrForBattle(tbCharacter, tbPartner, tbServerBuff, mapItems)
   local mapCharAttr = {}
   if tbCharacter then
-    local _, tbDeployed = _CalcAllDeployedAttrs(clone(tbCharacter), tbPartner, tbServerBuff, true)
+    local _, tbDeployed = _CalcAllDeployedAttrs(clone(tbCharacter), tbPartner, tbServerBuff, mapItems, true)
     for _, chess in ipairs(tbDeployed) do
       local map = _FindChessAttr(tbDeployed, chess.nId, chess.nStar)
       if map then
@@ -975,21 +1159,36 @@ function SoldierAttrData.CalcActivePartners(tbChess, tbExtraLevel, tbExtraCount)
   local mapTypeCount = {}
   local nYiyeId = 2501053
   local nYiyeStar = 0
+  local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  
+  local function AddPartnerType(nType, nChessId)
+    if nType == nil or nType <= 0 then
+      return
+    end
+    if mapTypeCount[nType] == nil then
+      mapTypeCount[nType] = {
+        nCount = 0,
+        tbSoldiers = {}
+      }
+    end
+    mapTypeCount[nType].nCount = mapTypeCount[nType].nCount + 1
+    table.insert(mapTypeCount[nType].tbSoldiers, nChessId)
+  end
+  
   if tbChess then
     for _, chess in ipairs(tbChess) do
       if chess.nId and chess.nId ~= 0 then
         local tbPartnerTypes = SoldierAttrData.GetPartnerGroupsByChessId(chess.nId)
         if tbPartnerTypes then
           for _, nType in ipairs(tbPartnerTypes) do
-            if nType and 0 < nType then
-              if mapTypeCount[nType] == nil then
-                mapTypeCount[nType] = {
-                  nCount = 0,
-                  tbSoldiers = {}
-                }
-              end
-              mapTypeCount[nType].nCount = mapTypeCount[nType].nCount + 1
-              table.insert(mapTypeCount[nType].tbSoldiers, chess.nId)
+            AddPartnerType(nType, chess.nId)
+          end
+        end
+        if chess.tbEquips then
+          for _, equip in ipairs(chess.tbEquips) do
+            local cfgEquip = ConfigTable.GetData("SoldierEquipment", equip.nTid)
+            if cfgEquip and cfgEquip.EquipType == GameEnum.SoldierEquipType.AffinityBadge then
+              AddPartnerType(cfgEquip.PartnerType, chess.nId)
             end
           end
         end
@@ -999,13 +1198,10 @@ function SoldierAttrData.CalcActivePartners(tbChess, tbExtraLevel, tbExtraCount)
       end
     end
   end
-  if tbExtraCount == nil and tbExtraLevel == nil then
-    local curLevel = PlayerData.SoldierData:GetCurLevelData()
-    if curLevel ~= nil then
-      local tbServerPartner = curLevel:GetServerPartner()
-      if tbServerPartner ~= nil and next(tbServerPartner) ~= nil then
-        tbExtraCount = tbServerPartner
-      end
+  if tbExtraCount == nil and tbExtraLevel == nil and curLevelData ~= nil then
+    local tbServerPartner = curLevelData:GetServerPartner()
+    if tbServerPartner ~= nil and next(tbServerPartner) ~= nil then
+      tbExtraCount = tbServerPartner
     end
   end
   if tbExtraLevel then
@@ -1057,6 +1253,49 @@ function SoldierAttrData.CalcActivePartners(tbChess, tbExtraLevel, tbExtraCount)
       table.insert(mapTypeCount[nType].tbSoldiers, nYiyeId)
     end
   end
+  local mapEquipLevelOverride = {}
+  if tbChess then
+    for _, chess in ipairs(tbChess) do
+      if chess.nId and chess.nId ~= 0 and chess.tbEquips then
+        local bSoloGrant = false
+        for _, equip in ipairs(chess.tbEquips) do
+          if _IsEquipSoloGrantPartnerMax(ConfigTable.GetData("SoldierEquipment", equip.nTid)) then
+            bSoloGrant = true
+            break
+          end
+        end
+        if bSoloGrant then
+          local setTypes = {}
+          for _, nType in ipairs(SoldierAttrData.GetPartnerGroupsByChessId(chess.nId) or {}) do
+            setTypes[nType] = true
+          end
+          for _, equip in ipairs(chess.tbEquips) do
+            local cfgEquip = ConfigTable.GetData("SoldierEquipment", equip.nTid)
+            if cfgEquip and cfgEquip.EquipType == GameEnum.SoldierEquipType.AffinityBadge then
+              setTypes[cfgEquip.PartnerType] = true
+            end
+          end
+          for nType in pairs(setTypes) do
+            local data = mapTypeCount[nType]
+            if data and data.nCount == 1 then
+              local mapByLevel = CacheTable.GetData("_SoldierPartner", nType)
+              if mapByLevel then
+                local nMaxLevel = 0
+                for nLevel in pairs(mapByLevel) do
+                  if nLevel > nMaxLevel then
+                    nMaxLevel = nLevel
+                  end
+                end
+                if 1 < nMaxLevel then
+                  mapEquipLevelOverride[nType] = nMaxLevel
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
   for nType, data in pairs(mapTypeCount) do
     local nExtraCount = data.nExtraCount or 0
     local nCount = data.nCount + nExtraCount
@@ -1088,6 +1327,11 @@ function SoldierAttrData.CalcActivePartners(tbChess, tbExtraLevel, tbExtraCount)
       nActiveLevel = nActiveLevel + nExtraLevel
       if 0 < nMaxLevel and nMaxLevel < nActiveLevel then
         nActiveLevel = nMaxLevel
+      end
+      if mapEquipLevelOverride[nType] and nActiveLevel < mapEquipLevelOverride[nType] then
+        nActiveLevel = mapEquipLevelOverride[nType]
+        local cfgOverride = mapByLevel[nActiveLevel]
+        nActiveNum = cfgOverride and cfgOverride.Num or nActiveNum
       end
       if 0 < nActiveLevel then
         local cfg = mapByLevel[nActiveLevel]

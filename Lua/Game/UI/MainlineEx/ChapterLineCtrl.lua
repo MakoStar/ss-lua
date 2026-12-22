@@ -52,6 +52,9 @@ function ChapterLineCtrl:Awake()
   self:CacheChapterBranchNode()
   self:Refresh()
   self:AddTimer(1, 0.5, function()
+    if self.bWaitingStoryReward then
+      return
+    end
     if self.bNeedPlayUnlockAnim or self.bNeedPlayBranchAnim then
       if self.bNeedPlayBranchAnim and self.tbNeedPlayUnlockAnimGird[1] ~= nil then
         self.curShouldPlayDepth = self.tbNeedPlayUnlockAnimGird[1].depth
@@ -295,7 +298,7 @@ function ChapterLineCtrl:RefreshGrid(goGrid, gridDepth)
     imgTips.gameObject:SetActive(false)
   end
   if isSpecial and SpecialRoot ~= nil then
-    SpecialRoot.gameObject:SetActive(not bNeedPlayUnlockAnim)
+    SpecialRoot.gameObject:SetActive(not bSelfNeedPlayUnlockAnim and not bShowLockRoot)
   end
   rootTrans.gameObject:SetActive(bUnlock)
   local imgFocus = rootTrans:Find("imgFocus")
@@ -918,7 +921,7 @@ function ChapterLineCtrl:PlayNormalNodeUnlockAnim(nodeInfo, depth)
       rootNode.gameObject:SetActive(true)
     end
     if isSpecial then
-      specialNode.gameObject:SetActive(true)
+      specialNode.gameObject:SetActive(bUnlock)
     end
     local animName = ""
     if isSpecial and bUnlock then
@@ -1064,6 +1067,7 @@ function ChapterLineCtrl:OnClickGrid(avgId)
 end
 
 function ChapterLineCtrl:OnEvent_Story_RewardClosed()
+  self.bWaitingStoryReward = false
   if self.bNeedPlayUnlockAnim or self.bNeedPlayBranchAnim then
     if self.bNeedPlayBranchAnim and self.tbNeedPlayUnlockAnimGird[1] ~= nil then
       self.curShouldPlayDepth = self.tbNeedPlayUnlockAnimGird[1].depth
@@ -1073,6 +1077,7 @@ function ChapterLineCtrl:OnEvent_Story_RewardClosed()
 end
 
 function ChapterLineCtrl:OnEvent_Story_Done(bHasReward)
+  self.bWaitingStoryReward = bHasReward
   if not bHasReward and (self.bNeedPlayUnlockAnim or self.bNeedPlayBranchAnim) then
     if self.bNeedPlayBranchAnim and self.tbNeedPlayUnlockAnimGird[1] ~= nil then
       self.curShouldPlayDepth = self.tbNeedPlayUnlockAnimGird[1].depth

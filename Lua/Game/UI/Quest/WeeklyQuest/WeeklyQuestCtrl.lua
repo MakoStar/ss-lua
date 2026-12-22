@@ -77,16 +77,22 @@ function WeeklyQuestCtrl:RefreshActivityNode()
   NovaAPI.SetTMPText(self._mapNode.txtActValue, self.nActiveCount)
   local bAllComplete = self.nActiveCount >= self.nTotalActiveCount
   self.tbQuestActive = {}
+  local nSeasonId = PlayerData.Quest:GetWeeklyActiveSeasonId()
   
   local function ForeachActivity(mapData)
-    table.insert(self.tbQuestActive, mapData)
+    if mapData.SeasonId == nSeasonId then
+      table.insert(self.tbQuestActive, mapData)
+    end
   end
   
   ForEachTableLine(ConfigTable.Get("WeeklyQuestActive"), ForeachActivity)
   table.sort(self.tbQuestActive, function(a, b)
     return a.Active < b.Active
   end)
-  local nMaxAct = self.tbQuestActive[#self.tbQuestActive].Active
+  for _, node in ipairs(self._mapNode.btnNodeItem) do
+    node.gameObject:SetActive(false)
+  end
+  local nMaxAct = #self.tbQuestActive > 0 and self.tbQuestActive[#self.tbQuestActive].Active or 0
   self.tbCanReceiveAct = {}
   for k, v in ipairs(self.tbQuestActive) do
     if self._mapNode.btnNodeItem[k] ~= nil then
@@ -117,10 +123,10 @@ function WeeklyQuestCtrl:RefreshActivityNode()
       end
     end
   end
-  self._mapNode.btnActReceive.gameObject:SetActive(#self.tbCanReceiveAct > 0)
-  self._mapNode.txtActComplete.gameObject:SetActive(bAllComplete and not (#self.tbCanReceiveAct > 0))
-  self._mapNode.btnActReceiveGray.gameObject:SetActive(not bAllComplete and not (#self.tbCanReceiveAct > 0))
-  local nWidth = math.min(self.nActiveCount / nMaxAct * totalLength, totalLength)
+  self._mapNode.btnActReceive.gameObject:SetActive(0 < #self.tbCanReceiveAct)
+  self._mapNode.txtActComplete.gameObject:SetActive(bAllComplete and not (0 < #self.tbCanReceiveAct))
+  self._mapNode.btnActReceiveGray.gameObject:SetActive(not bAllComplete and not (0 < #self.tbCanReceiveAct))
+  local nWidth = 0 < nMaxAct and math.min(self.nActiveCount / nMaxAct * totalLength, totalLength) or 0
   self._mapNode.rtActProgressFill.sizeDelta = Vector2(nWidth, totalHeight)
 end
 

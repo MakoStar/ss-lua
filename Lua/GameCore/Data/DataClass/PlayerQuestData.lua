@@ -39,6 +39,7 @@ function PlayerQuestData:Init()
   self._mapQuest = {}
   self.tbDailyActives = {}
   self.tbWeeklyActives = {}
+  self.nWeeklyActiveSeasonId = 0
   self.nCurTourGroupOrderIndex = 0
   self.nMaxTourGroupOrderIndex = 0
   self.nMaxTeamFormationGroupIdx = 0
@@ -123,7 +124,8 @@ function PlayerQuestData:InitConfig()
   local function foreachWeeklyActive(mapData)
     self.tbWeeklyActives[mapData.Id] = {
       bReward = false,
-      nActive = mapData.Active
+      nActive = mapData.Active,
+      nSeasonId = mapData.SeasonId
     }
   end
   
@@ -273,6 +275,40 @@ function PlayerQuestData:CheckDailyActiveReceive(nActiveId)
     return self.tbDailyActives[nActiveId].bReward
   end
   return false
+end
+
+function PlayerQuestData:RefreshWeeklyActiveSeason()
+  local curTime = CS.ClientManager.Instance.serverTimeStamp
+  local nMatchId, nMatchStart = 0, -1
+  
+  local function foreachSeason(mapData)
+    local nStart = 0
+    if mapData.StartTime ~= nil and mapData.StartTime ~= "" then
+      nStart = CS.ClientManager.Instance:ISO8601StrToTimeStamp(mapData.StartTime)
+      if nStart > curTime then
+        return
+      end
+    end
+    if mapData.EndTime ~= nil and mapData.EndTime ~= "" then
+      local nEnd = CS.ClientManager.Instance:ISO8601StrToTimeStamp(mapData.EndTime)
+      if nEnd < curTime then
+        return
+      end
+    end
+    if nStart > nMatchStart or nStart == nMatchStart and mapData.Id > nMatchId then
+      nMatchId, nMatchStart = mapData.Id, nStart
+    end
+  end
+  
+  ForEachTableLine(ConfigTable.Get("WeeklyQuestActiveSeason"), foreachSeason)
+  self.nWeeklyActiveSeasonId = nMatchId
+end
+
+function PlayerQuestData:GetWeeklyActiveSeasonId()
+  if NovaAPI.IsEditorPlatform() then
+    printLog("当前周常活跃度赛季：" .. self.nWeeklyActiveSeasonId)
+  end
+  return self.nWeeklyActiveSeasonId
 end
 
 function PlayerQuestData:CheckWeeklyActiveReceive(nActiveId)
@@ -595,7 +631,6 @@ end
 
 function PlayerQuestData:OnQuestProgressChanged(mapData)
   local nCur = mapData.Progress[1] == nil and 0 or mapData.Progress[1].Cur
-  print(string.format("任务进度变更 ID:%d 当前进度:%d 当前状态:%d", mapData.Id, nCur, mapData.Status))
   if QuestType[mapData.Type] == nil then
     return
   end
@@ -1238,6 +1273,7 @@ end
 
 function PlayerQuestData:CacheWeeklyActiveIds(tbIds)
   self.nextWeekRefreshTime = GetNextWeekRefreshTime()
+  self:RefreshWeeklyActiveSeason()
   for _, v in ipairs(tbIds) do
     self.tbWeeklyActives[v].bReward = true
   end
@@ -1336,6 +1372,7 @@ function PlayerQuestData:HandleExpire()
     end
     self.nextWeekRefreshTime = GetNextWeekRefreshTime()
   end
+  self:RefreshWeeklyActiveSeason()
   self:UpdateDailyQuestRedDot()
   self:UpdateWeeklyQuestRedDot()
   self:UpdateBattlePassRedDot()
@@ -1459,7 +1496,9 @@ function PlayerQuestData:UpdateWeeklyQuestRedDot()
     end
   end
   for _, v in pairs(self.tbWeeklyActives) do
-    bActiveReward = bActiveReward or nTotalActiveCount >= v.nActive and v.bReward == false
+    if v.nSeasonId == self.nWeeklyActiveSeasonId then
+      bActiveReward = bActiveReward or nTotalActiveCount >= v.nActive and v.bReward == false
+    end
   end
   local bFuncUnlock = PlayerData.Base:CheckFunctionUnlock(GameEnum.OpenFuncType.WeeklyQuest, false)
   RedDotManager.SetValid(RedDotDefine.Task_Weekly, nil, (bCanReceive or bActiveReward) and bFuncUnlock)

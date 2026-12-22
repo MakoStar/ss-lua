@@ -53,7 +53,8 @@ GameEnum.handbookType = {
   DormSkin = 6,
   DormFurniture = 7,
   StoryReview = 8,
-  BGMPlayer = 9
+  BGMPlayer = 9,
+  DormScene = 10
 }
 GameEnum.roguelikeLevelStyle = {
   CountrySide = 1,
@@ -297,7 +298,8 @@ GameEnum.dynamicLevelType = {
   JointDrill_2 = 5,
   BattlePresetTeamEditor = 6,
   SoldierChess = 7,
-  TraceHunt = 8
+  TraceHunt = 8,
+  TrainingDummy = 9
 }
 GameEnum.mainLineType = {Mainline = 1, Branchline = 2}
 GameEnum.hurtFlashTintType = {
@@ -413,7 +415,8 @@ GameEnum.gachaStorageType = {
   DiscUpCardPool = 3,
   DiscCardPool = 4,
   BeginnerCardPool = 5,
-  CharacterCardRewardPool = 6
+  CharacterCardRewardPool = 6,
+  CharacterUpCardSelectGuaranteePool = 7
 }
 GameEnum.guidetype = {
   ForcedClick = 1,
@@ -577,7 +580,8 @@ GameEnum.itemType = {
   SoldierItem = 18,
   DormFurniture = 19,
   DormHonor = 20,
-  BattlePassExp = 21
+  BattlePassExp = 21,
+  AvatarFrame = 22
 }
 GameEnum.expireType = {
   ExpireMin = 1,
@@ -734,6 +738,14 @@ GameEnum.achievementCond = {
   SoldierSpecificRankWithSeason = 176,
   DormSaveRoom = 177,
   HandbookUnlock = 178,
+  DormFurnitureDecompose = 179,
+  DormFurnitureCraft = 180,
+  ThemeChange = 181,
+  DemonKingSkinChange = 182,
+  DormSetRoomScene = 184,
+  SoldierDiceFailTotalWithSeason = 185,
+  SoldierBossAppearTotalWithSeason = 186,
+  SoldierDiceAllSuccessWithSeason = 187,
   ClientReport = 200,
   TowerBattleTimes = 501,
   TowerBossChallengeSpecificHighRewardWithTotal = 502,
@@ -835,7 +847,8 @@ GameEnum.activityQuestCompleteCond = {
   ActivityMathParkourLevelPassed = 169,
   ActivityPenguinCardClearDifficulty = 170,
   ActivityStoryPass = 173,
-  HandbookUnlock = 178
+  HandbookUnlock = 178,
+  ActivityGingerBreadMaxScore = 183
 }
 GameEnum.chatCond = {
   CharacterAcquire = 5,
@@ -879,6 +892,7 @@ GameEnum.questAcceptCond = {
   TutorialLevelClearSpecific = 120,
   TutorialLevelSpecificClearTotal = 121,
   HandbookUnlock = 178,
+  DormSetRoomScene = 184,
   TowerSpecificDifficultyShopBuyTimes = 514,
   TowerGrowthSpecificNote = 515,
   TowerBookWithSpecificEvent = 517,
@@ -1007,6 +1021,14 @@ GameEnum.questCompleteCond = {
   SoldierSpecificRankWithSeason = 176,
   DormSaveRoom = 177,
   HandbookUnlock = 178,
+  DormFurnitureDecompose = 179,
+  DormFurnitureCraft = 180,
+  ThemeChange = 181,
+  DemonKingSkinChange = 182,
+  DormSetRoomScene = 184,
+  SoldierDiceFailTotalWithSeason = 185,
+  SoldierBossAppearTotalWithSeason = 186,
+  SoldierDiceAllSuccessWithSeason = 187,
   ClientReport = 200,
   TowerBattleTimes = 501,
   TowerBossChallengeSpecificHighRewardWithTotal = 502,
@@ -1621,7 +1643,9 @@ GameEnum.itemStype = {
   DormSkin = 54,
   DormRoom = 55,
   DormLayout = 56,
-  TokenItem = 57
+  TokenItem = 57,
+  SoldierEquip = 58,
+  AvatarFrame = 59
 }
 GameEnum.targetType = {
   AllActor = 1,
@@ -1903,7 +1927,11 @@ GameEnum.questCompleteCondClient = {
   ShiMiao_05 = 11305,
   ShiMiao_06 = 11306,
   ShiMiao_07 = 11307,
-  Cosette_01 = 14201
+  Cosette_01 = 14201,
+  HaSaNa_001 = 14202,
+  HaSaNa_002 = 14203,
+  HaSaNa_003 = 14204,
+  HaSaNa_004 = 14205
 }
 GameEnum.areaEffectOverLimitType = {Replace = 1, NotGenerate = 2}
 GameEnum.CharVoiceType = {
@@ -2430,7 +2458,8 @@ GameEnum.OpenFuncType = {
   Soldier = 37,
   ActivityReview = 38,
   BuildGenerator = 39,
-  FastAdvance = 40
+  FastAdvance = 40,
+  Training = 41
 }
 GameEnum.TowerQuestType = {Core = 1, Normal = 2}
 GameEnum.poolType = {Elite = 1, Boss = 2}
@@ -2686,7 +2715,8 @@ GameEnum.activityThemeType = {
   BreakOut_30104 = 21,
   DustDawn_20104 = 22,
   UnchartedMap_10113 = 23,
-  MapleLeaf_10114 = 24
+  MapleLeaf_10114 = 24,
+  XmasSuspect_20105 = 25
 }
 GameEnum.ActivityLevelType = {
   Explore = 1,
@@ -3154,7 +3184,9 @@ GameEnum.soldierCardUnloadType = {
   GradeChallengeClear = 1,
   FromNodeOnwards = 2,
   AtStage = 3,
-  FromStageOnwards = 4
+  FromStageOnwards = 4,
+  BlockAndLock = 5,
+  TechNodeActivate = 6
 }
 GameEnum.SoldierPositionType = {FightPosition = 1, SupportPosition = 2}
 GameEnum.TraceHuntLogType = {
@@ -3189,7 +3221,8 @@ GameEnum.SoldierClientCond = {
   SoldierLevel = 5,
   SoldierAttr = 6,
   SoldierId = 7,
-  PartnerCount = 8
+  PartnerCount = 8,
+  HasEquipment = 9
 }
 GameEnum.SoldierClientEffectTarget = {
   None = 0,
@@ -3204,7 +3237,16 @@ GameEnum.SoldierClientEffect = {
   PartnerTag = 4,
   BattleAttrHalve = 5,
   BaseAmendAttr = 6,
-  BasePercentAmendAttr = 7
+  BasePercentAmendAttr = 7,
+  GrantPartnerMaxEffect = 8
+}
+GameEnum.SoldierEquipRarity = {
+  White = 1,
+  Green = 2,
+  Blue = 3,
+  Purple = 4,
+  Gold = 5,
+  Color = 6
 }
 GameEnum.soldierEffectLifecycleType = {
   IMMEDIATE = 0,
@@ -3277,7 +3319,30 @@ GameEnum.soldierBuffEffect = {
   PartnerAddShopExp = 38,
   HarvestAddRes = 39,
   HarvestBattleDefeatAddRes = 40,
-  ClientEffectAddGold = 41
+  ClientEffectAddGold = 41,
+  UnlockEquipmentSystem = 42,
+  RollDiceGreatSuccessExtraReward = 43,
+  GainEquipmentSpecificTypeAndNumber = 44,
+  GainSpecificEquipment = 45,
+  GainSpecificSpecialItem = 46,
+  RandomlySwapSpecificTypeEquipment = 47,
+  RandomlyGainDeployedChess = 48,
+  DuplicateFirstPurchaseChessAtNode = 49,
+  DisableInterestGain = 50,
+  DisableBaseCoinGain = 51,
+  DisableWinningStreakGain = 52,
+  DisableLosingStreakGain = 53,
+  DisableBaseExpGain = 54,
+  WinningStreakSet = 55,
+  LosingStreakSet = 56,
+  GainRandomChessByCostAndOnShopUpgrade = 57,
+  ShopRandomRarityPropDouble = 58,
+  GainInterestDouble = 59,
+  GainSpecificChessPoolAndNumber = 60,
+  GainSpecificEquipmentPoolAndNumber = 61,
+  GainSpecificCardPoolAndNumber = 62,
+  GainSpecificSpecialItemPoolAndNumber = 63,
+  NodesPassedAtLevelGainCoin = 64
 }
 GameEnum.soldierBuffEvent = {
   EnterNode = 1,
@@ -3290,7 +3355,8 @@ GameEnum.soldierBuffEvent = {
   ShopSell = 8,
   ResChange = 9,
   ChessMerge = 10,
-  Client = 11
+  Client = 11,
+  ItemChange = 12
 }
 GameEnum.soldierBuffState = {
   NextNodes = 1,
@@ -3311,7 +3377,13 @@ GameEnum.soldierBuffState = {
   CheckBattleCount = 16,
   CheckShopRefreshCount = 17,
   CheckResConsume = 18,
-  CheckResObtain = 19
+  CheckResObtain = 19,
+  CheckPreviousNodePurchaseChess = 20,
+  CheckPreviousNodeConsumableCoin = 21,
+  CheckPreviousNodePurchaseExp = 22,
+  CheckPreviousNodeShopRefresh = 23,
+  CheckWinningStreakCount = 24,
+  CheckLosingStreakCount = 25
 }
 GameEnum.PartnerLevelQuality = {
   None = 0,
@@ -3400,9 +3472,11 @@ GameEnum.MathParkourBuffType = {
 GameEnum.TowerVitaOptionCategories = {
   Potential = 1,
   Shop = 2,
-  Event = 3
+  Event = 3,
+  NotePriority = 4
 }
 GameEnum.TowerVitaOptionType = {
+  None = 0,
   Switch = 1,
   Selector = 2,
   DropList = 3,
@@ -3420,7 +3494,8 @@ GameEnum.SoldierTechBattleEffect = {
   FinalDamageUp = 1,
   FinalDamageReduceUp = 2,
   SkillCritRateUp = 3,
-  SkillFinalDamageUp = 4
+  SkillFinalDamageUp = 4,
+  NormalDamageUp = 5
 }
 GameEnum.ShopType = {
   None = 0,
@@ -3459,7 +3534,12 @@ GameEnum.SoldierStoryOptionCond = {
   EndingUnlocked = 3,
   GradeLevelUnlocked = 4,
   CoinUnlocked = 5,
-  HpUnlocked = 6
+  HpUnlocked = 6,
+  TechNodeActivate = 7,
+  OwnedEquipment = 8,
+  OwnedSpecialItem = 9,
+  UnownedEquipment = 10,
+  UnownedSpecialItem = 11
 }
 GameEnum.SoldierStoryRewardType = {
   GainItem = 1,
@@ -3472,9 +3552,25 @@ GameEnum.SoldierStoryRewardType = {
   GainHiddenCard = 8,
   LoseHp = 9,
   LoseItem = 10,
-  LoseAllCoin = 11
+  LoseAllCoin = 11,
+  GainSpecificChessPoolAndNumber = 12,
+  GainSpecificEquipmentPoolAndNumber = 13,
+  GainSpecificCardPoolAndNumber = 14,
+  GainSpecificSpecialItemPoolAndNumber = 15,
+  GainExp = 16,
+  GainFreeRefreshCount = 17,
+  GainEquipmentSpecificTypeAndNumber = 18,
+  GainSpecificEquipment = 19,
+  GainSpecificSpecialItem = 20
 }
-GameEnum.EndingCondition = {FinalBossDefeated = 1, FinalBossNotDefeated = 2}
+GameEnum.EndingCondition = {
+  FinalBossDefeated = 1,
+  FinalBossNotDefeated = 2,
+  GainCoin = 3,
+  OwnedSpecialItem = 4,
+  OwnedEquipment = 5,
+  UnlockEnding = 6
+}
 GameEnum.SoldierStoryCondFailMode = {Hide = 1, Disable = 2}
 GameEnum.SoldierStoryResultType = {Default = 1, Fail = 2}
 GameEnum.PartnerCatalogue = {Camp = 1, Style = 2}
@@ -3510,5 +3606,48 @@ GameEnum.SoldierDirectDamageType = {
   Partner = 2,
   PassiveSkill = 3,
   Item = 4
+}
+GameEnum.SoldierEquipType = {
+  Common = 1,
+  Uncommon = 2,
+  Special = 3,
+  Signature = 4,
+  AffinityBadge = 5
+}
+GameEnum.SoldierEquipSType = {
+  None = 0,
+  Normal = 1,
+  Growth = 2
+}
+GameEnum.SoldierEquipUnlockType = {
+  FromNodeOnwards = 1,
+  AtStage = 2,
+  FromStageOnwards = 3,
+  BossPersonalityGrade = 4,
+  EndingUnlocked = 5,
+  GradeLevelUnlocked = 6,
+  BlockAndLock = 7
+}
+GameEnum.SoldierItemType = {
+  Consumables = 1,
+  Relic = 2,
+  SlotItem = 3
+}
+GameEnum.SoldierItemSType = {
+  Refactoring = 1,
+  CommonChest = 2,
+  AdvancedChest = 3
+}
+GameEnum.SoldierUseType = {
+  Consumables = 1,
+  Relic = 2,
+  SlotItem = 3
+}
+GameEnum.TrainingType = {BDTraining = 1}
+GameEnum.TrainingSetType = {
+  TrainingLevel = 1,
+  TrainingTime = 2,
+  TrainingEnergy = 3,
+  TrainingCD = 4
 }
 return GameEnum

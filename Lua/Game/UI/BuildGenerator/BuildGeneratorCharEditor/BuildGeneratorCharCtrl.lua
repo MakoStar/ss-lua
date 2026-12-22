@@ -95,6 +95,14 @@ BuildGeneratorCharCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Potential_Preselection_Edit_Save"
   },
+  btnSave2 = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Save"
+  },
+  txtBtnSave2 = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Potential_Preselection_Edit_Save"
+  },
   btnAbandon = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Abandon"
@@ -110,6 +118,14 @@ BuildGeneratorCharCtrl._mapNodeConfig = {
   txtBtnRepair = {
     sComponentName = "TMP_Text",
     sLanguageId = "BuildGenerator_BtnRepair"
+  },
+  btnRecycle = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Recycle"
+  },
+  txtBtnRecycle = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_ClearBtnTitle"
   },
   goPotential = {
     sNodeName = "---potential---"
@@ -150,7 +166,7 @@ BuildGeneratorCharCtrl._mapNodeConfig = {
   },
   goQuantitySelector = {
     sNodeName = "tc_quantity_selector",
-    sCtrlName = "Game.UI.TemplateEx.TemplateQuantitySelectorCtrl"
+    sCtrlName = "Game.UI.BuildGenerator.BuildGeneratorCharEditor.TemplateQuantitySelectorCtrl"
   },
   potentialEmpty = {},
   txt_EmptyPotential = {
@@ -166,12 +182,16 @@ BuildGeneratorCharCtrl._mapNodeConfig = {
     sComponentName = "Animator"
   },
   btnCharListMask = {},
-  txtPotentialPoint = {sComponentName = "TMP_Text"},
+  txtPotentialPoint = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_CharPotentialTotalTitle"
+  },
   txtPotentialPointNum = {sComponentName = "TMP_Text"},
+  txt_PotentialCardTips = {sComponentName = "TMP_Text"},
   rtListFullTips = {},
   TMPRaidUnlockHint = {
     sComponentName = "TMP_Text",
-    sLanguageId = "BuildGeneratorPotential_NeedRepair"
+    sLanguageId = "BuildGenerator_PotentialNeedRepairHint"
   }
 }
 BuildGeneratorCharCtrl._mapEventConfig = {
@@ -214,8 +234,62 @@ function BuildGeneratorCharCtrl:InitSelectList()
 end
 
 function BuildGeneratorCharCtrl:CheckPotentialSpecialCount()
-  if self.bSelectSpecial and self.nSelectSpecialCount >= 2 then
+  if self.nSelectLevel == 0 and self.bSelectSpecial and self.nSelectSpecialCount >= 2 then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Sepcail_Max"))
+    return false
+  end
+  return true
+end
+
+function BuildGeneratorCharCtrl:CheckPotentialTypeCount()
+  if self.nSelectLevel == 0 then
+    local nCharTypeLimit = self.nSelectCharIdx == 1 and self._panel.nTypeLimitMain or self._panel.nTypeLimitSub
+    local mapData = self.tbSelectCharList[self.nSelectCharIdx]
+    local nCurType = 0
+    for nType, tb in ipairs(mapData.tbPotential) do
+      for _, data in ipairs(tb) do
+        if 0 < data.nLevel then
+          nCurType = nCurType + 1
+        end
+      end
+    end
+    if nCharTypeLimit <= nCurType then
+      local nCharId = mapData.nCharId
+      local mapCharCfg = ConfigTable.GetData_Character(nCharId)
+      local sName = mapCharCfg ~= nil and mapCharCfg.Name or ""
+      EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("BuildGenerator_CharPotentialTypeLimit"), sName))
+      return false
+    else
+      return true
+    end
+  end
+  return true
+end
+
+function BuildGeneratorCharCtrl:CheckPotentialLevelLimit()
+  if self.nSelectLevel >= self._panel.nPotentialMaxLevel and self._panel.nPotentialNextNodeId ~= nil then
+    local mapNodeCfgData = ConfigTable.GetData("StarTowerGrowthNode", self._panel.nPotentialNextNodeId)
+    local sNodeName
+    local nLevel = 0
+    if mapNodeCfgData ~= nil then
+      sNodeName = mapNodeCfgData.Name
+      local tbParams = decodeJson(mapNodeCfgData.ClientParams)
+      nLevel = tbParams and tbParams[1] or 0
+    else
+      sNodeName = ""
+    end
+    local sHint = orderedFormat(ConfigTable.GetUIText("BuildGenerator_CharPotentialLevelLimit"), sNodeName, nLevel)
+    EventManager.Hit(EventId.OpenMessageBox, sHint)
+    return false
+  end
+  return true
+end
+
+function BuildGeneratorCharCtrl:CheckTotalCount()
+  local nMax = self.bSelectSpecial and 1 or self._panel.nPotentialMaxLevel
+  if nMax > self.nSelectLevel and self.nSelectLevel >= self._mapNode.goQuantitySelector.nMax then
+    local sHint = orderedFormat(ConfigTable.GetUIText("BuildGenerator_MaxPotentialLevel"))
+    EventManager.Hit(EventId.OpenMessageBox, sHint)
     return false
   end
   return true
@@ -234,7 +308,7 @@ function BuildGeneratorCharCtrl:ChangePanel()
   self._mapNode.btnEdit.gameObject:SetActive(not bSystemPreview)
   self._mapNode.btnShare.gameObject:SetActive(not bSystemPreview)
   self._mapNode.btnDelete.gameObject:SetActive(not bSystemPreview)
-  self._mapNode.btnAbandon.gameObject:SetActive(not bSystemPreview)
+  self._mapNode.btnAbandon.gameObject:SetActive(false)
   self._mapNode.btnSave.gameObject:SetActive((bSystemPreview or not bPreviewMode) and not bSystemPreviewWithTeam)
   if self.nTeamIndex > 0 and self._panel.nPanelType == AllEnum.PreselectionPanelType.Preview then
     local nPreselectionId = PlayerData.Team:GetTeamPreselectionId(self.nTeamIndex)
@@ -347,6 +421,8 @@ function BuildGeneratorCharCtrl:RefreshPotentialList()
     local nCharTotalCountLimit = k == 1 and self._panel.nPotentialCountLimintMain or self._panel.nPotentialCountLimintSub
     if nAllCount > nCharTotalCountLimit then
       sCount = orderedFormat("<color=#ed4d6b>{0}</color>/{1}", nAllCount, nCharTotalCountLimit)
+    elseif nAllCount < nCharTotalCountLimit then
+      sCount = orderedFormat("<color=#ec6d21>{0}</color>/{1}", nAllCount, nCharTotalCountLimit)
     else
       sCount = orderedFormat("{0}/{1}", nAllCount, nCharTotalCountLimit)
     end
@@ -416,6 +492,7 @@ function BuildGeneratorCharCtrl:RefreshSelectPotential(bPlayAnim)
     nLevel = math.max(nLevel, 1)
     local nTotalmax = self.nSelectLevel + nTotalSub
     nMaxLevel = math.min(nTotalmax, nMaxLevel)
+    nMaxLevel = math.min(self._panel.nPotentialMaxLevel, nMaxLevel)
     if nMaxLevel < 0 then
       nMaxLevel = 0
     end
@@ -426,7 +503,11 @@ function BuildGeneratorCharCtrl:RefreshSelectPotential(bPlayAnim)
     if bPlayAnim then
       self._mapNode.animPotentialCard:Play("potentialCardRoot_in", 0, 0)
     end
-    self._mapNode.PotentialCard:SetPotentialItem(self.nSelectId, nLevel, nil, bSimple, nil, 0, AllEnum.PotentialCardType.CharInfo)
+    local mapAdd = PlayerData.Equipment:GetEnhancedPotential(potentialCfg.CharId)
+    local nAdd = mapAdd[self.nSelectId] or 0
+    NovaAPI.SetTMPText(self._mapNode.txt_PotentialCardTips, orderedFormat(ConfigTable.GetUIText("BuildModifier_PotentialPopupTitle2"), nAdd))
+    self._mapNode.txt_PotentialCardTips.gameObject:SetActive(0 < nAdd and 0 < self.nSelectLevel)
+    self._mapNode.PotentialCard:SetPotentialItem(self.nSelectId, self.nSelectLevel == 0 and 1 or nAdd + nLevel, nil, bSimple, nil, 0, AllEnum.PotentialCardType.CharInfo)
     self._mapNode.PotentialCard:ChangeWordRaycast(true)
     self._mapNode.goQuantitySelector.gameObject:SetActive(not self:IsPreviewMode())
     if not self:IsPreviewMode() then
@@ -437,7 +518,7 @@ function BuildGeneratorCharCtrl:RefreshSelectPotential(bPlayAnim)
       end
       
       local function addCallback()
-        return self:CheckPotentialSpecialCount()
+        return self:CheckPotentialSpecialCount() and self:CheckPotentialTypeCount() and self:CheckPotentialLevelLimit() and self:CheckTotalCount()
       end
       
       self._mapNode.goQuantitySelector:Init(callback, self.nSelectLevel, nMaxLevel, false, true, addCallback)
@@ -449,7 +530,15 @@ function BuildGeneratorCharCtrl:RefreshPotentialCount()
   if self.nSelectCharIdx ~= 0 then
     local bSimple = PlayerData.StarTower:GetPotentialDescSimple()
     local nLevel = math.max(self.nSelectLevel, 1)
-    self._mapNode.PotentialCard:SetPotentialItem(self.nSelectId, nLevel, nil, bSimple, nil, 0, AllEnum.PotentialCardType.CharInfo)
+    local nAdd = 0
+    local potentialCfg = ConfigTable.GetData("Potential", self.nSelectId)
+    if potentialCfg ~= nil then
+      local mapAdd = PlayerData.Equipment:GetEnhancedPotential(potentialCfg.CharId)
+      nAdd = mapAdd[self.nSelectId] or 0
+    end
+    NovaAPI.SetTMPText(self._mapNode.txt_PotentialCardTips, orderedFormat(ConfigTable.GetUIText("BuildModifier_PotentialPopupTitle2"), nAdd))
+    self._mapNode.txt_PotentialCardTips.gameObject:SetActive(0 < nAdd and 0 < self.nSelectLevel)
+    self._mapNode.PotentialCard:SetPotentialItem(self.nSelectId, self.nSelectLevel == 0 and 1 or nAdd + nLevel, nil, bSimple, nil, 0, AllEnum.PotentialCardType.CharInfo)
     self._mapNode.PotentialCard:ChangeWordRaycast(true)
     if self._mapNode.PotentialList[self.nSelectCharIdx] ~= nil then
       self._mapNode.PotentialList[self.nSelectCharIdx]:RefreshPotentialLevel(self.nSelectId, self.nSelectLevel, self.nLastSelectLevel)
@@ -475,6 +564,8 @@ function BuildGeneratorCharCtrl:RefreshPotentialCount()
       local sCount
       if nAllCount > nCharTotalCountLimit then
         sCount = orderedFormat("<color=#ed4d6b>{0}</color>/{1}", nAllCount, nCharTotalCountLimit)
+      elseif nAllCount < nCharTotalCountLimit then
+        sCount = orderedFormat("<color=#ec6d21>{0}</color>/{1}", nAllCount, nCharTotalCountLimit)
       else
         sCount = orderedFormat("{0}/{1}", nAllCount, nCharTotalCountLimit)
       end
@@ -603,10 +694,12 @@ function BuildGeneratorCharCtrl:ClosePanel(bCloseList)
 end
 
 function BuildGeneratorCharCtrl:Awake()
-  self.nTeamIndex = 0
-  self.sPresetName = ""
-  self.bShowCharList = false
-  self.initPreselectData = {}
+  if self.tbSelectCharList == nil then
+    self.nTeamIndex = 0
+    self.sPresetName = ""
+    self.bShowCharList = false
+    self.initPreselectData = {}
+  end
   self._panel.nPanelType = AllEnum.PreselectionPanelType.Create
 end
 
@@ -676,26 +769,83 @@ function BuildGeneratorCharCtrl:OpenPanel()
   self:RefreshContent()
   self:SetTotalCount()
   self:SetNeedRepair()
+  self:ResetListScrollPos()
+end
+
+function BuildGeneratorCharCtrl:ResetListScrollPos()
+  if self.bShowCharList then
+    self._mapNode.goCharList:ResetScrollPos()
+  end
+  local scrPotential = self._mapNode.rtPotentialContent:GetComponentInParent(typeof(CS.UnityEngine.UI.ScrollRect))
+  
+  local function reset()
+    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+    if scrPotential ~= nil then
+      scrPotential.verticalNormalizedPosition = 1
+    end
+  end
+  
+  cs_coroutine.start(reset)
+end
+
+function BuildGeneratorCharCtrl:RestorePanel()
+  if self.tbSelectCharList == nil or self.curPreselectData == nil then
+    return
+  end
+  local goCharList = self._mapNode.goCharList
+  local tbListChar
+  if self.bShowCharList and goCharList.curChar ~= nil then
+    tbListChar = clone(goCharList.curChar)
+  end
+  self.gameObject:SetActive(true)
+  goCharList.gameObject:SetActive(self.bShowCharList)
+  self._mapNode.btnCharListMask.gameObject:SetActive(self.bShowCharList)
+  self._mapNode.PotentialDepotItem.gameObject:SetActive(false)
+  self._mapNode.btnUse.gameObject:SetActive(self.tbBuildChar ~= nil)
+  self.nSelectId = nil
+  self.nSelectCharIdx = 0
+  self.nSelectLevel = 0
+  self.nLastSelectLevel = 0
+  self:RefreshContent()
+  self:SetTotalCount()
+  self:SetNeedRepair()
+  if tbListChar ~= nil then
+    goCharList:ShowList(tbListChar)
+  end
 end
 
 function BuildGeneratorCharCtrl:CheckCharNeedAdjust()
   for i = 1, 3 do
     local mapData = self.tbSelectCharList[i]
+    local nCharId = self.tbSelectCharList[i].nCharId
+    local mapCharData = PlayerData.Char:GetCharDataByTid(nCharId)
+    if mapCharData == nil and nCharId ~= 0 then
+      return true, 1
+    end
     if mapData ~= nil then
       local nTotalType = 0
       local nTotalCount = 0
       local nCharTotalCountLimit = i == 1 and self._panel.nPotentialCountLimintMain or self._panel.nPotentialCountLimintSub
       local nCharTypeLimit = i == 1 and self._panel.nTypeLimitMain or self._panel.nTypeLimitSub
-      for nType, tb in ipairs(mapData.tbPotential) do
-        for _, data in ipairs(tb) do
-          if 0 < data.nLevel then
-            nTotalType = nTotalType + 1
-            nTotalCount = nTotalCount + data.nLevel
+      if mapData.tbPotential ~= nil then
+        for nType, tb in ipairs(mapData.tbPotential) do
+          for _, data in ipairs(tb) do
+            if data.nLevel > self._panel.nPotentialMaxLevel then
+              return true, 2
+            end
+            if 0 < data.nLevel then
+              nTotalType = nTotalType + 1
+              nTotalCount = nTotalCount + data.nLevel
+            end
           end
         end
-      end
-      if nCharTotalCountLimit < nTotalCount or nCharTypeLimit < nTotalType then
-        return true
+        if nCharTypeLimit < nTotalType then
+          return true, 3
+        end
+        if nCharTotalCountLimit < nTotalCount then
+          return true, 4
+        end
       end
     end
   end
@@ -706,6 +856,8 @@ function BuildGeneratorCharCtrl:SetNeedRepair()
   local bNeedRepair = self:CheckCharNeedAdjust()
   self._mapNode.rtListFullTips:SetActive(bNeedRepair)
   self._mapNode.btnRepair.gameObject:SetActive(bNeedRepair)
+  self._mapNode.btnSave2.gameObject:SetActive(not bNeedRepair)
+  self._mapNode.btnSave.gameObject:SetActive(bNeedRepair)
 end
 
 function BuildGeneratorCharCtrl:OnBtnClick_Repair()
@@ -774,6 +926,14 @@ function BuildGeneratorCharCtrl:OnBtnClick_Repair()
           break
         end
         target.nLevel = 0
+      end
+      local nPanelMaxLevel = self._panel.nPotentialMaxLevel
+      if nPanelMaxLevel ~= nil then
+        for _, data in ipairs(tbAll) do
+          if nPanelMaxLevel < data.nLevel then
+            data.nLevel = nPanelMaxLevel
+          end
+        end
       end
       for _, data in ipairs(tbAll) do
         if data.nLevel > data.nMaxLevel then
@@ -847,6 +1007,36 @@ function BuildGeneratorCharCtrl:OnBtnClick_Preference()
   end
 end
 
+function BuildGeneratorCharCtrl:OnBtnClick_Recycle()
+  if self:IsPreviewMode() then
+    return
+  end
+  
+  local function ConfirmCallback()
+    for i = 1, 3 do
+      local mapData = self.tbSelectCharList[i]
+      for _, tb in ipairs(mapData.tbPotential or {}) do
+        for _, data in ipairs(tb) do
+          data.nLevel = 0
+        end
+      end
+      mapData.nTotalCount = 0
+    end
+    self.nSelectLevel = 0
+    self.nLastSelectLevel = 0
+    self:RefreshContent()
+    self:SetTotalCount()
+    self:SetNeedRepair()
+  end
+  
+  local msg = {
+    nType = AllEnum.MessageBox.Confirm,
+    sContent = ConfigTable.GetUIText("BuildGenerator_ClearPotentialTips"),
+    callbackConfirm = ConfirmCallback
+  }
+  EventManager.Hit(EventId.OpenMessageBox, msg)
+end
+
 function BuildGeneratorCharCtrl:GetSaveCharPotential()
   local tbCharPotential = {}
   for _, mapData in ipairs(self.tbSelectCharList) do
@@ -902,13 +1092,13 @@ function BuildGeneratorCharCtrl:NormalizeShareCode(sShareCode)
 end
 
 function BuildGeneratorCharCtrl:GetSavedSystemPreviewPreselection()
-  local sSystemShareCode = self:NormalizeShareCode(self.curPreselectData and self.curPreselectData.sShareCode)
+  local sSystemShareCode = self.curPreselectData and self.curPreselectData.sShareCode ~= nil and self:NormalizeShareCode(PlayerData.PotentialPreselection:PackShareCode(self.curPreselectData)) or nil
   if sSystemShareCode == nil then
     return nil
   end
   local tbAllPreselectionList = PlayerData.PotentialPreselection:GetPreselectionList()
   for _, mapPreselection in ipairs(tbAllPreselectionList) do
-    local sShareCode = self:NormalizeShareCode(PlayerData.PotentialPreselection:PackPotentialData(mapPreselection.tbCharPotential))
+    local sShareCode = self:NormalizeShareCode(PlayerData.PotentialPreselection:PackShareCode(mapPreselection))
     if sShareCode == sSystemShareCode then
       return mapPreselection
     end
@@ -926,8 +1116,10 @@ function BuildGeneratorCharCtrl:SetTotalCount()
   end
   local nTotalLimit = self._panel.nPotentialCountLimintSub * 2 + self._panel.nPotentialCountLimintMain
   local sCount
-  if nTotalCount ~= nTotalLimit then
+  if nTotalCount > nTotalLimit then
     sCount = orderedFormat("<color=#ed4d6b>{0}</color>/{1}", nTotalCount, nTotalLimit)
+  elseif nTotalCount < nTotalLimit then
+    sCount = orderedFormat("<color=#ec6d21>{0}</color>/{1}", nTotalCount, nTotalLimit)
   else
     sCount = orderedFormat("{0}/{1}", nTotalCount, nTotalLimit)
   end
@@ -951,7 +1143,7 @@ end
 
 function BuildGeneratorCharCtrl:OnBtnClick_Share()
   if self.initPreselectData ~= nil and next(self.initPreselectData) ~= nil then
-    local sCode = PlayerData.PotentialPreselection:PackPotentialData(self.initPreselectData.tbCharPotential)
+    local sCode = PlayerData.PotentialPreselection:PackShareCode(self.initPreselectData)
     if sCode ~= nil then
       CS.UnityEngine.GUIUtility.systemCopyBuffer = sCode
       EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Share_Suc"))
@@ -965,6 +1157,12 @@ function BuildGeneratorCharCtrl:OnBtnClick_Delete()
 end
 
 function BuildGeneratorCharCtrl:OnBtnClick_Save()
+  local bNeedAd, nReason = self:CheckCharNeedAdjust()
+  if bNeedAd then
+    local sReason = ConfigTable.GetUIText("BuildGenerator_CharSaveErr_" .. nReason)
+    EventManager.Hit(EventId.OpenMessageBox, sReason)
+    return
+  end
   self._panel.mapCharInfo = {}
   for i = 1, 3 do
     if self.tbSelectCharList[i] ~= nil then
@@ -972,8 +1170,8 @@ function BuildGeneratorCharCtrl:OnBtnClick_Save()
       self._panel.mapCharInfo[i].nTid = self.tbSelectCharList[i].nCharId
       local nTotalCount = 0
       local tbPotential = {}
-      local nType = 0
-      for nType, tb in ipairs(self.tbSelectCharList[i].tbPotential) do
+      local nTypeCount = 0
+      for _, tb in ipairs(self.tbSelectCharList[i].tbPotential) do
         for _, data in ipairs(tb) do
           if 0 < data.nLevel then
             table.insert(tbPotential, {
@@ -981,13 +1179,13 @@ function BuildGeneratorCharCtrl:OnBtnClick_Save()
               nLevel = data.nLevel
             })
             nTotalCount = nTotalCount + data.nLevel
-            nType = nType + 1
+            nTypeCount = nTypeCount + 1
           end
         end
       end
       self._panel.mapCharInfo[i].nPotentialCount = nTotalCount
       self._panel.mapCharInfo[i].tbPotentials = tbPotential
-      self._panel.mapCharInfo[i].nTypeCount = nType
+      self._panel.mapCharInfo[i].nTypeCount = nTypeCount
     else
       self._panel.mapCharInfo[i] = {}
       self._panel.mapCharInfo[i].nTid = 0
@@ -1003,7 +1201,7 @@ end
 function BuildGeneratorCharCtrl:OnBtnClick_Abandon()
   local msg = {
     nType = AllEnum.MessageBox.Confirm,
-    sContent = ConfigTable.GetUIText("Potential_Preselection_Abandon_Edit"),
+    sContent = ConfigTable.GetUIText("BuildGenerator_AbandonCharPotentialHint"),
     callbackConfirm = function()
       self:OpenPanel()
     end
@@ -1030,9 +1228,11 @@ function BuildGeneratorCharCtrl:OnEvent_SelectPreselectionChar(tbChar)
     if tbChar[i] == nil then
       self.tbSelectCharList[i].nCharId = 0
       self.tbSelectCharList[i].tbPotential = nil
+      self.tbSelectCharList[i].nTotalCount = 0
     elseif self.tbSelectCharList[i].nCharId == 0 or self.tbSelectCharList[i].nCharId ~= tbChar[i] then
       self.tbSelectCharList[i].nCharId = tbChar[i]
       self.tbSelectCharList[i].tbPotential = nil
+      self.tbSelectCharList[i].nTotalCount = 0
     end
   end
   self:RefreshCharList()
@@ -1045,9 +1245,11 @@ function BuildGeneratorCharCtrl:OnEvent_CloseCharList(tbChar)
         self.tbSelectCharList[i].nCharId = 0
         
         self.tbSelectCharList[i].tbPotential = nil
+        self.tbSelectCharList[i].nTotalCount = 0
       elseif self.tbSelectCharList[i].nCharId == 0 or self.tbSelectCharList[i].nCharId ~= tbChar[i] then
         self.tbSelectCharList[i].nCharId = tbChar[i]
         self.tbSelectCharList[i].tbPotential = nil
+        self.tbSelectCharList[i].nTotalCount = 0
       end
     end
     self._mapNode.btnCharListMask.gameObject:SetActive(false)
@@ -1058,11 +1260,13 @@ function BuildGeneratorCharCtrl:OnEvent_CloseCharList(tbChar)
       nAnimLen = 0.05
     end
     self._mapNode.animCharList:Play("charList_out")
-    EventManager.Hit(EventId.TemporaryBlockInput, nAnimLen)
-    self:AddTimer(1, nAnimLen, function()
+    EventManager.Hit(EventId.TemporaryBlockInput, 0.26)
+    self:AddTimer(1, 0.26, function()
       self._mapNode.goCharList:CloseList()
       self.bShowCharList = false
       self:RefreshContent()
+      self:SetTotalCount()
+      self:SetNeedRepair()
     end, true, true, true)
   end
   
@@ -1070,7 +1274,7 @@ function BuildGeneratorCharCtrl:OnEvent_CloseCharList(tbChar)
   for k, v in ipairs(self.tbSelectCharList) do
     local nCharId = v.nCharId
     if tbChar[k] ~= nCharId and v.nCharId ~= 0 then
-      local mapCharData = PlayerData.Char:GetCharDataByTid(v)
+      local mapCharData = PlayerData.Char:GetCharDataByTid(v.nCharId)
       if mapCharData ~= nil then
         table.insert(tbChangeChar, nCharId)
       end
@@ -1133,13 +1337,21 @@ function BuildGeneratorCharCtrl:OnEvent_Back(nPanelId)
         end
       end
       if bCloseCharList then
+        for _, v in ipairs(self.tbSelectCharList) do
+          if v.nCharId ~= nil and v.nCharId ~= 0 and PlayerData.Char:GetCharDataByTid(v.nCharId) == nil then
+            bCloseCharList = false
+            break
+          end
+        end
+      end
+      if bCloseCharList then
         self._mapNode.btnCharListMask.gameObject:SetActive(false)
         local nAnimLen = NovaAPI.GetAnimClipLength(self._mapNode.animCharList, {
           "charList_out"
         })
         self._mapNode.animCharList:Play("charList_out")
-        EventManager.Hit(EventId.TemporaryBlockInput, nAnimLen)
-        self:AddTimer(1, nAnimLen, function()
+        EventManager.Hit(EventId.TemporaryBlockInput, 0.26)
+        self:AddTimer(1, 0.26, function()
           self._mapNode.goCharList:CloseList()
           self.bShowCharList = false
         end, true, true, true)
@@ -1150,7 +1362,7 @@ function BuildGeneratorCharCtrl:OnEvent_Back(nPanelId)
     if bChange then
       local msg = {
         nType = AllEnum.MessageBox.Confirm,
-        sContent = ConfigTable.GetUIText("Potential_Preselection_UnSave_Tip"),
+        sContent = ConfigTable.GetUIText("BuildGenerator_CharPotentialUnSaveHint"),
         callbackConfirm = function()
           self._panel:CloseCharEditor()
         end
@@ -1177,7 +1389,7 @@ function BuildGeneratorCharCtrl:OnEvent_BackHome(nPanelId)
     if bChange then
       local msg = {
         nType = AllEnum.MessageBox.Confirm,
-        sContent = ConfigTable.GetUIText("Potential_Preselection_UnSave_Tip"),
+        sContent = ConfigTable.GetUIText("BuildGenerator_CharPotentialUnSaveHint"),
         callbackConfirm = function()
           PanelManager.Home()
         end

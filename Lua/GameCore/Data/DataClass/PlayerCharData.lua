@@ -180,6 +180,9 @@ function PlayerCharData:ProcessTableData()
   self._tbCharPotential = {}
   
   local function foreachPotential(mapData)
+    if mapData.Id == 166 then
+      local a = 1
+    end
     local nCharId = mapData.Id
     self._tbCharPotential[nCharId] = {}
     self._tbCharPotential[nCharId].master = {}
@@ -190,6 +193,9 @@ function PlayerCharData:ProcessTableData()
         local mapCfg = ConfigTable.GetData("Potential", v)
         local mapItemCfg = ConfigTable.GetData("Item", v)
         if mapCfg ~= nil and mapItemCfg ~= nil then
+          if mapCfg.Build == 0 then
+            printError("Potential  " .. v .. "   Build字段没填")
+          end
           if insertTb[mapCfg.Build] == nil then
             insertTb[mapCfg.Build] = {}
           end

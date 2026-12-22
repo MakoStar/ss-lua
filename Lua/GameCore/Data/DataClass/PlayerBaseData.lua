@@ -29,6 +29,7 @@ function PlayerBaseData:Init()
   self._nNewbie = nil
   self._nCreateTime = nil
   self._nHeadIconId = nil
+  self._nHeadFrameId = nil
   self._nHashtag = nil
   self._sSignature = nil
   self._nShowSkinId = nil
@@ -159,6 +160,7 @@ function PlayerBaseData:CacheAccInfo(mapData)
     self._nNewbie = mapData.Newbie
     self._nCreateTime = mapData.CreateTime
     self._nHeadIconId = mapData.HeadIcon
+    self._nHeadFrameId = mapData.AvatorFrame
     self._nHashtag = mapData.Hashtag
     self._sSignature = mapData.Signature
     self._nShowSkinId = mapData.SkinId
@@ -388,6 +390,14 @@ end
 
 function PlayerBaseData:GetPlayerHeadId()
   return self._nHeadIconId
+end
+
+function PlayerBaseData:ChangePlayerHeadFrameId(nId)
+  self._nHeadFrameId = nId
+end
+
+function PlayerBaseData:GetPlayerHeadFrameId()
+  return self._nHeadFrameId
 end
 
 function PlayerBaseData:GetPlayerCreatTime()

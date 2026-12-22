@@ -14,8 +14,10 @@ end
 
 function SoldierHandbookBossCtrl:Clear()
   if self.tbItemCtrl ~= nil then
-    for _, v in ipairs(self.tbItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbItemCtrl = {}
   end

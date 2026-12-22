@@ -1,9 +1,9 @@
 local PenguinCard = class("PenguinCard")
 local PenguinCardUtils = require("Game.UI.Play_PenguinCard.PenguinCardUtils")
 
-function PenguinCard:ctor(nId)
+function PenguinCard:ctor(nId, nGrowthLayer)
   self:Clear()
-  self:Init(nId)
+  self:Init(nId, nGrowthLayer)
 end
 
 function PenguinCard:Upgrade(nAddLevel)
@@ -158,14 +158,14 @@ function PenguinCard:ResetTurnTrigger()
   end
 end
 
-function PenguinCard:Trigger(nTriggerPhase, mapTriggerSource, callback)
+function PenguinCard:Trigger(nTriggerPhase, mapTriggerSource, callback, mapAuraResult, nAideId)
   if not PenguinCardUtils.CheckTriggerLimit(self.nTriggerLimit, self.tbTriggerLimitParam, self.nTriggerCount, self.nRoundTriggerCount) then
     return false
   end
   if nTriggerPhase ~= self.nTriggerPhase then
     return false
   end
-  local bAble = PenguinCardUtils.CheckTriggerAble(self.nTriggerType, self.tbTriggerParam, self.nTriggerProbability, mapTriggerSource, self.nEffectType)
+  local bAble = PenguinCardUtils.CheckTriggerAble(self, mapTriggerSource, mapAuraResult, nAideId or self.nGroupId)
   if not bAble then
     return false
   end

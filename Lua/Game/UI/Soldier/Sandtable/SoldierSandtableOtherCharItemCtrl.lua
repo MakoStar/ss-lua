@@ -62,6 +62,10 @@ function SoldierSandtableOtherCharItemCtrl:SetData(otherChessData, nIndex)
   self._mapNode.rayDragEvent.gameObject:SetActive(false)
 end
 
+function SoldierSandtableOtherCharItemCtrl:SetForgeInputEnable(bEnable)
+  NovaAPI.SetComponentEnable(self._mapNode.drag, bEnable)
+end
+
 function SoldierSandtableOtherCharItemCtrl:GetItemBtnInstanceId()
   return self._mapNode.rayDragEvent.gameObject:GetInstanceID()
 end
@@ -150,7 +154,7 @@ function SoldierSandtableOtherCharItemCtrl:OnBtnClick_Char()
     nStar = self.otherChessData.nStar,
     nPositionType = AllEnum.SoldierPositionType.Other
   }
-  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self.gameObject.transform, chessData)
+  EventManager.Hit("SoldierCharTips_RequestOpen", chessData)
 end
 
 return SoldierSandtableOtherCharItemCtrl

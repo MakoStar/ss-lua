@@ -71,11 +71,63 @@ Avg_7_MajorChoiceCtrl._mapNodeConfig = {
     sComponentName = "Animator"
   },
   txtTips = {sComponentName = "TMP_Text"},
-  txtTips_ = {sComponentName = "TMP_Text"}
+  txtTips_ = {sComponentName = "TMP_Text"},
+  cgBgRole_dark = {
+    sNodeName = "----bg_role_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animRole_dark = {
+    sNodeName = "----bg_role_dark----",
+    sComponentName = "Animator"
+  },
+  trOffset = {
+    sNodeName = "Offset_data",
+    sComponentName = "Transform"
+  },
+  imgBody = {sComponentName = "Image"},
+  imgFace = {sComponentName = "Image"},
+  goEmoji = {sNodeName = "Emoji"},
+  cgCard_dark = {
+    sNodeName = "----card_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animCard_dark = {
+    sNodeName = "----card_dark----",
+    sComponentName = "Animator"
+  },
+  btnOpenClue = {
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_OpenCluePanel"
+  },
+  tmpClueTitle = {sComponentName = "TMP_Text"},
+  redDot_Clue = {},
+  tbBtnOption = {
+    nCount = 2,
+    sNodeName = "btnOption",
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_MajorChoice_2"
+  },
+  tbTmpOptionTitle = {
+    nCount = 2,
+    sNodeName = "tmpOptionTitle",
+    sComponentName = "TMP_Text"
+  },
+  goPrompt = {nCount = 2, sNodeName = "imgPrompt"},
+  tbTmpPromptTitle = {
+    nCount = 2,
+    sNodeName = "tmpPromptTitle",
+    sComponentName = "TMP_Text"
+  }
 }
 Avg_7_MajorChoiceCtrl._mapEventConfig = {
   GamepadUIChange = "OnEvent_GamepadUIChange",
-  [EventId.AvgSpeedUp] = "OnEvent_AvgSpeedUp"
+  [EventId.AvgSpeedUp] = "OnEvent_AvgSpeedUp",
+  [EventId.AvgOpenClueListBtnEnable] = "OnEvent_AvgOpenClueListBtnEnable"
+}
+Avg_7_MajorChoiceCtrl._mapRedDotConfig = {
+  [RedDotDefine.AvgClue] = {
+    sNodeName = "redDot_Clue"
+  }
 }
 
 function Avg_7_MajorChoiceCtrl:Awake()
@@ -139,10 +191,13 @@ function Avg_7_MajorChoiceCtrl:Awake()
   }
   self.tbDesc = {}
   self.tbLogData = {}
+  self.nMajorUIType = 0
 end
 
 function Avg_7_MajorChoiceCtrl:OnEnable()
   self:AddGamepadUINode()
+  local bOpenClueListBtnVisible = PlayerData.Avg:IsClueListVisible()
+  self._mapNode.btnOpenClue.gameObject:SetActive(bOpenClueListBtnVisible == true)
 end
 
 function Avg_7_MajorChoiceCtrl:OnDisable()
@@ -279,12 +334,22 @@ function Avg_7_MajorChoiceCtrl:OnEvent_AvgSpeedUp(nRate)
   end
   self:OnEvent_AvgSpeedUp_Timer(nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.animBgRole, nRate)
+  NovaAPI.SetAnimatorSpeed(self._mapNode.animRole_dark, nRate)
+  NovaAPI.SetAnimatorSpeed(self._mapNode.animCard_dark, nRate)
   for index, value in ipairs(self.tbAnimChoice) do
     NovaAPI.SetAnimatorSpeed(value, nRate)
   end
 end
 
+function Avg_7_MajorChoiceCtrl:OnEvent_AvgOpenClueListBtnEnable()
+  self._mapNode.btnOpenClue.gameObject:SetActive(true)
+end
+
 function Avg_7_MajorChoiceCtrl:SetMajorChoice(tbParam)
+  self.nMajorUIType = tbParam[36] or 0
+  if self.nMajorUIType == 1 then
+    return self:SetMajorChoice_2(tbParam)
+  end
   local AvgUIText = require(GetAvgLuaRequireRoot(self._panel.nCurLanguageIdx) .. "Preset/AvgUIText")
   EventManager.Hit(EventId.AvgResetSpeed, true)
   EventManager.Hit(EventId.AvgAllMenuBtnEnable, false)
@@ -327,7 +392,7 @@ function Avg_7_MajorChoiceCtrl:SetMajorChoice(tbParam)
     local bIsChosen, bIsChosen_Temp = AvgData:IsChosen(self._panel.sAvgId, self.nCurGroupId, i)
     self.D_bABC = self.D_bABC == true and bIsChosen == true
     local bDisableBE = false
-    if tbType[i] == 1 and table.indexof(self._panel.tbBEIndex, i) > 0 then
+    if tbType[i] == 1 and 0 < table.indexof(self._panel.tbBEIndex, i) then
       bDisableBE = true
     end
     local bDisable = tbType[i] == 2
@@ -335,7 +400,7 @@ function Avg_7_MajorChoiceCtrl:SetMajorChoice(tbParam)
       self.tbGoChoice[i]:SetActive(false)
     else
       self.tbGoChoice[i]:SetActive(true)
-      local nIconIndex = tbIconBg[i] + 1
+      local nIconIndex = (tonumber(tbIconBg[i]) or 0) + 1
       if bIsUnlock ~= true then
         nIconIndex = 0
       end
@@ -420,7 +485,7 @@ function Avg_7_MajorChoiceCtrl:SetMajorChoice(tbParam)
     if ENABLE_D_CHOSED ~= nil then
       self.D_b1stAnim = ENABLE_D_CHOSED == false
     end
-    local nIconIndex = tbIconBg[4] + 1
+    local nIconIndex = (tonumber(tbIconBg[4]) or 0) + 1
     self._color[4] = self._COLOR[nIconIndex] or "#FFFFFF"
     if self.tbGoChoice[4] == nil then
       self.tbGoChoice[4] = goD
@@ -551,6 +616,100 @@ function Avg_7_MajorChoiceCtrl:SetMajorChoice(tbParam)
   return -1
 end
 
+function Avg_7_MajorChoiceCtrl:SetMajorChoice_2(tbParam)
+  local bOpenClueListBtnVisible = PlayerData.Avg:IsClueListVisible()
+  self._mapNode.btnOpenClue.gameObject:SetActive(bOpenClueListBtnVisible == true)
+  local AvgUIText = require(GetAvgLuaRequireRoot(self._panel.nCurLanguageIdx) .. "Preset/AvgUIText")
+  NovaAPI.SetTMPText(self._mapNode.tmpClueTitle, AvgUIText.Clue)
+  EventManager.Hit(EventId.AvgResetSpeed, true)
+  EventManager.Hit(EventId.AvgAllMenuBtnEnable, false)
+  EventManager.Hit(EventId.AvgClearTalk)
+  self.nCurGroupId = tbParam[1]
+  self.tbDesc = {
+    tbParam[5],
+    tbParam[12]
+  }
+  local tbUnlockCondition = {
+    tbParam[6],
+    tbParam[13]
+  }
+  self.tbEvId = {
+    tbParam[7],
+    tbParam[14]
+  }
+  local tbType = {
+    tbParam[8],
+    tbParam[15]
+  }
+  local sContent = tbParam[26]
+  local sVoice = tbParam[27]
+  local sAvgCharId = tbParam[35]
+  self:_SetLoopChoiceRole(sAvgCharId, tbParam[23], tbParam[24], tbParam[25])
+  local nLanguageIndex = self._panel.nCurLanguageIdx
+  for i = 1, 2 do
+    local sContent = string.gsub(self.tbDesc[i], "==RT==", "\n")
+    NovaAPI.SetTMPText(self._mapNode.tbTmpOptionTitle[i], sContent)
+    local bIsChosen, bIsChosen_Temp = AvgData:IsChosen(self._panel.sAvgId, self.nCurGroupId, i)
+    local bIsUnlock = AvgData:IsUnlock(tbUnlockCondition[i])
+    local bDisableBE = tbType[i] == 1 and table.indexof(self._panel.tbBEIndex, i) > 0
+    local bDisable = tbType[i] == 2
+    local sPrompt = AvgUIText.AVG_ImportantChoice_Choosed
+    if bDisableBE then
+      sPrompt = AvgUIText.AVG_ImportantChoice_BE
+    elseif bDisable then
+      sPrompt = AvgUIText.AVG_ImportantChoice_Disable
+    end
+    NovaAPI.SetTMPText(self._mapNode.tbTmpPromptTitle[i], sPrompt)
+    self._mapNode.goPrompt[i]:SetActive(bIsChosen == true or bIsChosen_Temp == true or bDisableBE or bDisable)
+    self._mapNode.tbBtnOption[i].interactable = bIsUnlock == true and not bDisableBE and not bDisable
+  end
+  self._mapNode.cgBgRole_dark.gameObject:SetActive(true)
+  self._mapNode.cgCard_dark.gameObject:SetActive(true)
+  GamepadUIManager.SetVirtualMouseEnabled("AVG", true)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgBgRole_dark, 1)
+  NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgBgRole_dark, true)
+  NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgBgRole_dark, true)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgCard_dark, 1)
+  NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgCard_dark, true)
+  NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgCard_dark, true)
+  self._mapNode.animRole_dark:Play("bg_role_dark_in")
+  self._mapNode.animCard_dark:Play("card_dark_in")
+  EventManager.Hit(EventId.TemporaryBlockInput, 0.9)
+  local sequence = DOTween.Sequence()
+  sequence:AppendInterval(0.1)
+  sequence:AppendCallback(dotween_callback_handler(self, self._ForceClearAll))
+  sequence:SetUpdate(true)
+  WwiseAudioMgr:PlaySound("Mode_20105_story_inter_2pick1")
+  NovaAPI.SetScreenSleepTimeout(false)
+  return -1
+end
+
+function Avg_7_MajorChoiceCtrl:_SetLoopChoiceRole(sAvgCharId, sBody, sFace, sEmoji)
+  sAvgCharId = AdjustMainRoleAvgCharId(sAvgCharId)
+  local sResAvgCharId = self._panel:GetAvgCharReuseRes(sAvgCharId)
+  local spBody, spFace, v3OffsetPos, v3OffsetScale, spBlackBody = self:GetAvgPortrait(sResAvgCharId, sBody, sFace)
+  self._mapNode.trOffset.localPosition = Vector3(v3OffsetPos.x, v3OffsetPos.y - Settings.DESIGN_SCREEN_RESOLUTION_HEIGHT * 0.5, 0)
+  self._mapNode.trOffset.localScale = v3OffsetScale
+  NovaAPI.SetImageSpriteAsset(self._mapNode.imgBody, spBody)
+  NovaAPI.SetImageSpriteAsset(self._mapNode.imgFace, spFace)
+  delChildren(self._mapNode.goEmoji)
+  if type(sEmoji) == "string" and sEmoji ~= "" and sEmoji ~= "close" and sEmoji ~= "none" then
+    local trEmoji = self._mapNode.goEmoji.transform
+    local rtEmoji = self._mapNode.goEmoji:GetComponent("RectTransform")
+    local sFullPath = string.format("UI/Avg/AnimEmoji/%s.prefab", sEmoji)
+    local goEmojiIns = self:CreatePrefabInstance(sFullPath, trEmoji)
+    local animator = goEmojiIns:GetComponent("Animator")
+    if animator ~= nil then
+      animator:SetTrigger("tIn")
+      NovaAPI.SetAnimatorSpeed(animator, self._panel.nSpeedRate or 1)
+    end
+    local v3OffSetPosEmoji, v3OffsetScaleEmoji = self:GetAvgPortraitEmojiOffsetData(sResAvgCharId, sBody, self._panel:GetCharEmojiIndex(sEmoji))
+    rtEmoji.anchoredPosition3D = Vector3(v3OffSetPosEmoji.x, v3OffSetPosEmoji.y - Settings.DESIGN_SCREEN_RESOLUTION_HEIGHT * 0.5, 0)
+    rtEmoji.localScale = v3OffsetScaleEmoji
+    self._panel:PlayCharEmojiSound(sEmoji)
+  end
+end
+
 function Avg_7_MajorChoiceCtrl:SetMajorChoiceJumpTo(tbParam)
   EventManager.Hit(EventId.AvgResetSpeed, false)
   EventManager.Hit(EventId.AvgAllMenuBtnEnable, true)
@@ -575,6 +734,7 @@ end
 
 function Avg_7_MajorChoiceCtrl:GetEvidence(tbParam)
   local sEvId = tbParam[1]
+  local bMustRead = tbParam[2]
   if type(sEvId) == "string" and sEvId ~= "" then
     AvgData:MarkEvId(sEvId)
   end
@@ -582,7 +742,10 @@ function Avg_7_MajorChoiceCtrl:GetEvidence(tbParam)
 end
 
 function Avg_7_MajorChoiceCtrl:OnBtnClick_MajorChoice(btn)
-  if self.nChosenIdx > 0 then
+  if self.nMajorUIType ~= 0 then
+    return
+  end
+  if 0 < self.nChosenIdx then
     self:ClearSelect()
     self._mapNode.btnConfirm.gameObject:SetActive(false)
     local sAudioConfirm = "ui_avg_choice_confirm"
@@ -646,6 +809,42 @@ function Avg_7_MajorChoiceCtrl:_DoClickMajorChoice()
     NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgBgRole, false)
     self._panel:SetMajorChoiceJumpTo(self.nCurGroupId, self.nChosenIdx)
   end
+end
+
+function Avg_7_MajorChoiceCtrl:OnBtnClick_MajorChoice_2(btn, nIndex)
+  if self.nMajorUIType ~= 1 then
+    return
+  end
+  self.nChosenIdx = nIndex
+  WwiseAudioMgr:PlaySound("ui_avg_choice_confirm")
+  self.tbLogData.nType = AllEnum.AvgLogType.Choice
+  self.tbLogData.sAvgId = nil
+  self.tbLogData.sContent = ProcAvgTextContent(self.tbDesc[nIndex], self._panel.nCurLanguageIdx)
+  self.tbLogData.sVoice = nil
+  EventManager.Hit(EventId.AvgMarkLog, self.tbLogData)
+  self._mapNode.animRole_dark:Play("bg_role_dark_out")
+  self._mapNode.animCard_dark:Play("card_dark_out" .. tostring(nIndex))
+  EventManager.Hit(EventId.TemporaryBlockInput, 0.9)
+  self:AddTimer(1, 0.2, "_DoClickMajorChoice_2", true, true, true)
+end
+
+function Avg_7_MajorChoiceCtrl:_DoClickMajorChoice_2()
+  if self:GetPanelId() == PanelId.AvgST then
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgBgRole_dark, 0)
+    NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgBgRole_dark, false)
+    NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgBgRole_dark, false)
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgCard_dark, 0)
+    NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgCard_dark, false)
+    NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgCard_dark, false)
+    self._mapNode.cgBgRole_dark.gameObject:SetActive(false)
+    self._mapNode.cgCard_dark.gameObject:SetActive(false)
+    GamepadUIManager.SetVirtualMouseEnabled("AVG", false)
+    self._panel:SetMajorChoiceJumpTo(self.nCurGroupId, self.nChosenIdx)
+  end
+end
+
+function Avg_7_MajorChoiceCtrl:OnBtnClick_OpenCluePanel()
+  EventManager.Hit(EventId.AvgOpenClueListUI)
 end
 
 function Avg_7_MajorChoiceCtrl:AddGamepadUINode()

@@ -1,4 +1,6 @@
 local GachaCoverCtrl_DiscUp = class("GachaCoverCtrl_DiscUp", BaseCtrl)
+local nExchangePoolId = 20166
+local nExchangePageId = 5
 GachaCoverCtrl_DiscUp._mapNodeConfig = {
   root = {
     sNodeName = "----SafeAreaRoot----",
@@ -24,9 +26,31 @@ GachaCoverCtrl_DiscUp._mapNodeConfig = {
   },
   imgFes = {}
 }
-GachaCoverCtrl_DiscUp._mapEventConfig = {}
+GachaCoverCtrl_DiscUp._mapEventConfig = {
+  [EventId.CoinResChange] = "RefreshExchangeCount"
+}
 
 function GachaCoverCtrl_DiscUp:Awake()
+  local trFourthSlot = self._mapNode.imgOutfit[2].transform.parent:Find("imgOutfit4")
+  if trFourthSlot then
+    self.imgOutfit4 = trFourthSlot:GetComponent("Image")
+  end
+  local trExchange = self._mapNode.root:Find("btn_Exchange")
+  if trExchange then
+    local trContent = trExchange:Find("AnimRoot")
+    self.btnExchange = trExchange:GetComponent("UIButton")
+    self.txtExchange = trContent:Find("txt_Exchange"):GetComponent(typeof(CS.TMPro.TMP_Text))
+    self.txtExchangeNum = trContent:Find("txt_ExchangeNum"):GetComponent(typeof(CS.TMPro.TMP_Text))
+    self.imgExchange = trContent:Find("imgBg/iconRing"):GetComponent("Image")
+    
+    function self.onExchangeClick()
+      if not PlayerData.Gacha:CheckPoolOpen(self.nId) then
+        EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Activity_End_Notice"))
+        return
+      end
+      EventManager.Hit(EventId.OpenPanel, PanelId.Mall, AllEnum.MallToggle.Shop, nExchangePageId)
+    end
+  end
 end
 
 function GachaCoverCtrl_DiscUp:FadeIn()
@@ -36,6 +60,10 @@ function GachaCoverCtrl_DiscUp:FadeOut()
 end
 
 function GachaCoverCtrl_DiscUp:OnEnable()
+  if self.btnExchange then
+    self.btnExchange.onClick:AddListener(self.onExchangeClick)
+    self:RefreshExchangeCount()
+  end
   local btnDetail1, btnDetail2, btnDetail3, btnDetail4
   
   local function func_MarkAllNode(trRoot)
@@ -102,11 +130,12 @@ function GachaCoverCtrl_DiscUp:OnEnable()
       btn.onClick:AddListener(callback4)
     end
   end
-  self.tbMainDiscId = {}
-  self.tbSubDiscId = {}
 end
 
 function GachaCoverCtrl_DiscUp:OnDisable()
+  if self.btnExchange then
+    self.btnExchange.onClick:RemoveListener(self.onExchangeClick)
+  end
 end
 
 function GachaCoverCtrl_DiscUp:OnDestroy()
@@ -121,6 +150,19 @@ function GachaCoverCtrl_DiscUp:PlayInAnim()
 end
 
 function GachaCoverCtrl_DiscUp:SetCover(nId)
+  self.nId = nId
+  if self.btnExchange then
+    local mapPage = nId == nExchangePoolId and ConfigTable.GetData("MallShopPage", nExchangePageId)
+    local nCoinId = mapPage and mapPage.ShopCoin[1]
+    self.btnExchange.gameObject:SetActive(not not nCoinId)
+    if nCoinId and self.nExchangeCoinId ~= nCoinId then
+      self:SetPngSprite(self.imgExchange, ConfigTable.GetData_Item(nCoinId).Icon)
+      local sTitleId = DataTable.UIText.GachaCover_GoExchange and "GachaCover_GoExchange" or "ExchangeShop"
+      NovaAPI.SetTMPText(self.txtExchange, ConfigTable.GetUIText(sTitleId))
+    end
+    self.nExchangeCoinId = nCoinId
+    self:RefreshExchangeCount()
+  end
   local nAupMissing = PlayerData.Gacha:GetAupMissTimesById(nId)
   local mapGachaData = ConfigTable.GetData("Gacha", nId)
   if mapGachaData ~= nil then
@@ -164,54 +206,54 @@ function GachaCoverCtrl_DiscUp:SetCover(nId)
       self._mapNode.imgTimeBg:SetActive(false)
     end
     local mapPkgData = ConfigTable.Get("GachaPkg")
-    if mapPkgData ~= nil then
+    local nHistoryPkgId = mapGachaData.AHistoryUpTypePKg or 0
+    local nHistoryDiscId
+    local tbSubDiscId = {}
+    self.nMainDiscId = nil
+    if mapPkgData then
       ForEachTableLine(mapPkgData, function(mapData)
         if mapData.PkgId == mapGachaData.ATypeUpPkg then
-          table.insert(self.tbMainDiscId, mapData.GoodsId)
+          self.nMainDiscId = self.nMainDiscId or mapData.GoodsId
         elseif mapData.PkgId == mapGachaData.BTypeUpPkg then
-          table.insert(self.tbSubDiscId, mapData.GoodsId)
+          table.insert(tbSubDiscId, mapData.GoodsId)
+        end
+        if 0 < nHistoryPkgId and mapData.PkgId == nHistoryPkgId and 0 < mapData.Weight then
+          nHistoryDiscId = nHistoryDiscId or mapData.GoodsId
         end
       end)
     end
-    if self.tbMainDiscId[1] ~= nil then
-      local cfgDataItem = ConfigTable.GetData_Item(self.tbMainDiscId[1])
-      local cfgDataDisc = ConfigTable.GetData("Disc", self.tbMainDiscId[1])
-      if cfgDataItem ~= nil and cfgDataDisc ~= nil then
-        self:SetPngSprite(self._mapNode.imgOutfit[2], cfgDataItem.Icon .. AllEnum.OutfitIconSurfix.Item)
-        local imgProperty = self._mapNode.imgOutfit[2].transform:Find("imgProperty"):GetComponent("Image")
-        local sName = AllEnum.ElementIconType.Icon .. cfgDataDisc.EET
-        self:SetAtlasSprite(imgProperty, "12_rare", sName)
-        local imgStar = self._mapNode.imgOutfit[2].transform:Find("imgRare"):GetComponent("Image")
-        self:SetSprite_FrameColor(imgStar, 1, AllEnum.FrameType_New.Text)
-        local sTitle = orderedFormat(ConfigTable.GetUIText("Gacha_Cover_UpItemTitle") or "", cfgDataItem.Title)
-        NovaAPI.SetTMPText(self._mapNode.TMPNpcName, sTitle)
-        self:SetAtlasSprite(self._mapNode.iconProprety, "12_rare", AllEnum.Star_Element[cfgDataDisc.EET].icon)
+    local tbOutfit = self._mapNode.imgOutfit
+    self:SetDiscSlot(tbOutfit[2], self.nMainDiscId)
+    if self.imgOutfit4 and nHistoryDiscId then
+      self:SetDiscSlot(tbOutfit[1], nHistoryDiscId)
+      self:SetDiscSlot(tbOutfit[3], tbSubDiscId[1])
+      self:SetDiscSlot(self.imgOutfit4, tbSubDiscId[2])
+    else
+      self:SetDiscSlot(tbOutfit[1], tbSubDiscId[1])
+      self:SetDiscSlot(tbOutfit[3], tbSubDiscId[2])
+      if self.imgOutfit4 then
+        self.imgOutfit4.gameObject:SetActive(false)
       end
     end
-    if self.tbSubDiscId[1] ~= nil then
-      local cfgDataItem = ConfigTable.GetData_Item(self.tbSubDiscId[1])
-      local cfgDataDisc = ConfigTable.GetData("Disc", self.tbSubDiscId[1])
-      if cfgDataItem ~= nil and cfgDataDisc ~= nil then
-        self:SetPngSprite(self._mapNode.imgOutfit[1], cfgDataItem.Icon .. AllEnum.OutfitIconSurfix.Item)
-        local imgProperty = self._mapNode.imgOutfit[1].transform:Find("imgProperty"):GetComponent("Image")
-        local sName = AllEnum.ElementIconType.Icon .. cfgDataDisc.EET
-        self:SetAtlasSprite(imgProperty, "12_rare", sName)
-        local imgStar = self._mapNode.imgOutfit[1].transform:Find("imgRare"):GetComponent("Image")
-        self:SetSprite_FrameColor(imgStar, 2, AllEnum.FrameType_New.Text)
-      end
-    end
-    if self.tbSubDiscId[2] ~= nil then
-      local cfgDataItem = ConfigTable.GetData_Item(self.tbSubDiscId[2])
-      local cfgDataDisc = ConfigTable.GetData("Disc", self.tbSubDiscId[2])
-      if cfgDataItem ~= nil and cfgDataDisc ~= nil then
-        self:SetPngSprite(self._mapNode.imgOutfit[3], cfgDataItem.Icon .. AllEnum.OutfitIconSurfix.Item)
-        local imgProperty = self._mapNode.imgOutfit[3].transform:Find("imgProperty"):GetComponent("Image")
-        local sName = AllEnum.ElementIconType.Icon .. cfgDataDisc.EET
-        self:SetAtlasSprite(imgProperty, "12_rare", sName)
-        local imgStar = self._mapNode.imgOutfit[3].transform:Find("imgRare"):GetComponent("Image")
-        self:SetSprite_FrameColor(imgStar, 2, AllEnum.FrameType_New.Text)
-      end
-    end
+  end
+end
+
+function GachaCoverCtrl_DiscUp:SetDiscSlot(imgOutfit, nDiscId)
+  local mapItem = nDiscId and ConfigTable.GetData_Item(nDiscId)
+  local mapDisc = nDiscId and ConfigTable.GetData("Disc", nDiscId)
+  imgOutfit.gameObject:SetActive(mapItem ~= nil and mapDisc ~= nil)
+  if not mapItem or not mapDisc then
+    return
+  end
+  self:SetPngSprite(imgOutfit, mapItem.Icon .. AllEnum.OutfitIconSurfix.Item)
+  local imgProperty = imgOutfit.transform:Find("imgProperty"):GetComponent("Image")
+  self:SetAtlasSprite(imgProperty, "12_rare", AllEnum.ElementIconType.Icon .. mapDisc.EET)
+  local imgStar = imgOutfit.transform:Find("imgRare"):GetComponent("Image")
+  self:SetSprite_FrameColor(imgStar, mapItem.Rarity, AllEnum.FrameType_New.Text)
+  if imgOutfit == self._mapNode.imgOutfit[2] then
+    local sTitle = orderedFormat(ConfigTable.GetUIText("Gacha_Cover_UpItemTitle") or "", mapItem.Title)
+    NovaAPI.SetTMPText(self._mapNode.TMPNpcName, sTitle)
+    self:SetAtlasSprite(self._mapNode.iconProprety, "12_rare", AllEnum.Star_Element[mapDisc.EET].icon)
   end
 end
 
@@ -222,10 +264,17 @@ function GachaCoverCtrl_DiscUp:DisableCover()
 end
 
 function GachaCoverCtrl_DiscUp:OnBtnClick_ShowDiscUpMainDetail()
-  if #self.tbMainDiscId < 1 then
+  if not self.nMainDiscId then
     return
   end
-  EventManager.Hit(EventId.OpenPanel, PanelId.DiscSample, self.tbMainDiscId[1])
+  EventManager.Hit(EventId.OpenPanel, PanelId.DiscSample, self.nMainDiscId)
+end
+
+function GachaCoverCtrl_DiscUp:RefreshExchangeCount(nChangedId)
+  if self.nExchangeCoinId and (not nChangedId or nChangedId == self.nExchangeCoinId) then
+    local nCount = PlayerData.Item:GetItemCountByID(self.nExchangeCoinId)
+    NovaAPI.SetTMPText(self.txtExchangeNum, "x" .. nCount)
+  end
 end
 
 return GachaCoverCtrl_DiscUp

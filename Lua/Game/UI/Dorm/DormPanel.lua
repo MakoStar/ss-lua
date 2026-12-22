@@ -277,7 +277,7 @@ function DormPanel:SetDormBGM()
     end
   else
     local mapRoomInfo = self.mapDormRoomInfo[self.nCurRoom]
-    if mapRoomInfo ~= 0 then
+    if mapRoomInfo ~= nil then
       local nBGM = mapRoomInfo.DiscId
       if 0 < nBGM then
         local mapIPCfg = ConfigTable.GetData("DiscIP", nBGM)

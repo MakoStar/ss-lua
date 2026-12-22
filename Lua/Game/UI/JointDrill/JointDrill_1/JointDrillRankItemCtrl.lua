@@ -7,6 +7,7 @@ JointDrillRankItemCtrl._mapNodeConfig = {
   },
   imgBtnMask = {},
   imgHead = {sComponentName = "Image"},
+  imgHeadFrame = {sComponentName = "Image"},
   txtPlayerName = {sComponentName = "TMP_Text"},
   txtTitle = {
     sComponentName = "TMP_Text",
@@ -74,6 +75,11 @@ function JointDrillRankItemCtrl:RefreshRankItem(mapRankData)
   local mapCfg = ConfigTable.GetData("PlayerHead", mapRankData.HeadIcon)
   if mapCfg ~= nil then
     self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  end
+  local nHeadFrameId = mapRankData.AvatarFrame
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgHeadFrame, mapFrameCfg.Icon)
   end
   self:RefreshHonorTitle(mapRankData.Honors)
   if mapRankData.TitlePrefix == 0 or mapRankData.TitleSuffix == 0 then
@@ -166,6 +172,11 @@ function JointDrillRankItemCtrl:RefreshSelfRank(mapSelfRank)
     local mapCfg = ConfigTable.GetData("PlayerHead", nHeadId)
     if mapCfg ~= nil then
       self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+    end
+    local nHeadFrameId = PlayerData.Base:GetPlayerHeadFrameId()
+    local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+    if mapFrameCfg ~= nil then
+      self:SetPngSprite(self._mapNode.imgHeadFrame, mapFrameCfg.Icon)
     end
     local tbCurHonorTitle = PlayerData.Base:GetPlayerHonorTitle()
     self:RefreshHonorTitle(tbCurHonorTitle)

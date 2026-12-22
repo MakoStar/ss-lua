@@ -1,5 +1,8 @@
 local PlayerPotentialPreselectionData = class("PlayerPotentialPreselectionData")
 local TimerManager = require("GameCore.Timer.TimerManager")
+local DISC_COUNT = 6
+local PREFER_BITS_PER_CHAR = 12
+local PREFER_CHAR_COUNT = 3
 local saveCD = 5
 
 function PlayerPotentialPreselectionData:Init()
@@ -18,19 +21,173 @@ function PlayerPotentialPreselectionData:CreateNewPreselection(mapNetData)
     for _, data in ipairs(v.Potentials) do
       table.insert(tbPotential, {
         nId = data.Id,
-        nLevel = data.Level
+        nLevel = data.Level,
+        bPrefer = false
       })
     end
     table.insert(tbCharPotential, {nCharId = nCharId, tbPotential = tbPotential})
   end
+  local tbCharIds = {}
+  for k, v in ipairs(tbCharPotential) do
+    tbCharIds[k] = v.nCharId
+  end
+  local tbPrefer = self:DecodePotentialPreference(mapNetData.PotentialPreference, tbCharIds)
+  for k, v in ipairs(tbCharPotential) do
+    for _, data in ipairs(v.tbPotential) do
+      data.bPrefer = tbPrefer[k][data.nId] == true and data.nLevel > 0
+    end
+  end
+  local tbDisc = {}
+  for i = 1, DISC_COUNT do
+    tbDisc[i] = mapNetData.DiscIds and mapNetData.DiscIds[i] or 0
+  end
+  local tbNote = {}
+  for _, v in ipairs(mapNetData.SubNoteSkills or {}) do
+    if v.Qty ~= nil and 0 < v.Qty then
+      table.insert(tbNote, {
+        nId = v.Tid,
+        nCount = v.Qty
+      })
+    end
+  end
+  table.sort(tbNote, function(a, b)
+    return a.nId < b.nId
+  end)
   mapPotential = {
     nId = mapNetData.Id,
     sName = mapNetData.Name,
     bPreference = mapNetData.Preference,
     tbCharPotential = tbCharPotential,
+    tbDisc = tbDisc,
+    tbNote = tbNote,
     nTimestamp = mapNetData.Timestamp
   }
   return mapPotential
+end
+
+function PlayerPotentialPreselectionData:PackDiscMsg(msgData, mapDiscData)
+  if mapDiscData == nil then
+    return
+  end
+  local tbDiscIds = {}
+  for i = 1, DISC_COUNT do
+    tbDiscIds[i] = mapDiscData.tbDisc and mapDiscData.tbDisc[i] or 0
+  end
+  local tbSubNoteSkills = {}
+  for _, v in ipairs(mapDiscData.tbNote or {}) do
+    if 0 < v.nCount then
+      table.insert(tbSubNoteSkills, {
+        Tid = v.nId,
+        Qty = v.nCount
+      })
+    end
+  end
+  msgData.DiscIds = tbDiscIds
+  msgData.SubNoteSkills = tbSubNoteSkills
+end
+
+function PlayerPotentialPreselectionData:GetPreferPotentialIds(nCharId, nIndex)
+  local tbIds = {}
+  local cfg = ConfigTable.GetData("CharPotential", nCharId)
+  if cfg ~= nil then
+    local tbNormal = nIndex == 1 and cfg.MasterNormalPotentialIds or cfg.AssistNormalPotentialIds
+    for _, nId in ipairs(tbNormal) do
+      table.insert(tbIds, nId)
+    end
+    for _, nId in ipairs(cfg.CommonPotentialIds) do
+      table.insert(tbIds, nId)
+    end
+  end
+  if #tbIds > PREFER_BITS_PER_CHAR then
+    printError(string.format("角色 %s 可偏好潜能数量 %d 超过 %d，超出部分不能记录偏好", tostring(nCharId), #tbIds, PREFER_BITS_PER_CHAR))
+  end
+  return tbIds
+end
+
+function PlayerPotentialPreselectionData:GetPreferByteLen()
+  return math.ceil(PREFER_CHAR_COUNT * PREFER_BITS_PER_CHAR / 8)
+end
+
+function PlayerPotentialPreselectionData:EncodePotentialPreference(tbCharIds, fnIsPrefer)
+  local tbBit = {}
+  local bHasPrefer = false
+  for k = 1, PREFER_CHAR_COUNT do
+    local tbIds = (tbCharIds[k] or 0) ~= 0 and self:GetPreferPotentialIds(tbCharIds[k], k) or {}
+    for i = 1, PREFER_BITS_PER_CHAR do
+      local nId = tbIds[i]
+      local nBit = nId ~= nil and fnIsPrefer(k, nId) and 1 or 0
+      if nBit == 1 then
+        bHasPrefer = true
+      end
+      table.insert(tbBit, nBit)
+    end
+  end
+  local tbChar = {}
+  for i = 1, #tbBit, 8 do
+    local nByte = 0
+    for j = 0, 7 do
+      nByte = nByte * 2 + (tbBit[i + j] or 0)
+    end
+    table.insert(tbChar, string.char(nByte))
+  end
+  return table.concat(tbChar), bHasPrefer
+end
+
+function PlayerPotentialPreselectionData:DecodePotentialPreference(sBytes, tbCharIds)
+  local tbPrefer = {}
+  for k = 1, PREFER_CHAR_COUNT do
+    tbPrefer[k] = {}
+  end
+  if type(sBytes) ~= "string" or sBytes == "" then
+    return tbPrefer
+  end
+  local nBitCount = #sBytes * 8
+  for k = 1, PREFER_CHAR_COUNT do
+    local nCharId = tbCharIds[k] or 0
+    if nCharId ~= 0 then
+      for i, nId in ipairs(self:GetPreferPotentialIds(nCharId, k)) do
+        if i > PREFER_BITS_PER_CHAR then
+          break
+        end
+        local nBitIndex = (k - 1) * PREFER_BITS_PER_CHAR + (i - 1)
+        if nBitCount > nBitIndex then
+          local nByte = string.byte(sBytes, (nBitIndex >> 3) + 1)
+          if nByte >> 7 - (nBitIndex & 7) & 1 == 1 then
+            tbPrefer[k][nId] = true
+          end
+        end
+      end
+    end
+  end
+  return tbPrefer
+end
+
+function PlayerPotentialPreselectionData:PackPreferenceMsg(msgData, tbCharPotential)
+  local tbNetCharPotential = {}
+  local tbCharIds = {}
+  local tbPrefer = {}
+  for k, v in ipairs(tbCharPotential or {}) do
+    tbCharIds[k] = v.CharId
+    tbPrefer[k] = {}
+    local tbPotential = {}
+    for _, data in ipairs(v.Potentials or {}) do
+      table.insert(tbPotential, {
+        Id = data.Id,
+        Level = data.Level
+      })
+      if data.bPrefer and 0 < (data.Level or 0) then
+        tbPrefer[k][data.Id] = true
+      end
+    end
+    table.insert(tbNetCharPotential, {
+      CharId = v.CharId,
+      Potentials = tbPotential
+    })
+  end
+  msgData.CharPotentials = tbNetCharPotential
+  msgData.PotentialPreference = self:EncodePotentialPreference(tbCharIds, function(k, nId)
+    return tbPrefer[k][nId] == true
+  end)
 end
 
 function PlayerPotentialPreselectionData:GetPreselectionById(nId)
@@ -41,8 +198,8 @@ function PlayerPotentialPreselectionData:GetPreselectionById(nId)
   end
 end
 
-function PlayerPotentialPreselectionData:SavePreselection(sName, bPreference, tbCharPotential, callback)
-  self:SendImportPotential(sName, bPreference, tbCharPotential, callback)
+function PlayerPotentialPreselectionData:SavePreselection(sName, bPreference, tbCharPotential, callback, mapDiscData)
+  self:SendImportPotential(sName, bPreference, tbCharPotential, callback, mapDiscData)
 end
 
 function PlayerPotentialPreselectionData:PackPotentialData(tbCharPotential)
@@ -240,7 +397,113 @@ function PlayerPotentialPreselectionData:UnPackPotentialData(b64Str)
   return tbCharPotential
 end
 
-function PlayerPotentialPreselectionData:SavePreselectionFromRank(sName, bPreference, tbCharPotential, callback)
+local mapLocalDiscCache = {}
+
+local function GetDiscData(nDiscId)
+  if nDiscId == nil or nDiscId == 0 then
+    return nil
+  end
+  local mapDisc = PlayerData.Disc:GetDiscById(nDiscId)
+  if mapDisc ~= nil then
+    return mapDisc
+  end
+  if mapLocalDiscCache[nDiscId] == nil then
+    mapLocalDiscCache[nDiscId] = PlayerData.Disc:GenerateLocalDiscData(nDiscId)
+  end
+  return mapLocalDiscCache[nDiscId]
+end
+
+function PlayerPotentialPreselectionData:CalcHarmonySkillLevel(tbDisc, mapNote)
+  local tbSkillLevel = {}
+  for i = 1, 3 do
+    local nDiscId = tbDisc and tbDisc[i] or 0
+    local mapDisc = GetDiscData(nDiscId)
+    if mapDisc ~= nil then
+      for _, nGroupId in ipairs(mapDisc.tbSubSkillGroupId or {}) do
+        local nLevel = mapDisc:GetSubSkillLevel(nGroupId, mapNote or {})
+        table.insert(tbSkillLevel, {
+          nDiscId = nDiscId,
+          nGroupId = nGroupId,
+          nLevel = nLevel
+        })
+      end
+    end
+  end
+  return tbSkillLevel
+end
+
+function PlayerPotentialPreselectionData:CalcNeedNote(tbSkillLevel)
+  local mapNeed = {}
+  for _, mapSkill in ipairs(tbSkillLevel or {}) do
+    local tbGroup = mapSkill.nLevel > 0 and CacheTable.GetData("_SecondarySkill", mapSkill.nGroupId) or nil
+    local mapCfg = tbGroup and tbGroup[mapSkill.nLevel] or nil
+    if mapCfg ~= nil then
+      for _, mapNote in ipairs(UTILS.ParseSortedNeedNotes(mapCfg.NeedSubNoteSkills)) do
+        if mapNote.nCount ~= nil then
+          mapNeed[mapNote.nId] = math.max(mapNeed[mapNote.nId] or 0, mapNote.nCount)
+        end
+      end
+    end
+  end
+  local tbNote = {}
+  for nNoteId, nCount in pairs(mapNeed) do
+    table.insert(tbNote, {nId = nNoteId, nCount = nCount})
+  end
+  table.sort(tbNote, function(a, b)
+    return a.nId < b.nId
+  end)
+  return tbNote
+end
+
+function PlayerPotentialPreselectionData:TrimDiscNote(tbDisc, mapNote)
+  return self:CalcNeedNote(self:CalcHarmonySkillLevel(tbDisc, mapNote))
+end
+
+function PlayerPotentialPreselectionData:PackShareCode(mapPreselection)
+  if mapPreselection == nil then
+    return
+  end
+  local tbDisc = mapPreselection.tbDisc or {}
+  local mapNote = {}
+  local bHasDiscData = false
+  for i = 1, DISC_COUNT do
+    if (tbDisc[i] or 0) ~= 0 then
+      bHasDiscData = true
+    end
+  end
+  for _, v in ipairs(mapPreselection.tbNote or {}) do
+    if 0 < v.nCount then
+      mapNote[v.nId] = v.nCount
+      bHasDiscData = true
+    end
+  end
+  for _, v in ipairs(mapPreselection.tbCharPotential or {}) do
+    for _, data in ipairs(v.tbPotential or {}) do
+      if data.bPrefer and 0 < (data.nLevel or 0) then
+        bHasDiscData = true
+      end
+    end
+  end
+  if not bHasDiscData then
+    return self:PackPotentialData(mapPreselection.tbCharPotential)
+  end
+  return PlayerData.Build:PackShareCode(mapPreselection.tbCharPotential, tbDisc, mapNote)
+end
+
+function PlayerPotentialPreselectionData:UnPackShareCode(sCode)
+  local mapResult = PlayerData.Build:UnPackShareCode(sCode)
+  if mapResult == nil then
+    return
+  end
+  local tbDisc = {}
+  for i = 1, DISC_COUNT do
+    tbDisc[i] = mapResult.tbDisc and mapResult.tbDisc[i] or 0
+  end
+  local tbNote = self:TrimDiscNote(tbDisc, mapResult.tbNote)
+  return mapResult.tbCharPotential, {tbDisc = tbDisc, tbNote = tbNote}
+end
+
+function PlayerPotentialPreselectionData:SavePreselectionFromRank(sName, bPreference, tbCharPotential, callback, mapDiscData)
   if self.rankSaveTimer ~= nil then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Save_CD"))
     return
@@ -249,7 +512,7 @@ function PlayerPotentialPreselectionData:SavePreselectionFromRank(sName, bPrefer
     self.rankSaveTimer:Cancel()
     self.rankSaveTimer = nil
   end, true, true, true, nil)
-  self:SendImportPotential(sName, bPreference, tbCharPotential, callback)
+  self:SendImportPotential(sName, bPreference, tbCharPotential, callback, mapDiscData)
 end
 
 function PlayerPotentialPreselectionData:GetPreselectionList()
@@ -346,7 +609,7 @@ function PlayerPotentialPreselectionData:SendPreselectionPreference(tbCheckIns, 
   HttpNetHandler.SendMsg(NetMsgId.Id.potential_preselection_preference_set_req, msgData, nil, netCallback)
 end
 
-function PlayerPotentialPreselectionData:SendUpdatePotential(nId, tbCharPotential, callback)
+function PlayerPotentialPreselectionData:SendUpdatePotential(nId, tbCharPotential, callback, mapDiscData)
   local function netCallback(_, mapNetData)
     local mapData = self:CreateNewPreselection(mapNetData)
     
@@ -361,11 +624,13 @@ function PlayerPotentialPreselectionData:SendUpdatePotential(nId, tbCharPotentia
     end
   end
   
-  local msgData = {Id = nId, CharPotentials = tbCharPotential}
+  local msgData = {Id = nId}
+  self:PackPreferenceMsg(msgData, tbCharPotential)
+  self:PackDiscMsg(msgData, mapDiscData)
   HttpNetHandler.SendMsg(NetMsgId.Id.potential_preselection_update_req, msgData, nil, netCallback)
 end
 
-function PlayerPotentialPreselectionData:SendImportPotential(sName, bPreference, tbCharPotential, callback)
+function PlayerPotentialPreselectionData:SendImportPotential(sName, bPreference, tbCharPotential, callback, mapDiscData)
   local function netCallback(_, mapNetData)
     local bInList = false
     
@@ -385,11 +650,9 @@ function PlayerPotentialPreselectionData:SendImportPotential(sName, bPreference,
     end
   end
   
-  local msgData = {
-    Name = sName,
-    Preference = bPreference,
-    CharPotentials = tbCharPotential
-  }
+  local msgData = {Name = sName, Preference = bPreference}
+  self:PackPreferenceMsg(msgData, tbCharPotential)
+  self:PackDiscMsg(msgData, mapDiscData)
   HttpNetHandler.SendMsg(NetMsgId.Id.potential_preselection_import_req, msgData, nil, netCallback)
 end
 

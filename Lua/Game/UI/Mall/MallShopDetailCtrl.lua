@@ -73,7 +73,7 @@ function MallShopDetailCtrl:RefreshInfo()
   end
   NovaAPI.SetTMPText(self._mapNode.txtName, self.mapCfg.Name)
   self._mapNode.goItem:SetItem(self.mapCfg.ItemId, nil, self.mapCfg.ItemQty, nil, nil, nil, nil, true)
-  if mapItemCfg.Type == GameEnum.itemType.Disc or mapItemCfg.Type == GameEnum.itemType.Char or mapItemCfg.Type == GameEnum.itemType.CharacterSkin or mapItemCfg.Stype == GameEnum.itemStype.DormFurniture then
+  if mapItemCfg.Type == GameEnum.itemType.Disc or mapItemCfg.Type == GameEnum.itemType.Char or mapItemCfg.Type == GameEnum.itemType.CharacterSkin or mapItemCfg.Stype == GameEnum.itemStype.DormFurniture or mapItemCfg.Stype == GameEnum.itemStype.DormScene then
     self._mapNode.txtHas.gameObject:SetActive(false)
   else
     self._mapNode.txtHas.gameObject:SetActive(true)
@@ -110,7 +110,7 @@ end
 function MallShopDetailCtrl:RefreshBuyCount()
   local nCost = self.nBuyCount * self.mapCfg.ExchangeItemQty
   NovaAPI.SetTMPText(self._mapNode.txtCoinCount, nCost)
-  local nHasCoin = PlayerData.Coin:GetCoinCount(self.mapCfg.ExchangeItemId)
+  local nHasCoin = PlayerData.Item:GetItemCountByID(self.mapCfg.ExchangeItemId)
   NovaAPI.SetTMPColor(self._mapNode.txtCoinCount, nCost > nHasCoin and Red_Unable or Blue_Normal)
 end
 
@@ -144,7 +144,7 @@ function MallShopDetailCtrl:RefreshBuyState()
 end
 
 function MallShopDetailCtrl:CountMaxBuy()
-  local nHasCoin = PlayerData.Coin:GetCoinCount(self.mapCfg.ExchangeItemId)
+  local nHasCoin = PlayerData.Item:GetItemCountByID(self.mapCfg.ExchangeItemId)
   local nMax = math.floor(nHasCoin / self.mapCfg.ExchangeItemQty)
   if nMax == 0 then
     return 1
@@ -187,7 +187,7 @@ end
 
 function MallShopDetailCtrl:OnBtnClick_Buy()
   local nCost = self.nBuyCount * self.mapCfg.ExchangeItemQty
-  local nHasCoin = PlayerData.Coin:GetCoinCount(self.mapCfg.ExchangeItemId)
+  local nHasCoin = PlayerData.Item:GetItemCountByID(self.mapCfg.ExchangeItemId)
   local sName = ConfigTable.GetData_Item(self.mapCfg.ExchangeItemId).Title
   if nCost > nHasCoin then
     if self.mapCfg.ExchangeItemId == AllEnum.CoinItemId.Jade then
@@ -285,7 +285,12 @@ function MallShopDetailCtrl:OnBtnClick_Buy()
     sTip = PlayerData.Item:GetCharHoldingState(self.mapCfg.ItemId, self.nBuyCount)
   elseif mapCfg.Stype == GameEnum.itemStype.CharShard then
     local nCharId = PlayerData.Talent:GetFragmentsToChar(self.mapCfg.ItemId)
-    sTip = PlayerData.Item:GetCharHoldingState(nCharId, 0, self.nBuyCount)
+    sTip = PlayerData.Item:GetCharHoldingState(nCharId, 0, self.mapCfg.ItemQty * self.nBuyCount)
+  elseif mapCfg.Stype == GameEnum.itemStype.DiscLimitBreak then
+    local nDiscId = PlayerData.Disc.ItemToDisc[self.mapCfg.ItemId]
+    if nDiscId then
+      sTip = PlayerData.Item:GetDiscHoldingState(nDiscId, self.mapCfg.ItemQty * self.nBuyCount)
+    end
   end
   if sTip then
     local msg = {

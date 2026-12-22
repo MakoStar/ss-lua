@@ -143,7 +143,7 @@ function SoldierCharAttriTipsCtrl:OnRefresh(nCharId)
 end
 
 function SoldierCharAttriTipsCtrl:_RefreshAttrItems(nCharId, bAddCharGrowth)
-  local tbAttr = SoldierAttrData.CalcCharacterAttr(nCharId, 1, nil, nil, nil, bAddCharGrowth)
+  local tbAttr = SoldierAttrData.CalcCharacterAttr(nCharId, 1, nil, nil, nil, nil, bAddCharGrowth)
   self._tbShowAttr = {}
   for _, attr in ipairs(tbAttr or {}) do
     if attr.sKey ~= "Energy" and attr.sKey ~= "InitialEnergy" then
@@ -174,7 +174,7 @@ function SoldierCharAttriTipsCtrl:RefreshAttrItem(goGird, gridIndex)
   local tbAttrByLevel = {}
   local bAddCharGrowth = self._bShowSwitchBtn and self.bSwitchCharGrowth
   for i = 1, self.maxLevel do
-    local tbAttr = SoldierAttrData.CalcCharacterAttr(self._nCharId, i, nil, nil, nil, bAddCharGrowth)
+    local tbAttr = SoldierAttrData.CalcCharacterAttr(self._nCharId, i, nil, nil, nil, nil, bAddCharGrowth)
     local curAttr
     for _, item in ipairs(tbAttr or {}) do
       if item.sKey == attr.sKey then

@@ -113,12 +113,19 @@ end
 function SoldierGoldTipsCtrl:_RefreshIncameItems()
   self.tbIncomeItems = {}
   local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  local tbSoldierBuffEffect = GameEnum.soldierBuffEffect
+  local bDisableBaseCoin = curLevelData:GetMiscEffect(tbSoldierBuffEffect.DisableBaseCoinGain) == true
+  local bDisableWinStreak = curLevelData:GetMiscEffect(tbSoldierBuffEffect.DisableWinningStreakGain) == true
+  local bDisableLoseStreak = curLevelData:GetMiscEffect(tbSoldierBuffEffect.DisableLosingStreakGain) == true
+  local bDisableInterest = curLevelData:GetMiscEffect(tbSoldierBuffEffect.DisableInterestGain) == true
+  local bInterestDouble = curLevelData:GetMiscEffect(tbSoldierBuffEffect.GainInterestDouble) == true
   local nCurNodeId = curLevelData:GetNodeId()
   local nodeConfig = ConfigTable.GetData("SoldierNodePlan", nCurNodeId)
   if nodeConfig ~= nil and nodeConfig.Coin > 0 then
     table.insert(self.tbIncomeItems, {
       sDesc = ConfigTable.GetUIText("Soldier_GoldTips_BasicReward"),
-      nCoin = nodeConfig.Coin
+      nCoin = nodeConfig.Coin,
+      bMask = bDisableBaseCoin
     })
   end
   self.nWiningStreak, self.nLosingStreak = curLevelData:GetStreakCount()
@@ -137,18 +144,24 @@ function SoldierGoldTipsCtrl:_RefreshIncameItems()
     if targetData ~= nil then
       table.insert(self.tbIncomeItems, {
         sDesc = orderedFormat(sStreakText, targetData.nCount),
-        nCoin = targetData.nReward
+        nCoin = targetData.nReward,
+        bMask = 0 < self.nWiningStreak and bDisableWinStreak or bDisableLoseStreak
       })
     end
   end
   self.bWinningStreak = 0 < self.nWiningStreak or self.nWiningStreak == 0 and self.nLosingStreak == 0
-  local curTotalCoin = curLevelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
+  local curTotalCoin = curLevelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
   local nInterestCoin = math.floor(curTotalCoin / self.nCoinInterestCount) * self.nCoinInterestRatio
   nInterestCoin = math.min(nInterestCoin, self.nCoinInterestMax)
   if 0 < nInterestCoin then
+    if bInterestDouble then
+      nInterestCoin = nInterestCoin * 2
+    end
     table.insert(self.tbIncomeItems, {
       sDesc = orderedFormat(ConfigTable.GetUIText("Soldier_GoldTips_Interest"), self.nCoinInterestCount, self.nCoinInterestRatio, self.nCoinInterestMax),
-      nCoin = nInterestCoin
+      nCoin = nInterestCoin,
+      bMask = bDisableInterest,
+      bDouble = bInterestDouble
     })
   end
   for i = 1, #self.tbIncomeItems do
@@ -156,6 +169,14 @@ function SoldierGoldTipsCtrl:_RefreshIncameItems()
     if self._mapNode.IncomeItem ~= nil then
       local itemNode = instantiate(self._mapNode.IncomeItem, self._mapNode.IncomeRoot)
       self:RefreshItems(itemNode, item.nCoin, item.sDesc)
+      local imgLockMask = itemNode.transform:Find("imgLockMask")
+      if imgLockMask ~= nil then
+        imgLockMask.gameObject:SetActive(item.bMask == true)
+      end
+      local imgX2 = itemNode.transform:Find("TextName/imgX2")
+      if imgX2 ~= nil then
+        imgX2.gameObject:SetActive(item.bDouble == true)
+      end
     end
   end
   self._mapNode.IncomeItem.gameObject:SetActive(false)

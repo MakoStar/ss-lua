@@ -1,6 +1,9 @@
 local SoldierBattleResultCtrl = class("SoldierBattleResultCtrl", BaseCtrl)
 local LocalData = require("GameCore.Data.LocalData")
+local SoldierAttrData = require("GameCore.Data.DataClass.Soldier.SoldierAttrData")
 local newDayTime = UTILS.GetDayRefreshTimeOffset()
+local iconPath = "Icon/SoldierOtherIcon/"
+local iconPartnerPath = "Icon/SoldierPartner/"
 SoldierBattleResultCtrl._mapNodeConfig = {
   goRoot = {
     sNodeName = "----SafeAreaRoot----"
@@ -150,7 +153,11 @@ function SoldierBattleResultCtrl:RefreshResult()
     self._mapNode.goBattleExpansion:SetActive(true)
     self._mapNode.btnConfirm.gameObject:SetActive(true)
     self._mapNode.btnSettlement.gameObject:SetActive(false)
-    NovaAPI.SetTMPText(self._mapNode.txtBtnConfirm, ConfigTable.GetUIText("Soldier_Result_Continue_Report"))
+    if self.mapData.tbChess == nil or next(self.mapData.tbChess) == nil then
+      NovaAPI.SetTMPText(self._mapNode.txtBtnConfirm, ConfigTable.GetUIText("Soldier_Result_GiveUp"))
+    else
+      NovaAPI.SetTMPText(self._mapNode.txtBtnConfirm, ConfigTable.GetUIText("Soldier_Result_Continue_Report"))
+    end
   end
   self:AddTimer(1, 0.1, function()
     if self.nResultType == _NS then
@@ -244,7 +251,7 @@ function SoldierBattleResultCtrl:OnBtnClick_Confirm()
     self.mapNextData = nil
     return
   end
-  if (self.nResultType == _CS or self.nResultType == _CF) and not self.bInBattleReport then
+  if (self.nResultType == _CS or self.nResultType == _CF) and not self.bInBattleReport and self.mapData.tbChess ~= nil and next(self.mapData.tbChess) ~= nil then
     self:ShowBattleReport()
     return
   end
@@ -465,21 +472,61 @@ function SoldierBattleResultCtrl:SetGoBattleRoundMsg()
   self:SetRewardItem(self.mapData.tbCoinReward.winningStreak, "Soldier_GoldTips_Winningstreak")
   self:SetRewardItem(self.mapData.tbCoinReward.losingStreak, "Soldier_GoldTips_Losingingstreak")
   self:SetRewardItem(self.mapData.tbCoinReward.other, "Soldier_GoldTips_Other")
-  local maxDamage = 0
   self.tbSoldierGridCtrl = {}
-  local tbSortedDamage = {}
-  for i, v in pairs(self.mapData.tbDamage) do
-    if maxDamage < v.nDamage then
-      maxDamage = v.nDamage
-    end
-    table.insert(tbSortedDamage, {id = i, data = v})
+  self.tbPartner = self.mapData.tbPartnerUI
+  if not self.tbPartner and self.mapData.tbChess and next(self.mapData.tbChess) ~= nil then
+    local _, tbPartner = SoldierAttrData.CalcActivePartners(self.mapData.tbChess)
+    self.tbPartner = tbPartner
   end
-  table.sort(tbSortedDamage, function(a, b)
-    return a.data.nDamage > b.data.nDamage
-  end)
+  local tbSorted = {}
+  local maxDamage = 0
+  for id, v in pairs(self.mapData.tbDamage or {}) do
+    local n = v.nDamage or 0
+    table.insert(tbSorted, {
+      nType = 1,
+      id = id,
+      data = v,
+      nDamage = n
+    })
+    if maxDamage < n then
+      maxDamage = n
+    end
+  end
+  
+  local function collect(bucket, nType)
+    if bucket == nil then
+      return
+    end
+    for id, n in pairs(bucket) do
+      n = n or 0
+      table.insert(tbSorted, {
+        nType = nType,
+        id = id,
+        data = {nDamage = n},
+        nDamage = n
+      })
+      if n > maxDamage then
+        maxDamage = n
+      end
+    end
+  end
+  
+  collect(self.mapData.tbPartnerDamage, 2)
+  collect(self.mapData.tbPassiveDamage, 3)
+  collect(self.mapData.tbItemDamage, 4)
+  collect(self.mapData.tbSummonDamage, 99)
   self._mapNode.soldierDamageItem.gameObject:SetActive(false)
-  for _, item in ipairs(tbSortedDamage) do
-    self:SetSoldierDamageItem(item.id, item.data, maxDamage)
+  table.sort(tbSorted, function(a, b)
+    if a.nDamage == b.nDamage then
+      if a.nType == b.nType then
+        return tostring(a.id) < tostring(b.id)
+      end
+      return a.nType < b.nType
+    end
+    return a.nDamage > b.nDamage
+  end)
+  for _, item in ipairs(tbSorted) do
+    self:SetSoldierDamageItem(item.nType, item.id, item.data, maxDamage)
   end
 end
 
@@ -495,17 +542,117 @@ function SoldierBattleResultCtrl:SetRewardItem(count, languageId)
   NovaAPI.SetTMPText(txRefreshCount, count)
 end
 
-function SoldierBattleResultCtrl:SetSoldierDamageItem(id, damageData, maxDamage)
+function SoldierBattleResultCtrl:SetSoldierDamageItem(nType, id, damageData, maxDamage)
   local goR = instantiate(self._mapNode.soldierDamageItem, self._mapNode.gosoldierItemRoot)
   goR.gameObject:SetActive(true)
   local imgNumLine = goR:Find("imgNumLine"):GetComponent("RectTransform")
   local txDamageCount = goR:Find("imgNumLine/goNumLayout/txDamageCount"):GetComponent("TMP_Text")
-  local objSoldier = goR:Find("tc_char_small").gameObject
-  local cData = ConfigTable.GetData("SoldierCharacter", id)
-  local cSkin = ConfigTable.GetData("SoldierSkin", id)
-  local ctrl = self:BindCtrlByNode(objSoldier, "Game.UI.Soldier.Template.SoldierCharGridCtrl")
-  ctrl:SetItem(cData.Rarity, 0, cSkin.Icon .. AllEnum.SoldierChessIconSurfix.S, damageData.nStar)
-  self.tbSoldierGridCtrl[id] = ctrl
+  local trCharSmall = goR:Find("tc_char_small")
+  local trItemSmall = goR:Find("tc_item_small")
+  local trPartnerFold = goR:Find("goPartnerItemFold")
+  local trDemonFold = goR:Find("goDemonKingItemFold")
+  if trCharSmall then
+    trCharSmall.gameObject:SetActive(false)
+  end
+  if trItemSmall then
+    trItemSmall.gameObject:SetActive(false)
+  end
+  if trPartnerFold then
+    trPartnerFold.gameObject:SetActive(false)
+  end
+  if trDemonFold then
+    trDemonFold.gameObject:SetActive(false)
+  end
+  local sCtrlKey = tostring(nType) .. "_" .. tostring(id)
+  if nType == 1 or nType == 99 then
+    if trCharSmall then
+      local nDataId = damageData.nId or id
+      local cData = ConfigTable.GetData("SoldierCharacter", nDataId)
+      local cSkin = ConfigTable.GetData("SoldierSkin", nDataId)
+      if cData then
+        trCharSmall.gameObject:SetActive(true)
+        local ctrl = self:BindCtrlByNode(trCharSmall.gameObject, "Game.UI.Soldier.Template.SoldierCharGridCtrl")
+        local sSkinIcon = ""
+        if cSkin then
+          sSkinIcon = nType == 99 and cSkin.Icon or cSkin.Icon .. AllEnum.SoldierChessIconSurfix.S
+        end
+        local nStar = nType == 99 and 1 or damageData.nStar or 1
+        ctrl:SetItem(cData.Rarity, 0, sSkinIcon, nStar)
+        self.tbSoldierGridCtrl[sCtrlKey] = ctrl
+        local trGearLayout = trCharSmall:Find("AnimRoot/goGearLayout")
+        if trGearLayout then
+          local tbEquips = nType == 1 and damageData.tbEquips or nil
+          local bHasEquip = false
+          for i = 1, 3 do
+            local goEquip = trGearLayout:Find("charEquipmentItem" .. i).gameObject
+            local equipCtrl = self:BindCtrlByNode(goEquip, "Game.UI.Soldier.Battle.SoldierDamageEquipGridCtrl")
+            equipCtrl:SetItem(tbEquips and tbEquips[i])
+            bHasEquip = bHasEquip or goEquip.activeSelf
+            self.tbSoldierGridCtrl[goEquip:GetInstanceID()] = equipCtrl
+          end
+          trGearLayout.gameObject:SetActive(bHasEquip)
+        end
+      end
+    end
+  elseif nType == 4 then
+    if trItemSmall then
+      trItemSmall.gameObject:SetActive(true)
+      local ctrl = self:BindCtrlByNode(trItemSmall.gameObject, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+      if ctrl and ctrl.SetEquipItem then
+        ctrl:SetEquipItem(id, nil, nil)
+      end
+      self.tbSoldierGridCtrl[sCtrlKey] = ctrl
+    end
+  elseif nType == 2 then
+    if trPartnerFold then
+      trPartnerFold.gameObject:SetActive(true)
+      local cfgGroup = CacheTable.GetData("_SoldierPartnerGroup", id)
+      if cfgGroup then
+        local trIcon = trPartnerFold:Find("imgPartnerIcon")
+        if trIcon then
+          self:SetPngSprite(trIcon:GetComponent("Image"), iconPartnerPath .. cfgGroup.Icon .. AllEnum.SoldierChessIconSurfix.M)
+        end
+      end
+      local pCur
+      if self.tbPartner then
+        for _, p in ipairs(self.tbPartner) do
+          if p.nType == id then
+            pCur = p
+            break
+          end
+        end
+      end
+      local trQty = trPartnerFold:Find("imgPartner")
+      if trQty then
+        local sBgPath
+        local cfgList = CacheTable.GetData("_SoldierPartner", id)
+        if pCur and pCur.nActiveLevel and 0 < pCur.nActiveLevel and cfgList then
+          local partnerCfg = cfgList[pCur.nActiveLevel] or cfgList[1]
+          if partnerCfg then
+            sBgPath = iconPath .. AllEnum.SoldierPartnerLevelIcon[partnerCfg.PartnerLevelQuality].bg
+          end
+        else
+          sBgPath = iconPath .. AllEnum.SoldierPartnerLevelIcon[GameEnum.PartnerLevelQuality.None].bg
+        end
+        if sBgPath then
+          self:SetPngSprite(trQty:GetComponent("Image"), sBgPath)
+        end
+      end
+      local trCount = trPartnerFold:Find("txtPartner")
+      if trCount then
+        NovaAPI.SetTMPText(trCount:GetComponent("TMP_Text"), pCur and tostring(pCur.nCurNum or 0) or "")
+      end
+    end
+  elseif nType == 3 and trDemonFold then
+    trDemonFold.gameObject:SetActive(true)
+    local cfg = ConfigTable.GetData("SoldierBossTemplate", id)
+    if cfg and cfg.Icon then
+      local trIcon = trDemonFold:Find("iconMask/img_icon") or trDemonFold:Find("imgDemonKing")
+      if trIcon then
+        self:SetPngSprite(trIcon:GetComponent("Image"), cfg.Icon)
+      end
+    end
+  end
   local ratio = 0
   if maxDamage and 0 < maxDamage then
     ratio = damageData.nDamage / maxDamage

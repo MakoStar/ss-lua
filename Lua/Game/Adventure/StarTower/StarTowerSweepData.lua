@@ -2,6 +2,7 @@ local StarTowerSweepData = class("StarTowerSweepData")
 local WwiseAudioMgr = CS.WwiseAudioManager.Instance
 local StarTowerAutoDecision = require("Game.Adventure.StarTower.StarTowerAutoDecision")
 local TimerManager = require("GameCore.Timer.TimerManager")
+local AutoSpeed = require("Game.Adventure.StarTower.StarTowerAutoSpeed")
 local StarTowerSettingGate = require("Game.Adventure.StarTower.StarTowerSettingGate")
 local AUTO_REQUEST_TIMEOUT = 30
 local mapEventConfig = {
@@ -92,18 +93,18 @@ function StarTowerSweepData:ctor(nStarTowerId)
   self._bOpenManualAfterAutoRequest = false
 end
 
-function StarTowerSweepData:BuildAutoDecisionContext()
+function StarTowerSweepData:BuildAutoDecisionContext(nCaseType)
   local mapPlan = PlayerData.StarTowerAutoPlan and PlayerData.StarTowerAutoPlan:GetSelectedDecisionPlan() or nil
   local nToken = PlayerData.StarTowerAutoPlan and PlayerData.StarTowerAutoPlan:GetTokenCount() or 0
   return StarTowerAutoDecision:BuildContext(self, mapPlan, {
     bAutoEnabled = self:IsAutoDecisionEnabled(),
     nToken = nToken,
     nTokenCost = ConfigTable.GetConfigNumber("TowerVitaEachActionConsumedEnergy"),
-    mapNeedNote = self:BuildAutoNeedNoteMap()
+    mapNeedNote = self:BuildAutoNeedNoteMap(nCaseType == self.EnumCase.Hawker)
   })
 end
 
-function StarTowerSweepData:BuildAutoNeedNoteMap()
+function StarTowerSweepData:BuildAutoNeedNoteMap(bForShop)
   local mapNeedNote = {}
   for nIndex, nDiscId in ipairs(self.tbDisc or {}) do
     if 3 < nIndex then
@@ -126,7 +127,7 @@ function StarTowerSweepData:BuildAutoNeedNoteMap()
           for sNoteId, nRequiredCount in pairs(mapRequiredNote) do
             local nNoteId = tonumber(sNoteId)
             nRequiredCount = tonumber(nRequiredCount) or 0
-            if nNoteId ~= nil and nRequiredCount > (self._mapNote[nNoteId] or 0) then
+            if nNoteId ~= nil and 0 < nRequiredCount and (bForShop or nRequiredCount > (self._mapNote[nNoteId] or 0)) then
               mapNeedNote[nNoteId] = true
             end
           end
@@ -143,6 +144,7 @@ function StarTowerSweepData:NotifyAutoDecisionState(nFailReason)
     bPaused = self._bAutoDecisionPaused == true,
     bPending = self._mapPendingAutoDecision ~= nil,
     bRequesting = self._bAutoRequestPending == true,
+    nTargetId = self._mapPendingAutoDecision and self._mapPendingAutoDecision.nTargetId,
     nActionType = self._mapPendingAutoDecision and self._mapPendingAutoDecision.nActionType or StarTowerAutoDecision.ActionType.None,
     nFailReason = nFailReason or StarTowerAutoDecision.FailReason.None,
     nToken = PlayerData.StarTowerAutoPlan and PlayerData.StarTowerAutoPlan:GetTokenCount() or 0
@@ -218,6 +220,8 @@ function StarTowerSweepData:SetAutoDecisionEnabled(bEnabled, bOpenManual)
 end
 
 function StarTowerSweepData:StopAutoDecision(nReason, bOpenManual)
+  local mapHosting = self.mapHosting
+  self.mapHosting = nil
   local bWasEnabled = self._bAutoDecisionEnabled == true
   local bRequestPending = self._bAutoRequestPending == true
   local bHadPendingDecision = self._mapPendingAutoDecision ~= nil or self._autoShopCompleteCallback ~= nil
@@ -228,6 +232,17 @@ function StarTowerSweepData:StopAutoDecision(nReason, bOpenManual)
   self._bOpenManualAfterAutoRequest = bShouldOpenManual and bRequestPending
   self:CancelPendingAutoDecision()
   self:NotifyAutoDecisionState(nReason)
+  if mapHosting and nReason == StarTowerAutoDecision.FailReason.TokenNotEnough then
+    local nPrevious = PlayerData.StarTowerAutoPlan:GetTokenCount()
+    EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerTokenBuyPanel, function()
+      if PanelManager.GetCurPanelId() == PanelId.StarTowerFastBattle and not self.bEnd and not self:IsAutoDecisionEnabled() and PlayerData.StarTowerAutoPlan:GetTokenCount() > nPrevious then
+        self.mapHosting = mapHosting
+        if not self:SetAutoDecisionEnabled(true) then
+          self.mapHosting = nil
+        end
+      end
+    end)
+  end
   if bShouldOpenManual and not bRequestPending then
     EventManager.Hit("StarTowerAutoDecisionRequestManual")
   end
@@ -238,6 +253,7 @@ function StarTowerSweepData:EndExploration()
     return false
   end
   self.bEnd = true
+  EventManager.Hit("StarTowerExplorationEnding", self)
   self._mapStrengthMachineRequest = nil
   self:StopAutoDecision(StarTowerAutoDecision.FailReason.Disabled, false)
   self:FinishAutoRequest(false, StarTowerAutoDecision.FailReason.Disabled)
@@ -297,7 +313,7 @@ function StarTowerSweepData:ScheduleAutoDecision(mapDecision, mapGuard, executeC
   local nSerial = self._nAutoDecisionSerial
   self._mapPendingAutoDecision = mapDecision
   self:NotifyAutoDecisionState()
-  self._timerAutoDecision = TimerManager.Add(1, mapDecision.nDelay or 2, self, function()
+  self._timerAutoDecision = AutoSpeed.Wait(self, mapDecision.nDelay or 2, function()
     self._timerAutoDecision = nil
     if nSerial ~= self._nAutoDecisionSerial or not self:IsAutoDecisionEnabled() then
       return
@@ -327,7 +343,12 @@ function StarTowerSweepData:ScheduleAutoDecision(mapDecision, mapGuard, executeC
     if self:BeginAutoRequest(mapGuard and mapGuard.nCaseId, mapDecision.nActionType) then
       executeCallback(true)
     end
-  end, true, true, true)
+  end, function()
+    if mapGuard and mapGuard.isPresentationReady and not mapGuard.isPresentationReady() then
+      return mapGuard.isValidCallback and not mapGuard.isValidCallback()
+    end
+    return StarTowerSettingGate.CanAdvanceAuto()
+  end)
   return true
 end
 
@@ -366,9 +387,10 @@ function StarTowerSweepData:UnBindEvent()
 end
 
 function StarTowerSweepData:Init(mapMeta, mapRoom, mapBag)
+  self._mapPotentialRemain = mapMeta.PotentialRemain
+  
   local function GetCharacterAttr(tbTeam, mapDisc)
     local ret = {}
-    
     for idx, nTid in ipairs(tbTeam) do
       local stActorInfo = self:CalCharFixedEffect(nTid, idx == 1, mapDisc)
       ret[nTid] = stActorInfo
@@ -640,6 +662,7 @@ function StarTowerSweepData:InitRoom(tbCases)
   self.bEnd = false
   self.tbEvent = {}
   self.roomData = {}
+  self._mapAutoPotentialRerollCount = {}
   self.mapCases = {}
   self.bProcessing = true
   self.nTaskType = 0
@@ -802,11 +825,14 @@ function StarTowerSweepData:SaveCase(tbCases)
   end
 end
 
-function StarTowerSweepData:SaveSelectResp(mapCaseData, nCaseId)
+function StarTowerSweepData:SaveSelectResp(mapCaseData, nCaseId, bAutoReroll)
   if not mapCaseData or not nCaseId then
     return
   end
   if mapCaseData.SelectPotentialCase ~= nil then
+    if bAutoReroll then
+      self._mapAutoPotentialRerollCount[nCaseId] = (self._mapAutoPotentialRerollCount[nCaseId] or 0) + 1
+    end
     self.mapCases[self.EnumCase.PotentialSelect][nCaseId] = mapCaseData.SelectPotentialCase
     self.mapCases[self.EnumCase.PotentialSelect][nCaseId].bFinish = false
     self.mapCases[self.EnumCase.PotentialSelect][nCaseId].bReRoll = true
@@ -862,8 +888,17 @@ function StarTowerSweepData:StarTowerInteract(mapMsgData, callback, failedCallba
       StarTowerSettingGate.FinishRequest(mapSettingRequest)
       return
     end
+    local _, nLuckyBefore = self:GetPotentialRemainCounts()
+    if mapNetData.Data then
+      self._mapPotentialRemain = mapNetData.Data.PotentialRemain
+    end
     local mapChangeNote, mapChangeSecondarySkill = self:ProcessTowerChangeData(mapNetData.Data)
-    local tbChangeFateCard, mapItemChange, mapPotentialChange = self:ProcessChangeInfo(mapNetData.Change)
+    local _, nLuckyAfter = self:GetPotentialRemainCounts()
+    local nTriggeredLuckyRemain
+    if nLuckyAfter and 0 < nLuckyAfter and nLuckyBefore and nLuckyBefore > nLuckyAfter then
+      nTriggeredLuckyRemain = nLuckyAfter
+    end
+    local tbChangeFateCard, mapItemChange, mapPotentialChange = self:ProcessChangeInfo(mapNetData.Change, nTriggeredLuckyRemain)
     if mapNetData.Change ~= nil then
       HttpNetHandler.ProcChangeInfo(UTILS.DecodeChangeInfo(mapNetData.Change))
     end
@@ -879,7 +914,8 @@ function StarTowerSweepData:StarTowerInteract(mapMsgData, callback, failedCallba
     end
     EventManager.Hit("RefreshFastBattleInfo", tbChangeFateCard, mapChangeNote, mapItemChange, nLevelChange, nExpChange, mapPotentialChange)
     self:SaveCase(mapNetData.Cases)
-    self:SaveSelectResp(mapNetData.SelectResp, mapMsgData.Id)
+    local mapSelectReq = mapMsgData.SelectReq
+    self:SaveSelectResp(mapNetData.SelectResp, mapMsgData.Id, mapSelectReq and mapSelectReq.Auto and mapSelectReq.ReRoll)
     if callback ~= nil and type(callback) == "function" then
       callback(mapNetData, tbChangeFateCard, mapChangeNote, mapItemChange, nLevelChange, nExpChange, mapPotentialChange, mapChangeSecondarySkill)
     end
@@ -958,11 +994,16 @@ function StarTowerSweepData:StarTowerLeave()
 end
 
 function StarTowerSweepData:StarTowerClear(nCaseId)
-  if self.bEnd then
+  if self.bEnd or self.bSettling then
     return
   end
+  self.bSettling = true
   StarTowerSettingGate.Begin()
-  local mapSettingRequest = StarTowerSettingGate.BeginRequest()
+  local mapHosting = self.mapHosting
+  local mapSettingRequest = StarTowerSettingGate.BeginRequest(function()
+    self.bSettling = false
+    EventManager.Hit("StarTowerAutoDecisionRequestFailed", self)
+  end)
   self:StopAutoDecision(StarTowerAutoDecision.FailReason.Disabled, false)
   local EnterReq = {MapId = 0}
   local mapMsg = {Id = nCaseId, EnterReq = EnterReq}
@@ -1003,10 +1044,7 @@ function StarTowerSweepData:StarTowerClear(nCaseId)
       if encodeInfo["proto.Item"] ~= nil then
         for _, mapItem in ipairs(encodeInfo["proto.Item"]) do
           local mapItemConfigData = ConfigTable.GetData_Item(mapItem.Tid)
-          if mapItemConfigData == nil then
-            return
-          end
-          if mapItemConfigData.Stype ~= GameEnum.itemStype.Res then
+          if mapItemConfigData and mapItemConfigData.Stype ~= GameEnum.itemStype.Res then
             table.insert(tbItem, {
               nTid = mapItem.Tid,
               nCount = mapItem.Qty
@@ -1042,7 +1080,8 @@ function StarTowerSweepData:StarTowerClear(nCaseId)
       bRanking = self.bRanking,
       mapNPCAffinity = mapNpcAffinity,
       tbRewards = tbTowerRewards,
-      bSweep = true
+      bSweep = true,
+      mapHosting = mapHosting
     }
     self:EndExploration()
     EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerResult, mapResult, self.tbTeam)
@@ -1060,7 +1099,7 @@ function StarTowerSweepData:StarTowerClear(nCaseId)
   HttpNetHandler.SendMsg(NetMsgId.Id.star_tower_interact_req, mapMsg, nil, NetCallback)
 end
 
-function StarTowerSweepData:ProcessChangeInfo(mapChangeData)
+function StarTowerSweepData:ProcessChangeInfo(mapChangeData, nTriggeredLuckyRemain)
   local mapData = UTILS.DecodeChangeInfo(mapChangeData)
   local tbChangeFateCard = {}
   local mapRewardChange = {}
@@ -1116,7 +1155,11 @@ function StarTowerSweepData:ProcessChangeInfo(mapChangeData)
         end
         local nCurLevel = self._mapPotential[nCharId][mapPotentialInfo.Tid]
         local nNextLevel = self._mapPotential[nCharId][mapPotentialInfo.Tid] + mapPotentialInfo.Level
-        mapPotentialChange[mapPotentialInfo.Tid] = {nLevel = nCurLevel, nNextLevel = nNextLevel}
+        mapPotentialChange[mapPotentialInfo.Tid] = {
+          nLevel = nCurLevel,
+          nNextLevel = nNextLevel,
+          nTriggeredLuckyRemain = nTriggeredLuckyRemain
+        }
         self._mapPotential[nCharId][mapPotentialInfo.Tid] = nNextLevel
       end
     end
@@ -1148,6 +1191,15 @@ function StarTowerSweepData:ProcessChangeInfo(mapChangeData)
     end
   end
   return tbChangeFateCard, mapRewardChange, mapPotentialChange
+end
+
+function StarTowerSweepData:GetPotentialRemainCounts()
+  local mapRemain = self._mapPotentialRemain
+  if not mapRemain then
+    return nil, nil
+  end
+  local mapExtraLvUp, mapLucky = mapRemain.ExtraLvUp, mapRemain.Lucky
+  return mapExtraLvUp and (mapExtraLvUp.Count or 0), mapLucky and (mapLucky.Count or 0)
 end
 
 function StarTowerSweepData:ProcessTowerChangeData(mapChange)
@@ -1458,16 +1510,17 @@ function StarTowerSweepData:OpenSelectPotential(nCaseId, bSpecial, bKeepPanelOpe
       end
     end
     local mapRoll = {
+      nAutoRerollCount = self._mapAutoPotentialRerollCount[nId] or 0,
       CanReRoll = mapCaseData.CanReRoll,
       ReRollPrice = mapCaseData.ReRollPrice
     }
     return tbPotential, mapPotential, mapCaseData.Type, mapCaseData.TeamLevel, mapCaseData.NewIds, mapRoll, mapCaseData.LuckyIds
   end
   
-  local function GetUnfinishedSelect()
+  local function GetUnfinishedSelect(nRerolledId)
     if self.mapCases[self.EnumCase.SelectSpecialPotential] ~= nil then
       for nId, mapData in pairs(self.mapCases[self.EnumCase.SelectSpecialPotential]) do
-        if mapData.bFinish ~= true then
+        if mapData.bFinish ~= true and (nRerolledId == nil or nId == nRerolledId) then
           local tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll = ProcessSpecialPotentialData(nId)
           return nId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll
         end
@@ -1475,7 +1528,7 @@ function StarTowerSweepData:OpenSelectPotential(nCaseId, bSpecial, bKeepPanelOpe
     end
     if self.mapCases[self.EnumCase.PotentialSelect] ~= nil then
       for nId, mapData in pairs(self.mapCases[self.EnumCase.PotentialSelect]) do
-        if mapData.bFinish ~= true then
+        if mapData.bFinish ~= true and (nRerolledId == nil or nId == nRerolledId) then
           local tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, tbLuckyIds = ProcessPotentialData(nId)
           return nId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, tbLuckyIds
         end
@@ -1527,7 +1580,7 @@ function StarTowerSweepData:OpenSelectPotential(nCaseId, bSpecial, bKeepPanelOpe
           self.mapCases[self.EnumCase.PotentialSelect][Id].bFinish = true
         end
       end
-      local caseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, mapRoll, tbLuckyIds = GetUnfinishedSelect()
+      local caseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, mapRoll, tbLuckyIds = GetUnfinishedSelect(bReRoll and Id or nil)
       local nCoin = self._mapItem[AllEnum.CoinItemId.FixedRogCurrency] or 0
       local bHasPanelCallback = panelCallback ~= nil and type(panelCallback) == "function"
       if bAuto == true and caseId ~= 0 then
@@ -1568,13 +1621,8 @@ function StarTowerSweepData:OpenSelectPotential(nCaseId, bSpecial, bKeepPanelOpe
   local function OpenPotentialPanel(nAutoSelectIdx, readyCallback)
     if type(panelRefreshCallback) == "function" then
       panelRefreshCallback(nCaseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
-    else
-      if bKeepPanelOpen ~= true then
-        EventManager.Hit("StarTowerPotentialSelect", nCaseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, SelectCallback, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx)
-      end
-      if type(readyCallback) == "function" then
-        readyCallback()
-      end
+    elseif bKeepPanelOpen ~= true or readyCallback then
+      EventManager.Hit("StarTowerPotentialSelect", nCaseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, SelectCallback, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
     end
   end
   
@@ -1583,6 +1631,12 @@ function StarTowerSweepData:OpenSelectPotential(nCaseId, bSpecial, bKeepPanelOpe
     return
   end
   local mapContext = self:BuildAutoDecisionContext()
+  if mapContext.mapPlan.bPotentialNoOverflow then
+    mapContext.mapPotentialMaxLevel = {}
+    for _, mapOption in ipairs(tbPotential) do
+      mapContext.mapPotentialMaxLevel[mapOption.Id] = PlayerData.StarTower:GetPotentialMaxLevelWithCurGrowth(mapOption.Id)
+    end
+  end
   local mapDecision = StarTowerAutoDecision:DecidePotential(mapContext, tbPotential, mapPotential, mapRoll, tbNewIds, tbLuckyIds, tbRecommend)
   if mapDecision.bSuccess ~= true then
     self:HandleAutoDecisionFail(mapDecision, OpenPotentialPanel)
@@ -1596,7 +1650,12 @@ function StarTowerSweepData:OpenSelectPotential(nCaseId, bSpecial, bKeepPanelOpe
       return mapCaseGroup ~= nil and mapCaseGroup[nCaseId] ~= nil and mapCaseGroup[nCaseId].bFinish ~= true
     end
   }
-  OpenPotentialPanel(nAutoSelectIdx, function()
+  local nSerial = self._nAutoDecisionSerial
+  OpenPotentialPanel(nAutoSelectIdx, function(isPresentationReady)
+    if nSerial ~= self._nAutoDecisionSerial then
+      return
+    end
+    mapGuard.isPresentationReady = isPresentationReady
     self:ScheduleAutoDecision(mapDecision, mapGuard, function()
       local bReRoll = mapDecision.nActionType == StarTowerAutoDecision.ActionType.PotentialReroll
       EventManager.Hit("StarTowerAutoSelectPotential", nCaseId, mapDecision.nTargetIndex, bReRoll)
@@ -1891,9 +1950,10 @@ function StarTowerSweepData:OpenNpcOptionPanel(nCaseId, nNpcConfigId)
     isEnabledCallback = function()
       return self:IsAutoDecisionEnabled()
     end,
-    readyCallback = function()
+    readyCallback = function(isPresentationReady)
       self:ScheduleAutoDecision(mapDecision, {
         nCaseId = nCaseId,
+        isPresentationReady = isPresentationReady,
         isValidCallback = function()
           local mapEventCase = self.mapCases[self.EnumCase.NpcEvent]
           return mapEventCase ~= nil and mapEventCase[nCaseId] ~= nil and mapEventCase[nCaseId].bFinish ~= true
@@ -2171,7 +2231,7 @@ function StarTowerSweepData:InteractiveShop(nCaseId, nNpcConfigId, bAuto)
     end)
     return
   end
-  local mapContext = self:BuildAutoDecisionContext()
+  local mapContext = self:BuildAutoDecisionContext(self.EnumCase.Hawker)
   local mapMachineCase = self.mapCases[self.EnumCase.StrengthenMachine]
   mapContext.bMachine = mapMachineCase ~= nil and mapMachineCase.bFinish ~= true and self._bAutoMachineFinished ~= true
   mapContext.nMachineCost = self:GetStrengthMachineCost()
@@ -2597,31 +2657,7 @@ function StarTowerSweepData:GetRecommondPotential(tbPotentialData)
     table.insert(tbPotential, mapData.Id)
   end
   if self.mapPreselectionData ~= nil then
-    local tbRecommend = {}
-    for k, v in ipairs(self.mapPreselectionData.tbCharPotential) do
-      if k == 1 then
-        if self.tbTeam[k] == v.nCharId then
-          for _, potential in ipairs(v.tbPotential) do
-            if table.indexof(tbPotential, potential.nId) > 0 then
-              table.insert(tbRecommend, {
-                nId = potential.nId,
-                nLevel = potential.nLevel
-              })
-            end
-          end
-        end
-      elseif 1 < table.indexof(self.tbTeam, v.nCharId) then
-        for _, potential in ipairs(v.tbPotential) do
-          if table.indexof(tbPotential, potential.nId) > 0 then
-            table.insert(tbRecommend, {
-              nId = potential.nId,
-              nLevel = potential.nLevel
-            })
-          end
-        end
-      end
-    end
-    return tbRecommend
+    return PlayerData.StarTower:GetPresetRecommendList(self.mapPreselectionData, self.tbTeam, tbPotential)
   end
   local ret = {}
   local curRarity = 999

@@ -13,6 +13,7 @@ DormRoomSelectCtrl._mapNodeConfig = {
 }
 DormRoomSelectCtrl._mapEventConfig = {
   DormRoomSelect_ChangeRoom = "OnEvent_ChangeRoom",
+  DormRoomSelect_RefreshDefault = "OnEvent_RefreshDefault",
   [EventId.UIBackConfirm] = "OnEvent_Back"
 }
 DormRoomSelectCtrl._mapRedDotConfig = {}
@@ -95,8 +96,9 @@ function DormRoomSelectCtrl:OnGridRefresh(goGrid, gridIndex)
   if nSceneId == 0 then
     nSceneId = mapRoomCfgData.SceneRes
   end
+  local bDefault = mapRoomCfgData.Id == PlayerData.PlayerDormData:GetDefaultRoomId()
   local sRoomName = mapRoomData == nil or mapRoomData.RoomName == nil or mapRoomData.RoomName == "" and mapRoomCfgData.DefaultName or mapRoomData.RoomName
-  self.mapGridCtrl[nInstanceID]:Refresh(mapRoomCfgData.Id, nSceneId, sRoomName, bAvailable, bCurRoom, self.bFriend)
+  self.mapGridCtrl[nInstanceID]:Refresh(mapRoomCfgData.Id, nSceneId, sRoomName, bAvailable, bCurRoom, self.bFriend, bDefault)
   local nIdx = table.indexof(self.tbNewRoom, mapRoomCfgData.Id)
   local bNewRoom = 0 < nIdx
   if bNewRoom then
@@ -116,6 +118,14 @@ end
 function DormRoomSelectCtrl:OnEvent_ChangeRoom(nRoomId)
   EventManager.Hit(EventId.ClosePanel, PanelId.DormRoomSelectPanel)
   EventManager.Hit("DormRoomSelect_ChangeRoomResult", true, nRoomId, self.bElevator)
+end
+
+function DormRoomSelectCtrl:OnEvent_RefreshDefault()
+  if self.tbAllRoom == nil then
+    return
+  end
+  local nSum = #self.tbAllRoom >= 6 and 0 or 1
+  self._mapNode.svRoomList:Init(#self.tbAllRoom + nSum, self, self.OnGridRefresh)
 end
 
 function DormRoomSelectCtrl:OnEvent_Back()

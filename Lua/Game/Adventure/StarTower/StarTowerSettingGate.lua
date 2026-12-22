@@ -49,8 +49,16 @@ function StarTowerSettingGate.ReadyAfter(objOwner, nExpectedSerial, nDuration)
   end, true, true, true)
 end
 
+function StarTowerSettingGate.ReadyAfterReopen(objOwner, nDuration)
+  if objReadyOwner == objOwner then
+    return
+  end
+  local nSettingSerial = StarTowerSettingGate.Begin()
+  StarTowerSettingGate.ReadyAfter(objOwner, nSettingSerial, nDuration)
+end
+
 function StarTowerSettingGate.Transition(objOwner, nDuration)
-  if objLevelData == nil then
+  if objLevelData == nil or nDuration <= 0 then
     return
   end
   local mapToken = {}
@@ -119,8 +127,12 @@ function StarTowerSettingGate.OnRequestFailed(_, mapError)
   end
 end
 
-function StarTowerSettingGate.CanOpen(objData)
-  return objData ~= nil and objLevelData == objData and objReadyOwner ~= nil and next(mapTransition) == nil and next(mapRequests) == nil and objData.bEnd ~= true and not objData:IsAutoDecisionEnabled() and not objData:IsAutoDecisionBusy()
+function StarTowerSettingGate.CanAdvanceAuto()
+  return next(mapTransition) == nil
+end
+
+function StarTowerSettingGate.CanOpen(objData, bInteractionPanelReady)
+  return objData ~= nil and objLevelData == objData and (objReadyOwner ~= nil or bInteractionPanelReady == true) and next(mapTransition) == nil and next(mapRequests) == nil and objData.bEnd ~= true and not objData:IsAutoDecisionEnabled() and not objData:IsAutoDecisionBusy()
 end
 
 return StarTowerSettingGate

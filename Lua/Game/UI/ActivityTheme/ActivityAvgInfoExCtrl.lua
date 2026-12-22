@@ -29,7 +29,10 @@ ActivityAvgInfoExCtrl._mapNodeConfig = {
     callback = "OnBtnClick_MonsterInfo"
   },
   imgBattleIcon = {},
-  txtClueNotice = {},
+  txtClueNotice = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "MainLine_Clue_Notice"
+  },
   imgClueNotice = {},
   goBattleRoot = {},
   goAvgRoot = {},
@@ -97,7 +100,7 @@ function ActivityAvgInfoExCtrl:OpenLevelInfo(avgId, actId, bNewestStory, bReview
   end
   self._mapNode.goAvgRoot:SetActive(not mapActivityAvg.IsBattle)
   self._mapNode.goBattleRoot:SetActive(mapActivityAvg.IsBattle)
-  self._mapNode.txtClueNotice:SetActive(mapActivityAvg.HasEvidence)
+  self._mapNode.txtClueNotice.gameObject:SetActive(mapActivityAvg.HasEvidence)
   self._mapNode.imgClueNotice:SetActive(mapActivityAvg.HasEvidence)
   self._mapNode.goRewardInfo:SetActive(false)
   if not self.storyData:IsStoryReaded(mapActivityAvg.Id) then

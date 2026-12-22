@@ -105,7 +105,8 @@ function PotentialPreselectionCtrl:ConvertUnpackData(tbUnpackData)
     for _, mapPotential in ipairs(mapCharData.Potentials or {}) do
       table.insert(tbPotential, {
         nId = mapPotential.Id,
-        nLevel = mapPotential.Level
+        nLevel = mapPotential.Level,
+        bPrefer = mapPotential.bPrefer == true
       })
     end
     table.insert(tbCharPotential, {
@@ -148,7 +149,7 @@ function PotentialPreselectionCtrl:GetSystemRecommendList()
   local tbPotentialPreset = ConfigTable.Get("PotentialPreset")
   ForEachTableLine(tbPotentialPreset, function(mapCfg)
     if mapTeamCharId[mapCfg.CharacterId] == true then
-      local tbUnpackData = PlayerData.PotentialPreselection:UnPackPotentialData(mapCfg.ShareCode)
+      local tbUnpackData, mapDiscData = PlayerData.PotentialPreselection:UnPackShareCode(mapCfg.ShareCode)
       if tbUnpackData ~= nil then
         table.insert(tbList, {
           nId = mapCfg.Id,
@@ -159,7 +160,9 @@ function PotentialPreselectionCtrl:GetSystemRecommendList()
           sShareCode = mapCfg.ShareCode,
           bPreference = false,
           bSystemRecommend = true,
-          tbCharPotential = self:ConvertUnpackData(tbUnpackData)
+          tbCharPotential = self:ConvertUnpackData(tbUnpackData),
+          tbDisc = mapDiscData.tbDisc,
+          tbNote = mapDiscData.tbNote
         })
       end
     end

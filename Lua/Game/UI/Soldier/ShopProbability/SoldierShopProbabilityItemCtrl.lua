@@ -1,7 +1,8 @@
 local SoldierShopProbabilityItemCtrl = class("SoldierShopProbabilityItemCtrl", BaseCtrl)
 SoldierShopProbabilityItemCtrl._mapNodeConfig = {
   TextProbability = {nCount = 5, sComponentName = "TMP_Text"},
-  txtLv = {sComponentName = "TMP_Text"}
+  txtLv = {sComponentName = "TMP_Text"},
+  imgSel = {}
 }
 SoldierShopProbabilityItemCtrl._mapEventConfig = {}
 SoldierShopProbabilityItemCtrl._mapRedDotConfig = {}
@@ -19,7 +20,8 @@ end
 function SoldierShopProbabilityItemCtrl:OnDestroy()
 end
 
-function SoldierShopProbabilityItemCtrl:Refresh(cfgData)
+function SoldierShopProbabilityItemCtrl:Refresh(cfgData, bCur)
+  self._mapNode.imgSel.gameObject:SetActive(bCur)
   if cfgData == nil then
     return
   end
@@ -28,7 +30,11 @@ function SoldierShopProbabilityItemCtrl:Refresh(cfgData)
     local txt = self._mapNode.TextProbability[i]
     if txt ~= nil then
       local nValue = cfgData["Rarity" .. i] or 0
-      NovaAPI.SetTMPText(txt, tostring(nValue) .. "%")
+      if 0 < nValue then
+        NovaAPI.SetTMPText(txt, tostring(nValue) .. "%")
+      else
+        NovaAPI.SetTMPText(txt, "-")
+      end
     end
   end
 end

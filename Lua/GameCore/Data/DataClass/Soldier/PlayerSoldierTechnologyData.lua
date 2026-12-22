@@ -271,15 +271,6 @@ function PlayerSoldierTechnologyData:GetActiveNodePreview(nSeasonId)
 end
 
 function PlayerSoldierTechnologyData:SendSoldierTechDetailReq(nSeasonId, callback)
-  local function netCallback(_, netMsg)
-    self:ParseServerData(nSeasonId, netMsg.Value)
-    
-    if callback ~= nil then
-      callback()
-    end
-  end
-  
-  HttpNetHandler.SendMsg(NetMsgId.Id.soldier_technology_info_req, {Value = nSeasonId}, nil, netCallback)
 end
 
 function PlayerSoldierTechnologyData:SendSoldierTechNodeUnlockReq(nId, callback)

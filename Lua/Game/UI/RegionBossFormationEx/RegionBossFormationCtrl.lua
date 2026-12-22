@@ -129,6 +129,8 @@ function RegionBossFormationCtrl:ClearSelectedBuild()
   elseif self.nType == AllEnum.RegionBossFormationType.ActivityStory then
     local storyData = self.bReview and PlayerData.StoryReview or PlayerData.ActivityAvg
     storyData:SetSelBuildId(0, self.nActId)
+  elseif self.nType == AllEnum.RegionBossFormationType.Training then
+    PlayerData.Training:SetSelBuildId(0)
   end
   self.mbuildId = 0
   self.isHaveTeam = false
@@ -609,6 +611,12 @@ function RegionBossFormationCtrl:OpenActivityStoryBattle()
   end
 end
 
+function RegionBossFormationCtrl:OpenTrainingBattle()
+  if self.isHaveTeam then
+    PlayerData.Training:TrainingEnter(self.mbuildId)
+  end
+end
+
 function RegionBossFormationCtrl:SwitchStoryType(bTrial)
   self._mapNode.imgStoryModel:SetActive(bTrial)
   self._mapNode.imgBasicModel:SetActive(not bTrial)
@@ -841,6 +849,13 @@ function RegionBossFormationCtrl:OnEnable()
     else
       self.isHaveTeam = false
     end
+  elseif self.nType == AllEnum.RegionBossFormationType.Training then
+    self.mbuildId = 0
+    local tempBuildId = PlayerData.Training:GetBuildId()
+    if tempBuildId ~= 0 then
+      self.mbuildId = tempBuildId
+    end
+    self.isHaveTeam = self.mbuildId ~= 0
   end
   self.mapCurModel = {}
   local sSceneName = self:GetFormationSceneName()
@@ -1033,6 +1048,8 @@ function RegionBossFormationCtrl:OnBtnClick_Start(btn)
     self:OpenActivityLevelsBattle()
   elseif self.nType == AllEnum.RegionBossFormationType.ActivityStory then
     self:OpenActivityStoryBattle()
+  elseif self.nType == AllEnum.RegionBossFormationType.Training then
+    self:OpenTrainingBattle()
   end
   NovaAPI.SetEntryLevelFade(true)
 end

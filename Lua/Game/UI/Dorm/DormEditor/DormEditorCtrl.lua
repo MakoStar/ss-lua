@@ -1232,7 +1232,7 @@ function DormEditorCtrl:OnBtnClick_ClearRoom()
     if mapLayoutCfgData ~= nil then
       local nLayoutFurnitrueCount = mapLayoutCfgData.FurnitureCount
       for i = 1, nLayoutFurnitrueCount do
-        local nLayoutId = nDefaultLayoutId * 100 + i
+        local nLayoutId = 100 <= i and nDefaultLayoutId * 1000 + i or nDefaultLayoutId * 100 + i
         local mapLayoutData = ConfigTable.GetData("DormRoomLayout", nLayoutId)
         if mapLayoutData ~= nil then
           if mapDefaultCount[mapLayoutData.FurnitureId] == nil then

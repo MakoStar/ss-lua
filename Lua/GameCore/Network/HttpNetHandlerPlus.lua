@@ -111,6 +111,11 @@ function HttpNetHandlerPlus.gacha_spin_sync_ack(mapMsgData)
   PlayerData.Item:CacheItemData(mapMsgData.Items)
 end
 
+function HttpNetHandlerPlus.gacha_end_item_change_notify(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
 function HttpNetHandlerPlus.activity_story_reward_receive_succeed_ack(mapMsgData)
   local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData)
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
@@ -469,6 +474,10 @@ function HttpNetHandlerPlus.trace_hunt_sweep_succeed_ack(mapMsgData)
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
 end
 
+function HttpNetHandlerPlus.trace_hunt_sweep_failed_ack(mapMsgData)
+  PlayerData.TraceHunt:ReceiveTraceHuntSweepFailed()
+end
+
 function HttpNetHandlerPlus.trace_hunt_trace_succeed_ack(mapMsgData)
   local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
@@ -522,6 +531,10 @@ end
 
 function HttpNetHandlerPlus.sd_soldier_info_notify(mapMsgData)
   PlayerData.SoldierData:OnSoldierInfoNotify(mapMsgData)
+end
+
+function HttpNetHandlerPlus.sd_soldier_handbook_data_notify(mapMsgData)
+  PlayerData.SoldierData:OnHandbookDataNotify(mapMsgData)
 end
 
 function HttpNetHandlerPlus.sd_soldier_effect_notify(mapMsgData)
@@ -598,6 +611,14 @@ function HttpNetHandlerPlus.dorm_achievement_reward_receive_succeed_ack(mapMsgDa
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
 end
 
+function HttpNetHandlerPlus.dorm_furniture_build_dec_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+function HttpNetHandlerPlus.dorm_set_default_room_succeed_ack(mapMsgData)
+end
+
 function HttpNetHandlerPlus.dorm_blocks_convert_succeed_ack(mapMsgData)
   local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData)
   HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
@@ -643,6 +664,21 @@ end
 function HttpNetHandlerPlus.star_tower_build_generator_succeed_ack(mapMsgData)
   local tbDecodeChange = UTILS.DecodeChangeInfo(mapMsgData.Change)
   HttpNetHandler.ProcChangeInfo(tbDecodeChange)
+end
+
+function HttpNetHandlerPlus.activity_ginger_bread_energy_convert_notify(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+function HttpNetHandlerPlus.activity_ginger_bread_make_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
+end
+
+function HttpNetHandlerPlus.activity_ginger_bread_quest_reward_receive_succeed_ack(mapMsgData)
+  local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(mapMsgData.ChangeInfo)
+  HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
 end
 
 function HttpNetHandlerPlus.infinity_tower_season_level_settle_succeed_ack(mapMsgData)

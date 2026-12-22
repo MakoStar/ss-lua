@@ -76,7 +76,7 @@ end
 
 function BuildModifierNoteQuantitySelector:OnBtnClick_Add(btn)
   if self.nCount >= self.nMaxCount then
-    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("QuantitySelector_Max"))
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_NoteCountTips2"))
     EventManager.Hit(EventId.TemporaryBlockInput, 0.5)
     return
   end
@@ -90,7 +90,7 @@ end
 
 function BuildModifierNoteQuantitySelector:OnBtnClick_Reduce(btn)
   if self.nCount <= self.nMinCount then
-    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("QuantitySelector_Min"))
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_NoteCountTips1"))
     EventManager.Hit(EventId.TemporaryBlockInput, 0.5)
     return
   end
@@ -105,9 +105,9 @@ end
 function BuildModifierNoteQuantitySelector:OnBtnClick_GrayReduce()
   local sTips
   if self.nCount <= 0 then
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips1")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips1")
   else
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips2")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips1")
   end
   EventManager.Hit(EventId.OpenMessageBox, sTips)
 end
@@ -115,9 +115,9 @@ end
 function BuildModifierNoteQuantitySelector:OnBtnClick_GrayAdd()
   local sTips
   if self.nCount >= 99 then
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips3")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips2")
   else
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips4")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips3")
   end
   EventManager.Hit(EventId.OpenMessageBox, sTips)
 end

@@ -33,8 +33,10 @@ end
 
 function SoldierHandbookCardDetailCtrl:Clear()
   if self.mapCharItemCtrl ~= nil then
-    for _, v in ipairs(self.mapCharItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.mapCharItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.mapCharItemCtrl = {}
   end

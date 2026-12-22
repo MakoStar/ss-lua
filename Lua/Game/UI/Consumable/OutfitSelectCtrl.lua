@@ -187,9 +187,24 @@ function OutfitSelectCtrl:OpenPanel(nTid)
       end
     end
   end
+  local tbCYOSort = {}
+  for _, mapDisc in ipairs(self._tbItem) do
+    local mapDiscCfg = ConfigTable.GetData("Disc", mapDisc.nId)
+    tbCYOSort[mapDisc.nId] = mapDiscCfg and mapDiscCfg.CYOSort or 0
+  end
   
   local function sort(a, b)
-    return a.nRarity < b.nRarity or a.nRarity == b.nRarity and a.nEET < b.nEET or a.nRarity == b.nRarity and a.nEET == b.nEET and a.nId < b.nId
+    if a.nRarity ~= b.nRarity then
+      return a.nRarity < b.nRarity
+    end
+    if a.nEET ~= b.nEET then
+      return a.nEET < b.nEET
+    end
+    local nSortA, nSortB = tbCYOSort[a.nId], tbCYOSort[b.nId]
+    if nSortA ~= nSortB then
+      return nSortA > nSortB
+    end
+    return a.nId < b.nId
   end
   
   table.sort(self._tbItem, sort)
@@ -345,14 +360,19 @@ function OutfitSelectCtrl:RefreshInfo(mapDisc)
       self._mapNode.imgTag[i]:SetActive(false)
     end
   end
+  local nCompositeEftId = self.mapSelectDisc:GetCompositeEffect()
+  local nAttrCount = 0 < nCompositeEftId and 1 or 2
   local tbAttr = self.mapSelectDisc.mapAttrBase
   local i = 1
   for _, mapAttachAttr in pairs(AllEnum.AttachAttr) do
     local mapAttr = tbAttr[mapAttachAttr.sKey]
-    if mapAttr.Value > 0 then
+    if nAttrCount >= i and 0 < mapAttr.Value then
       self._mapNode.goProperty[i]:SetItemProperty(mapAttr.Key, mapAttr.Value, nil, true)
       i = i + 1
     end
+  end
+  if 0 < nCompositeEftId then
+    self._mapNode.goProperty[2]:SetEffectProperty(nCompositeEftId)
   end
   self:RefreshSkill()
   self:SwitchTab()
@@ -428,14 +448,14 @@ function OutfitSelectCtrl:RefreshSubSkill()
           NovaAPI.SetTMPText(self._mapNode.txtSubSkillName[i], mapCfg.Name)
           local sDesc = UTILS.ParseParamDesc(mapCfg.Desc, mapCfg)
           NovaAPI.SetTMPText(self._mapNode.txtSubSkillDesc[i], sDesc)
-          local tbActiveNote = decodeJson(mapCfg.NeedSubNoteSkills)
+          local tbActiveNote = UTILS.ParseSortedNeedNotes(mapCfg.NeedSubNoteSkills)
           local j = 1
           for nNeed = 1, 3 do
             self._mapNode["imgNeedNoteBg" .. i .. "_"][nNeed]:SetActive(false)
           end
-          for k, v in pairs(tbActiveNote) do
-            local nNoteId = tonumber(k)
-            local nNoteCount = tonumber(v)
+          for _, mapNeed in ipairs(tbActiveNote) do
+            local nNoteId = mapNeed.nId
+            local nNoteCount = mapNeed.nCount
             if nNoteId then
               local mapNote = ConfigTable.GetData("SubNoteSkill", nNoteId)
               if mapNote then

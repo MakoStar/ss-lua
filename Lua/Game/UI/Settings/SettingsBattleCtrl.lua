@@ -51,6 +51,9 @@ SettingsBattleCtrl._mapNodeConfig = {
   AutoUlt = {
     sCtrlName = "Game.UI.Settings.OptionSwitchCtrl"
   },
+  FashionDisplay = {
+    sCtrlName = "Game.UI.Settings.OptionSwitchCtrl"
+  },
   BattleHudList = {}
 }
 SettingsBattleCtrl._mapEventConfig = {
@@ -66,6 +69,7 @@ function SettingsBattleCtrl:RefreshText()
   self._mapNode.Gizmos:SetText(ConfigTable.GetUIText("Settings_Gizmos"))
   self._mapNode.Mouse:SetText(ConfigTable.GetUIText("Settings_Mouse"))
   self._mapNode.AutoUlt:SetText(ConfigTable.GetUIText("Settings_AutoBattle_Ultra"))
+  self._mapNode.FashionDisplay:SetText(ConfigTable.GetUIText("Settings_Show_Skin"))
 end
 
 function SettingsBattleCtrl:Init()
@@ -126,6 +130,10 @@ function SettingsBattleCtrl:LoadSetting()
     self.autoUlt = not self.autoUlt
     UIGameSystemSetup.Instance.EnableAutoUlt = self.autoUlt
   end, self.autoUlt)
+  self._bStarTowerFastBattleHideSkin = self._panel:LoadLocalData("StarTowerFastBattleHideSkin")
+  self._mapNode.FashionDisplay:Init(function(bOn)
+    self._bStarTowerFastBattleHideSkin = bOn
+  end, self._bStarTowerFastBattleHideSkin)
   self.hudDamage = self._panel:LoadLocalData("HudDamageShow")
   self._mapNode.Anim4:Init(function(index)
     self.hudDamage = index
@@ -143,6 +151,7 @@ function SettingsBattleCtrl:SaveSetting()
   self._panel:SaveLocalData("AutoUlt", self.autoUlt)
   self._panel:SaveLocalData("BattleHUD", self.battleHud)
   self._panel:SaveLocalData("HudDamageShow", self.hudDamage)
+  self._panel:SaveLocalData("StarTowerFastBattleHideSkin", self._bStarTowerFastBattleHideSkin)
 end
 
 function SettingsBattleCtrl:Awake()

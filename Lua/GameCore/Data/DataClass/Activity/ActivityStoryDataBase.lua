@@ -3,6 +3,7 @@ local File = CS.System.IO.File
 local TimerManager = require("GameCore.Timer.TimerManager")
 local LocalData = require("GameCore.Data.LocalData")
 local RapidJson = require("rapidjson")
+local GameResourceLoader = require("Game.Common.Resource.GameResourceLoader")
 
 function ActivityStoryDataBase:Init()
   self:_InitConfigCache()
@@ -67,39 +68,95 @@ function ActivityStoryDataBase:_InitRuntimeData()
     [0] = {
       n,
       n,
+      n,
       n
     },
     [1] = {
       y,
+      n,
       n,
       n
     },
     [2] = {
       n,
       y,
+      n,
       n
     },
     [3] = {
       y,
       y,
+      n,
       n
     },
     [4] = {
       n,
       n,
-      y
+      y,
+      n
     },
     [5] = {
       y,
       n,
-      y
+      y,
+      n
     },
     [6] = {
       n,
       y,
-      y
+      y,
+      n
     },
     [7] = {
+      y,
+      y,
+      y,
+      n
+    },
+    [8] = {
+      n,
+      n,
+      n,
+      y
+    },
+    [9] = {
+      y,
+      n,
+      n,
+      y
+    },
+    [10] = {
+      n,
+      y,
+      n,
+      y
+    },
+    [11] = {
+      y,
+      y,
+      n,
+      y
+    },
+    [12] = {
+      n,
+      n,
+      y,
+      y
+    },
+    [13] = {
+      y,
+      n,
+      y,
+      y
+    },
+    [14] = {
+      n,
+      y,
+      y,
+      y
+    },
+    [15] = {
+      y,
       y,
       y,
       y
@@ -191,6 +248,29 @@ function ActivityStoryDataBase:ResetCachedAvgData()
   self.mapRecentStoryId = decodeJson(LocalData.GetPlayerLocalData("ActivityRecentStoryId")) or {}
 end
 
+function ActivityStoryDataBase:IsClueListVisible()
+  local bVisible = false
+  for _, sId in pairs(self.tbEvIds) do
+    local nId = self.CFG_StoryEvidence[sId][1]
+    local cfgData_ActivityStoryEvidence = ConfigTable.GetData("ActivityStoryEvidence", nId)
+    if cfgData_ActivityStoryEvidence.ActivityId == self.CURRENT_ACTIVITY_ID and cfgData_ActivityStoryEvidence.visible == true then
+      bVisible = true
+      break
+    end
+  end
+  if bVisible == false then
+    for _, sId in pairs(self.tbTempEvIds) do
+      local nId = self.CFG_StoryEvidence[sId][1]
+      local cfgData_ActivityStoryEvidence = ConfigTable.GetData("ActivityStoryEvidence", nId)
+      if cfgData_ActivityStoryEvidence.ActivityId == self.CURRENT_ACTIVITY_ID and cfgData_ActivityStoryEvidence.visible == true then
+        bVisible = true
+        break
+      end
+    end
+  end
+  return bVisible
+end
+
 function ActivityStoryDataBase:CacheAvgData(StoryInfo, nActivityId)
   if StoryInfo == nil then
     return
@@ -254,6 +334,32 @@ end
 
 function ActivityStoryDataBase:GetChapterIdByActivityId(activityId)
   return ConfigTable.GetData("ActivityStoryChapter", activityId)
+end
+
+function ActivityStoryDataBase:CreateClue(trParent, nActivityId, objOwnerCtrl, onClose)
+  local bRefreshOnCreate = nActivityId == nil
+  nActivityId = nActivityId or self.CURRENT_ACTIVITY_ID
+  if type(nActivityId) ~= "number" or nActivityId <= 0 or trParent == nil or trParent:IsNull() then
+    return nil
+  end
+  local mapChapter = self:GetChapterIdByActivityId(nActivityId)
+  if mapChapter == nil then
+    return nil
+  end
+  local sPrefabPath = Settings.AB_ROOT_PATH .. string.format("UI/ActivityStoryReview/%d/Clue.prefab", mapChapter.ChapterId)
+  local goPrefab = GameResourceLoader.LoadAsset(GameResourceLoader.ResType.Any, sPrefabPath, typeof(Object))
+  if goPrefab == nil or goPrefab:IsNull() then
+    return nil
+  end
+  local goClue = instantiate(goPrefab, trParent)
+  if objOwnerCtrl ~= nil and goClue ~= nil and not goClue:IsNull() then
+    local objClueCtrl = objOwnerCtrl:BindCtrlByNode(goClue, "Game.UI.ActivityStoryReview.ActivityStoryReviewClueCtrl")
+    if bRefreshOnCreate and objClueCtrl ~= nil then
+      objClueCtrl:RefreshPanel(nActivityId, self, nil, onClose)
+    end
+    return goClue, objClueCtrl
+  end
+  return goClue
 end
 
 function ActivityStoryDataBase:GetChapterStoryNumIds(nChapterId)
@@ -428,18 +534,63 @@ end
 function ActivityStoryDataBase:MarkEvId(sId)
   if table.indexof(self.tbTempEvIds, sId) <= 0 and 0 >= table.indexof(self.tbEvIds, sId) then
     table.insert(self.tbTempEvIds, sId)
+    self:TryOpenSideBanner_Evidence(sId)
+    if self:IsClueListVisible() == true then
+      EventManager.Hit(EventId.AvgOpenClueListBtnEnable)
+    end
   end
 end
 
+function ActivityStoryDataBase:TryOpenSideBanner_Evidence(sId)
+  if AVG_EDITOR == true and NovaAPI.IsEditorPlatform() ~= true then
+    return
+  end
+  if type(sId) ~= "string" or sId == "" then
+    return
+  end
+  local cfgData
+  for _, nId in ipairs(self.CFG_StoryEvidence[sId] or {}) do
+    local cfg = ConfigTable.GetData("ActivityStoryEvidence", nId)
+    if cfg and (not self.CURRENT_ACTIVITY_ID or cfg.ActivityId == self.CURRENT_ACTIVITY_ID) then
+      cfgData = cfg
+      break
+    end
+  end
+  if cfgData == nil then
+    return
+  end
+  if cfgData.visible ~= true then
+    return
+  end
+  local bIcon = type(cfgData.Icon) == "string" and cfgData.Icon ~= ""
+  local bName = type(cfgData.Name) == "string" and cfgData.Name ~= ""
+  if bIcon ~= true or bName ~= true then
+    return
+  end
+  local sIcon_MF = Avg_ProcRes_M_F(cfgData.Icon)
+  local _nType = AllEnum.SideBaner.Clue
+  if self.CURRENT_ACTIVITY_ID == 2010502 then
+    _nType = AllEnum.SideBaner.Clue_ex
+  end
+  local tbData = {
+    {
+      nType = _nType,
+      sIcon = "Icon/AvgChoice/" .. sIcon_MF,
+      sName = cfgData.Name
+    }
+  }
+  RedDotManager.SetValid(RedDotDefine.AvgClue_Item, {
+    cfgData.Id
+  }, true)
+  EventManager.Hit("OpenSideBanner", tbData)
+end
+
 function ActivityStoryDataBase:IsChosen(sAvgId, nGroupId, nIndex)
-  if self.mapChosen[sAvgId] == nil then
-    return false
+  local bIsChosen = false
+  if self.mapChosen[sAvgId] ~= nil and self.mapChosen[sAvgId][nGroupId] ~= nil then
+    local nCurrent = self.mapChosen[sAvgId][nGroupId]
+    bIsChosen = self.__data[nCurrent][nIndex]
   end
-  if self.mapChosen[sAvgId][nGroupId] == nil then
-    return false
-  end
-  local nCurrent = self.mapChosen[sAvgId][nGroupId]
-  local bIsChosen = self.__data[nCurrent][nIndex]
   if self.mapTempCL[sAvgId] == nil then
     self.mapTempCL[sAvgId] = {}
   end
@@ -475,6 +626,11 @@ end
 
 function ActivityStoryDataBase:IsEvidenceUnlock(evidenceId)
   for _, v in ipairs(self.tbEvIds) do
+    if v == evidenceId then
+      return true
+    end
+  end
+  for _, v in ipairs(self.tbTempEvIds) do
     if v == evidenceId then
       return true
     end

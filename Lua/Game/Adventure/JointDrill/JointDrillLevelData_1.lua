@@ -689,7 +689,7 @@ function JointDrillLevelData_1:OnEvent_GiveUpBattle()
 end
 
 function JointDrillLevelData_1:OnEvent_RestartJointDrill()
-  if self.bInProcess then
+  if self.bInProcess or self.bInResult then
     return
   end
   self.bInProcess = true
@@ -722,7 +722,7 @@ function JointDrillLevelData_1:OnEvent_RetreatJointDrill()
 end
 
 function JointDrillLevelData_1:OnEvent_JointDrill_Result(nLevelState, nTotalTime, nDamageValue)
-  if self.bInResult then
+  if self.bInResult or self.bInProcess and self.bRestart then
     return
   end
   nTotalTime = math.min(self.mapLevel.BattleTime * 1000, self:GetSyncGameTime(nTotalTime))

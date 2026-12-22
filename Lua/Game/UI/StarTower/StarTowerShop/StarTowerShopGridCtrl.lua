@@ -103,9 +103,15 @@ end
 
 function StarTowerShopGridCtrl:SetSelect(bShow)
   local nUIType = GamepadUIManager.GetCurUIType()
-  if nUIType ~= AllEnum.GamepadUIType.Other and nUIType ~= AllEnum.GamepadUIType.Mouse then
-    self._mapNode.Select:SetActive(bShow)
-  end
+  self.bSelected = bShow
+  local bGamepad = nUIType ~= AllEnum.GamepadUIType.Other and nUIType ~= AllEnum.GamepadUIType.Mouse
+  self._mapNode.Select:SetActive(self.bAutoSelected or not self.bAutoShop and bShow and bGamepad)
+end
+
+function StarTowerShopGridCtrl:SetAutoSelection(bAutoShop, nBuySid)
+  self.bAutoShop = bAutoShop
+  self.bAutoSelected = nBuySid ~= nil and self.mapGoods ~= nil and self.mapGoods.nSid == nBuySid and not self.mapGoods.bSoldOut
+  self:SetSelect(self.bSelected == true)
 end
 
 function StarTowerShopGridCtrl:Awake()
@@ -119,6 +125,7 @@ function StarTowerShopGridCtrl:OnEnable()
 end
 
 function StarTowerShopGridCtrl:OnDisable()
+  self.bSelected = false
   if self._mapNode.ButtonBuy and not self._mapNode.ButtonBuy:IsNull() then
     self._mapNode.ButtonBuy.onSelect:RemoveListener(self.handler)
     self._mapNode.ButtonBuy.onDeselect:RemoveListener(self.handler2)
@@ -133,14 +140,12 @@ function StarTowerShopGridCtrl:OnBtn_Select(btn)
   local nUIType = GamepadUIManager.GetCurUIType()
   if nUIType ~= AllEnum.GamepadUIType.Other and nUIType ~= AllEnum.GamepadUIType.Mouse then
     WwiseAudioMgr:PlaySound("ui_common_click_select")
-    self._mapNode.Select:SetActive(true)
-  else
-    self._mapNode.Select:SetActive(false)
   end
+  self:SetSelect(true)
 end
 
 function StarTowerShopGridCtrl:OnBtn_Deselect(btn)
-  self._mapNode.Select:SetActive(false)
+  self:SetSelect(false)
 end
 
 function StarTowerShopGridCtrl:OnBtn_Buy(btn)

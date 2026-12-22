@@ -5,13 +5,25 @@ local PlayerBuildData = class("PlayerBuildData")
 local newDayTime = UTILS.GetDayRefreshTimeOffset()
 
 function PlayerBuildData:Init()
+  self.mapCharInfo = {}
+  self.mapDisc = {}
+  self.mapNote = {}
   self._MapBuildData = {}
   self._mapBattleCharSkinId = {}
   self._MapLimitedTrialBuildData = {}
   self._tbLimitedTrialBuildId = {}
   self._sLimitedTrialBuildCacheKey = nil
   self.hasData = false
+  self.bGenerateWarning = true
   self:InitBuildRank()
+end
+
+function PlayerBuildData:GetGenerateWarning()
+  return self.bGenerateWarning
+end
+
+function PlayerBuildData:SetGenerateWarning(bAble)
+  self.bGenerateWarning = bAble
 end
 
 function PlayerBuildData:InitBuildRank()
@@ -555,8 +567,8 @@ function PlayerBuildData:GetBuildAllEft(nBuildId)
   end
   local mapDiscEffect = {}
   for nIndex, nDiscId in ipairs(mapBuildData.tbDisc) do
-    if nIndex <= 3 then
-      local tbDiscEft = PlayerData.Disc:CalcDiscEffectInBuild(nDiscId, mapBuildData.tbSecondarySkill)
+    local tbDiscEft = PlayerData.Disc:CalcDiscEffectInBuild(nDiscId, mapBuildData.tbSecondarySkill, 3 < nIndex)
+    if next(tbDiscEft) ~= nil or nIndex <= 3 then
       mapDiscEffect[nDiscId] = tbDiscEft
     end
   end
@@ -1172,8 +1184,8 @@ function PlayerBuildData:GetTrialBuildAllEftByData(mapBuildData, fnGetTalentEffe
   end
   local mapDiscEffect = {}
   for nIndex, nTrialDiscId in ipairs(mapBuildData.tbDisc) do
-    if nIndex <= 3 then
-      local tbDiscEft = fnCalcDiscEffect(nTrialDiscId, mapBuildData.tbSecondarySkill)
+    local tbDiscEft = fnCalcDiscEffect(nTrialDiscId, mapBuildData.tbSecondarySkill, 3 < nIndex)
+    if next(tbDiscEft) ~= nil or nIndex <= 3 then
       mapDiscEffect[nTrialDiscId] = tbDiscEft
     end
   end
@@ -1200,8 +1212,8 @@ function PlayerBuildData:GetLimitedTrialBuildAllEft(nBuildId)
     return PlayerData.Talent:GetLimitedTrialTalentEffect(nTrialId)
   end, function(nTrialId)
     return PlayerData.Talent:GetLimitedTrialEnhancedPotential(nTrialId)
-  end, function(nTrialDiscId, tbSecondarySkill)
-    return PlayerData.Disc:CalcLimitedTrialEffectInBuild(nTrialDiscId, tbSecondarySkill)
+  end, function(nTrialDiscId, tbSecondarySkill, bSubDisc)
+    return PlayerData.Disc:CalcLimitedTrialEffectInBuild(nTrialDiscId, tbSecondarySkill, bSubDisc)
   end, "限时试用build")
 end
 
@@ -1210,8 +1222,8 @@ function PlayerBuildData:GetTrialBuildAllEft()
     return PlayerData.Talent:GetTrialTalentEffect(nTrialId)
   end, function(nTrialId)
     return PlayerData.Talent:GetTrialEnhancedPotential(nTrialId)
-  end, function(nTrialDiscId, tbSecondarySkill)
-    return PlayerData.Disc:CalcTrialEffectInBuild(nTrialDiscId, tbSecondarySkill)
+  end, function(nTrialDiscId, tbSecondarySkill, bSubDisc)
+    return PlayerData.Disc:CalcTrialEffectInBuild(nTrialDiscId, tbSecondarySkill, bSubDisc)
   end, "体验build")
 end
 
@@ -1279,10 +1291,13 @@ end
 
 function PlayerBuildData:GenerateBuild(mapMsg, callback)
   local function msgCallback(_, msgData)
-    self:RefreshBuildInfo(msgData.Info)
+    self:CacheRogueBuild(msgData.Info)
     
     if callback ~= nil then
-      callback()
+      local nBuildId = msgData.Info.Brief.Id
+      if nil ~= self._MapBuildData[nBuildId] then
+        callback(clone(self._MapBuildData[nBuildId]))
+      end
     end
   end
   
@@ -1290,6 +1305,7 @@ function PlayerBuildData:GenerateBuild(mapMsg, callback)
 end
 
 local SHARE_EXT_MAGIC = 183
+local SHARE_PREFER_MAGIC = 197
 
 local function CalcBaseByteLen(tbCharPotential)
   local nBits = 32 * #tbCharPotential
@@ -1355,6 +1371,26 @@ local function PackShareCodeImpl(tbCharPotential, tbDisc, tbNote)
     write_bits(v.nId, 32)
     write_bits(v.nCount, 8)
   end
+  local tbCharIds = {}
+  local tbPrefer = {}
+  for k, v in ipairs(tbCharPotential) do
+    tbCharIds[k] = v.nCharId
+    tbPrefer[k] = {}
+    for _, data in ipairs(v.tbPotential or {}) do
+      if data.bPrefer and 0 < (data.nLevel or 0) then
+        tbPrefer[k][data.nId] = true
+      end
+    end
+  end
+  local sPrefer, bHasPrefer = PlayerData.PotentialPreselection:EncodePotentialPreference(tbCharIds, function(k, nId)
+    return tbPrefer[k][nId] == true
+  end)
+  if bHasPrefer then
+    write_bits(SHARE_PREFER_MAGIC, 8)
+    for i = 1, #sPrefer do
+      write_bits(string.byte(sPrefer, i), 8)
+    end
+  end
   for i = 0, nPos - 1, 8 do
     local byte = 0
     for j = 0, 7 do
@@ -1367,6 +1403,10 @@ local function PackShareCodeImpl(tbCharPotential, tbDisc, tbNote)
     tbChar[i] = string.char(b)
   end
   return CS.System.Convert.ToBase64String(table.concat(tbChar))
+end
+
+function PlayerBuildData:PackShareCode(tbCharPotential, tbDisc, mapNote)
+  return PackShareCodeImpl(tbCharPotential, tbDisc or {}, mapNote or {})
 end
 
 function PlayerBuildData:PackShareCodeByBuild(mapBuildData)
@@ -1401,24 +1441,21 @@ function PlayerBuildData:PackShareCodeByBuild(mapBuildData)
   for nNoteId, nCount in pairs(mapBuildData.tbNotes or {}) do
     tbNote[nNoteId] = nCount
   end
-  for i = 4, 6 do
-    local nDiscId = mapBuildData.tbDisc[i]
-    if nDiscId ~= nil and nDiscId ~= 0 then
-      local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
-      if mapDiscData == nil then
-        mapDiscData = PlayerData.Disc:GenerateLocalDiscData(nDiscId)
+  local tbDisc = {}
+  for _, nDiscId in ipairs(mapBuildData.tbDisc) do
+    local mapData = ConfigTable.GetData("Disc", nDiscId, true)
+    if mapData == nil then
+      mapData = ConfigTable.GetData("TrialDisc", nDiscId)
+      if mapData ~= nil then
+        table.insert(tbDisc, mapData.DiscId)
+      else
+        table.insert(tbDisc, nDiscId)
       end
-      if mapDiscData == nil or mapDiscData.tbSubNoteSkills == nil then
-        printError("PackShareCodeByBuild 失败：无法获取副位星盘音符数据 " .. tostring(nDiscId))
-        return
-      end
-      for _, mapNeedNote in ipairs(mapDiscData.tbSubNoteSkills) do
-        local nLeft = (tbNote[mapNeedNote.nId] or 0) - mapNeedNote.nCount
-        tbNote[mapNeedNote.nId] = 0 < nLeft and nLeft or nil
-      end
+    else
+      table.insert(tbDisc, nDiscId)
     end
   end
-  return PackShareCodeImpl(tbCharPotential, mapBuildData.tbDisc, tbNote)
+  return PackShareCodeImpl(tbCharPotential, tbDisc, tbNote)
 end
 
 function PlayerBuildData:PackShareCodeByGenerator(mapCharInfo, mapDisc, mapNote)
@@ -1441,7 +1478,18 @@ function PlayerBuildData:PackShareCodeByGenerator(mapCharInfo, mapDisc, mapNote)
       tbPotential = tbPotential
     })
   end
-  return PackShareCodeImpl(tbCharPotential, mapDisc or {}, mapNote or {})
+  mapDisc = mapDisc or {}
+  local mapTotalNote = clone(mapNote or {})
+  for i = 4, 6 do
+    local nDiscId = mapDisc[i]
+    if nDiscId ~= nil and nDiscId ~= 0 then
+      local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId) or PlayerData.Disc:GenerateLocalDiscData(nDiscId)
+      for _, mapSubNote in ipairs(mapDiscData and mapDiscData.tbSubNoteSkills or {}) do
+        mapTotalNote[mapSubNote.nId] = (mapTotalNote[mapSubNote.nId] or 0) + mapSubNote.nCount
+      end
+    end
+  end
+  return PackShareCodeImpl(tbCharPotential, mapDisc, mapTotalNote)
 end
 
 function PlayerBuildData:UnPackShareCode(sCode)
@@ -1530,6 +1578,34 @@ function PlayerBuildData:UnPackShareCode(sCode)
   end
   mapResult.tbDisc = tbDisc
   mapResult.tbNote = tbNote
+  if read_bits(8) == SHARE_PREFER_MAGIC then
+    local tbByte = {}
+    local bComplete = true
+    for i = 1, PlayerData.PotentialPreselection:GetPreferByteLen() do
+      local nByte = read_bits(8)
+      if nByte == nil then
+        bComplete = false
+        break
+      end
+      tbByte[i] = string.char(nByte)
+    end
+    if bComplete then
+      local tbCharIds = {}
+      for k, v in ipairs(tbCharPotential) do
+        tbCharIds[k] = v.CharId
+      end
+      local tbPrefer = PlayerData.PotentialPreselection:DecodePotentialPreference(table.concat(tbByte), tbCharIds)
+      for k, v in ipairs(tbCharPotential) do
+        for _, mapPotential in ipairs(v.Potentials) do
+          if tbPrefer[k][mapPotential.Id] then
+            mapPotential.bPrefer = true
+          end
+        end
+      end
+    else
+      printError("UnPackShareCode 偏好数据不完整")
+    end
+  end
   return mapResult
 end
 

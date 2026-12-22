@@ -6,7 +6,7 @@
 value (Rvalue!
 NextPackageˇ (RNextPackageBv
 com.google.protobufBAnyProtoPZ,google.golang.org/protobuf/types/known/anypb¢GPB™Google.Protobuf.WellKnownTypesbproto3
-Ó‹
+˙‰
 public.protoprotogoogle/protobuf/any.proto"(
 Nil!
 NextPackageˇ (RNextPackage">
@@ -19,7 +19,7 @@
 UI32
 Value (RValue!
 NextPackageˇ (RNextPackage"B
-UI32s
+UI32S
 Values (RValues!
 NextPackageˇ (RNextPackage"?
 UI64
@@ -59,7 +59,7 @@
 	Arguments (	R	Arguments
 TraceId (RTraceId
 Action (RAction!
-NextPackageˇ (RNextPackage"î
+NextPackageˇ (RNextPackage"∂
 AccInfo
 Id (RId
 NickName (	RNickName
@@ -71,7 +71,8 @@
 TitleSuffix (RTitleSuffix%
 Chars	 (2.proto.CharShowRChars
 SkinId
- (RSkinId+
+ (RSkinId 
+AvatorFrame (RAvatorFrame+
 Newbies (2.proto.NewbieInfoRNewbies
 
 CreateTime (R
@@ -337,6 +338,10 @@ CreateTime!
 Item (2.proto.ItemTplRItem
 Lv (RLv
 Exp (RExp!
+NextPackageˇ (RNextPackage"T
+AvatarFrame
+Tid (RTid
+Qty (RQty!
 NextPackageˇ (RNextPackage"[
 
 ChangeInfo*
@@ -396,7 +401,7 @@ ChangeInfo*
 First (RFirst
 	ThreeStar (R	ThreeStar%
 Build (2.proto.UseBuildRBuild!
-NextPackageˇ (RNextPackage"Ê
+NextPackageˇ (RNextPackage"à
 Friend
 Id (RId
 NickName (	RNickName
@@ -413,7 +418,8 @@ WorldClass
  (2.proto.CharShowR	CharShows(
 Honors (2.proto.HonorInfoRHonors4
 DormOutInfo (2.proto.DormOutInfoRDormOutInfo 
-DormLikeNum (RDormLikeNum!
+DormLikeNum (RDormLikeNum 
+AvatarFrame (RAvatarFrame!
 NextPackageˇ (RNextPackage"o
 CharShow
 CharId (RCharId
@@ -990,18 +996,28 @@ ActivityId
 Id (RId
 Boolean (H RBoolean
 Integer (H RInteger"
-List (2.proto.UI32sH RList!
+List (2.proto.UI32SH RList!
 NextPackageˇ (RNextPackageB
 Data"ã
 TowerVitaProject
 Id (RId
 Name (	RName0
 Options (2.proto.TowerVitaOptionROptions!
-NextPackageˇ (RNextPackage"a
+NextPackageˇ (RNextPackage"s
 SoldierBattleReportChess
 Id (RId
-Star (RStar!
-NextPackageˇ (RNextPackage"±
+Star (RStar
+UID (RUID!
+NextPackageˇ (RNextPackage"É
+SoldierBattleReportEquipment
+Tid (RTid
+ChessUID (RChessUID
+Slot (RSlot!
+NextPackageˇ (RNextPackage"`
+SoldierBattleReportItem
+Tid (RTid
+Qty (RQty!
+NextPackageˇ (RNextPackage"¨
 SoldierBattleReport
 ReportId (	RReportId*
 GradeChallengeId (RGradeChallengeId$
@@ -1015,11 +1031,18 @@ ActivityId
 Score
  (RScore
 Version (	RVersion
-Time (RTime!
+Time (RTimeC
+
+Equipments (2#.proto.SoldierBattleReportEquipmentR
+Equipments4
+Items (2.proto.SoldierBattleReportItemRItems!
 NextPackageˇ (RNextPackage"v
 DormOutInfo
 DormName (	RDormName(
 CollectionValue (RCollectionValue!
+NextPackageˇ (RNextPackage"L
+	MusicInfo
+	MusicList (R	MusicList!
 NextPackageˇ (RNextPackage"Ø
 InfinityTowerSeason
 SeasonId (RSeasonId 
@@ -1042,6 +1065,22 @@ ActivityId
 InfinityTowerSeasonLevelChar
 Id (RId
 Level (RLevel!
+NextPackageˇ (RNextPackage"{
+GingerBreadPlate
+Id (RId4
+	BreadItem (2.proto.GingerBreadItemR	BreadItem!
+NextPackageˇ (RNextPackage"\
+GingerBreadItem
+Idx (RIdx
+State (RState!
+NextPackageˇ (RNextPackage"Z
+GingerBreadBook
+Id (RId
+Count (RCount!
+NextPackageˇ (RNextPackage"v
+ActivityGingerBread
+Score (RScore&
+RewardReceived (RRewardReceived!
 NextPackageˇ (RNextPackage*≠
 	QuestType
 UnknownQuest 
@@ -1236,8 +1275,8 @@ FightScore
 New (RNew
 Token (	RToken!
 NextPackageˇ (RNextPackageP bproto3
-®
-activity_detail.protoprotopublic.protopublic_joint_drill.proto"¯
+Ë
+activity_detail.protoprotopublic.protopublic_joint_drill.proto"∏
 ActivityMsg
 Id (RId5
 Periodic (2.proto.ActivityPeriodicH RPeriodic,
@@ -1269,7 +1308,8 @@ JointDrill/
 Soldier (2.proto.ActivitySoldierH RSoldier>
 MathParkour (2.proto.ActivityMathParkourH RMathParkour5
 MailBind (2.proto.ActivityMailBindH RMailBind8
-	MallLogin (2.proto.ActivityMallLoginH R	MallLogin!
+	MallLogin (2.proto.ActivityMallLoginH R	MallLogin>
+GingerBread (2.proto.ActivityGingerBreadH RGingerBread!
 NextPackageˇ (RNextPackageB
 Data"Y
 ActivityResp&
@@ -1303,6 +1343,72 @@ ActivityId
 ActivityGDSSkill
 SkillId (RSkillId
 UseCount (RUseCount!
+NextPackageˇ (RNextPackageP bproto3
+˝
+activity_gingerbread_info.protoprotopublic.proto"_
+ActivityGingerBreadInfoReq
+
+ActivityId (R
+ActivityId!
+NextPackageˇ (RNextPackage"Ÿ
+ActivityGingerBreadInfoResp-
+Plate (2.proto.GingerBreadPlateRPlate
+Score (RScore*
+Book (2.proto.GingerBreadBookRBook&
+RewardReceived (RRewardReceived!
+NextPackageˇ (RNextPackageP bproto3
+å
+activity_gingerbread_make.protoprotopublic.proto"á
+ActivityGingerBreadMakeReq
+
+ActivityId (R
+ActivityId
+Plate (RPlate
+Idx (RIdx!
+NextPackageˇ (RNextPackage"ø
+ActivityGingerBreadMakeResp
+Plate (RPlate4
+	BreadItem (2.proto.GingerBreadItemR	BreadItem1
+
+ChangeInfo (2.proto.ChangeInfoR
+ChangeInfo!
+NextPackageˇ (RNextPackageP bproto3
+Ü
+/activity_gingerbread_quest_reward_receive.protoprotopublic.proto"á
+(ActivityGingerBreadQuestRewardReceiveReq
+
+ActivityId (R
+ActivityId
+QuestId (RQuestId!
+NextPackageˇ (RNextPackage"©
+)ActivityGingerBreadQuestRewardReceiveResp1
+
+ChangeInfo (2.proto.ChangeInfoR
+ChangeInfo&
+RewardReceived (RRewardReceived!
+NextPackageˇ (RNextPackageP bproto3
+Ë
+activity_gingerbread_take.protoprotopublic.proto"ç
+ActivityGingerBreadTakeReq
+
+ActivityId (R
+ActivityId
+Plate (RPlate
+PosIdx (RPosIdx!
+NextPackageˇ (RNextPackage"ï
+ActivityGingerBreadTakeResp
+
+BasicScore (R
+BasicScore
+
+TotalScore (R
+TotalScore
+
+ComboCount (R
+ComboCount
+MultNum (	RMultNum-
+Plate (2.proto.GingerBreadPlateRPlate*
+Book (2.proto.GingerBreadBookRBook!
 NextPackageˇ (RNextPackageP bproto3
 Ë
 "activity_history_story_apply.protoprotopublic.proto"¢
@@ -1848,6 +1954,12 @@ ActivityId
 Change (2.proto.ChangeInfoRChange
 Level (RLevel!
 NextPackageˇ (RNextPackageP bproto3
+ü
+battle_pass_order.protoprotopublic.proto"e
+BattlePassOrderReq
+Mode (RMode
+Version (RVersion!
+NextPackageˇ (RNextPackageP bproto3
 ¸
 battle_pass_order_collect.protoprotopublic.proto"π
 BattlePassOrderCollectResp4
@@ -1855,12 +1967,6 @@ ActivityId
 Mode (RMode
 Level (RLevel
 Version (RVersion!
-NextPackageˇ (RNextPackageP bproto3
-ü
-battle_pass_order.protoprotopublic.proto"e
-BattlePassOrderReq
-Mode (RMode
-Version (RVersion!
 NextPackageˇ (RNextPackageP bproto3
 “
 &battle_pass_quest_reward_receive.protoprotopublic.proto"à
@@ -1940,13 +2046,13 @@ RankChange
 New (RNew
 Token (	RToken!
 NextPackageˇ (RNextPackageP bproto3
-¸R
+¯V
 public_star_tower.protoprotopublic.prototraveler_duel_rank_upload.proto"≠
 StarTowerInfo(
 Meta (2.proto.StarTowerMetaRMeta(
 Room (2.proto.StarTowerRoomRRoom%
 Bag (2.proto.StarTowerBagRBag!
-NextPackageˇ (RNextPackage"“
+NextPackageˇ (RNextPackage"î
 StarTowerMeta
 Id (RId
 CharHp (RCharHp
@@ -1966,7 +2072,8 @@ ClientData.
 	TotalTime (R	TotalTime"
 TotalDamages (RTotalDamages
 BuildId (RBuildId 
-DataVersion (RDataVersion!
+DataVersion (RDataVersion@
+PotentialRemain (2.proto.PotentialRemainRPotentialRemain!
 NextPackageˇ (RNextPackage"Ç
 StarTowerDisc
 Id (RId
@@ -2281,10 +2388,18 @@ Potentials4
 
 Potentials (2.proto.StarTowerBookPotentialR
 Potentials!
-NextPackageˇ (RNextPackage"£
+NextPackageˇ (RNextPackage"Â
 TowerChangeData-
 Infos (2.proto.SubNoteSkillInfoRInfos>
-Secondaries (2.proto.ActiveSecondaryChangeRSecondaries!
+Secondaries (2.proto.ActiveSecondaryChangeRSecondaries@
+PotentialRemain (2.proto.PotentialRemainRPotentialRemain!
+NextPackageˇ (RNextPackage"¢
+PotentialRemain9
+	ExtraLvUp (2.proto.PotentialRemainCountR	ExtraLvUp1
+Lucky (2.proto.PotentialRemainCountRLucky!
+NextPackageˇ (RNextPackage"O
+PotentialRemainCount
+Count (RCount!
 NextPackageˇ (RNextPackage"t
 ActiveSecondaryChange 
 SecondaryId (RSecondaryId
@@ -2302,7 +2417,7 @@ Potentials!
 NPCAffinityLevelReward0
 Change (2.proto.NPCAffinityChangeRChange$
 Items (2.proto.ItemTplRItems!
-NextPackageˇ (RNextPackage"Á
+NextPackageˇ (RNextPackage"È
 PotentialPreselection
 Id (RId
 Name (	RName
@@ -2310,7 +2425,10 @@ Potentials!
 Preference (R
 PreferenceI
 CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials
-	Timestamp (R	Timestamp!
+	Timestamp (R	Timestamp
+DiscIds (RDiscIds4
+SubNoteSkills (2.proto.ItemTplRSubNoteSkills0
+PotentialPreference (RPotentialPreference!
 NextPackageˇ (RNextPackageP Pbproto3
 »
 #build_convert_detail_list_get.protoprotopublic_star_tower.proto"w
@@ -2342,6 +2460,8 @@ AwardItems (2.proto.ItemTplR
 AwardItems
 Number (RNumber!
 NextPackageˇ (RNextPackageP bproto3
+3
+char_advance.protoprotopublic.protoP bproto3
 ◊
 char_advance_auto.protoprotopublic.proto"u
 CharAdvanceAutoReq
@@ -2364,8 +2484,6 @@ AwardItems
 Flag (RFlag)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
-3
-char_advance.protoprotopublic.protoP bproto3
 
 char_affinity_gift_send.protoprotopublic.proto"z
 CharAffinityGiftSendReq
@@ -2555,17 +2673,17 @@ ChangeInfo$
 GemIndex (RGemIndex
 Lock (RLock!
 NextPackageˇ (RNextPackagebproto3
-›
-"char_gem_use_overlock_revert.protoproto"ß
-CharGemOverlockRevertReq
+–
+char_gem_use_overlock.protoproto"°
+CharGemOverlockReq
 CharId (RCharId
 SlotId (RSlotId
 GemIndex (RGemIndex
 	AttrIndex (R	AttrIndex!
 NextPackageˇ (RNextPackagebproto3
-–
-char_gem_use_overlock.protoproto"°
-CharGemOverlockReq
+›
+"char_gem_use_overlock_revert.protoproto"ß
+CharGemOverlockRevertReq
 CharId (RCharId
 SlotId (RSlotId
 GemIndex (RGemIndex
@@ -2675,6 +2793,15 @@ RewardType
 Star (RStar)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
+Ô
+disc_promote.protoprotopublic.proto"C
+DiscPromoteReq
+Id (RId!
+NextPackageˇ (RNextPackage"u
+DiscPromoteResp
+Phase (RPhase)
+Change (2.proto.ChangeInfoRChange!
+NextPackageˇ (RNextPackageP bproto3
 ”
 disc_promote_auto.protoprotopublic.proto"u
 DiscPromoteAutoReq
@@ -2686,15 +2813,6 @@ RewardType
 Level (RLevel
 Exp (RExp)
 Change (2.proto.ChangeInfoRChange!
-NextPackageˇ (RNextPackageP bproto3
-Ô
-disc_promote.protoprotopublic.proto"C
-DiscPromoteReq
-Id (RId!
-NextPackageˇ (RNextPackage"u
-DiscPromoteResp
-Phase (RPhase)
-Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
 ¸
 disc_read_reward_receive.protoprotopublic.proto"~
@@ -2717,7 +2835,7 @@ RewardType
 Exp (RExp)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
-◊
+”
 public_dorm.protoprotopublic.proto"á
 DormInfo
 SkinList (RSkinList
@@ -2763,7 +2881,7 @@ CreateTime!
 NextPackageˇ (RNextPackage"O
 InvitationRoleInfo
 RoleId (RRoleId!
-NextPackageˇ (RNextPackage"ﬂ
+NextPackageˇ (RNextPackage"æ
 DormInfoData
 DormName (	RDormName
 LikeNum (RLikeNum 
@@ -2772,7 +2890,10 @@ CreateTime!
 	rewardIds (R	rewardIds*
 	TaskGroup (2.proto.UI32VR	TaskGroup@
 AchievementList (2.proto.AchievementInfoRAchievementList"
-RestNameTime (RRestNameTime!
+RestNameTime (RRestNameTime7
+RoleSkinList	 (2.proto.DormRoleSkinRRoleSkinList$
+DefaultRoomId
+ (RDefaultRoomId!
 NextPackageˇ (RNextPackage"ø
 DormFriendDetail
 uid (Ruid
@@ -2797,9 +2918,6 @@ DormRoomId
 DormAffinityGiftInfo
 RoleId (RRoleId 
 SendGiftCnt (RSendGiftCnt!
-NextPackageˇ (RNextPackage"=
-test
-Test (RTest!
 NextPackageˇ (RNextPackage"l
 DormRoomBGMInfo
 
@@ -2834,6 +2952,18 @@ ChangeInfo@
 AchievementInfo$
 AchievementId (RAchievementId"
 CompleteTime (RCompleteTime!
+NextPackageˇ (RNextPackage"ê
+DormFurnitureBuildDecInfo*
+ItemInfo (2.proto.ItemTplRItemInfo$
+OperationType (ROperationType!
+NextPackageˇ (RNextPackage"a
+DormRoleSkin
+RoleId (RRoleId
+SkinId (RSkinId!
+NextPackageˇ (RNextPackage"d
+DormSceneInfo
+RoomId (RRoomId
+SceneId (RSceneId!
 NextPackageˇ (RNextPackageP bproto3
 π
 %dorm_achievement_reward_receive.protoprotopublic_dorm.proto"l
@@ -2866,15 +2996,19 @@ DormRoomId$
 DormFriendListResp1
 Friends (2.proto.DormFriendDetailRFriends!
 NextPackageˇ (RNextPackageP bproto3
-±
+ê
 dorm_friend_visit.protoprotopublic_dorm.proto"S
 DormFriendVisitReq
 FriendId (RFriendId!
-NextPackageˇ (RNextPackage"ú
+NextPackageˇ (RNextPackage"˚
 DormFriendVisitResp/
 DormList (2.proto.DormRoomInfoRDormList1
-DormInfo (2.proto.DormFriendInfoRDormInfo!
+DormInfo (2.proto.DormFriendInfoRDormInfo7
+RoleSkinList (2.proto.DormRoleSkinRRoleSkinList$
+DefaultRoomId (RDefaultRoomId!
 NextPackageˇ (RNextPackageP bproto3
+D
+dorm_furniture_build_dec.protoprotopublic_dorm.protoP bproto3
 E
 dorm_furniture_del_preset.protoprotopublic_dorm.protoP bproto3
 ´
@@ -2906,8 +3040,6 @@ DormRoomIdH
 NextPackageˇ (RNextPackageP bproto3
 B
 dorm_get_furniture_num.protoprotopublic_dorm.protoP bproto3
-A
-dorm_info_update_name.protoprotopublic_dorm.protoP bproto3
 Ä
 dorm_info.protoprotopublic_dorm.proto"»
 DormInfoListResp/
@@ -2917,6 +3049,8 @@ A
 InteractionRoleIds (RInteractionRoleIdsQ
 AffinityGiftRoleInfos (2.proto.DormAffinityGiftInfoRAffinityGiftRoleInfos!
 NextPackageˇ (RNextPackageP bproto3
+A
+dorm_info_update_name.protoprotopublic_dorm.protoP bproto3
 Ë
 dorm_invitation_role.protoprotopublic_dorm.proto"•
 DormInvitationRoleReq
@@ -2946,13 +3080,23 @@ DormRoomIdI
 InfoList (2.proto.AffinityDataRInfoList)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP bproto3
+?
+dorm_role_skin_wear.protoprotopublic_dorm.protoP bproto3
 †
 dorm_room_bgm.protoprotopublic_dorm.proto"e
 DormRoomBGMReq0
 BGMList (2.proto.DormRoomBGMInfoRBGMList!
 NextPackageˇ (RNextPackageP bproto3
-?
-dorm_set_room_scene.protoprotopublic_dorm.protoP bproto3
+ê
+dorm_set_default_room.protoprotopublic.proto"R
+DormSetDefaultRoomReq
+RoomId (RRoomId!
+NextPackageˇ (RNextPackageP bproto3
+µ
+dorm_set_room_scene.protoprotopublic_dorm.proto"t
+DormSetRoomSceneReq:
+DormSceneList (2.proto.DormSceneInfoRDormSceneList!
+NextPackageˇ (RNextPackageP bproto3
 C
 dorm_update_preset_name.protoprotopublic_dorm.protoP bproto3
 ¶
@@ -2967,6 +3111,11 @@ C
 energy_info.protoprotopublic.protoP bproto3
 8
 fragments_convert.protoprotopublic.protoP bproto3
+v
+friend_add.protoprotopublic.proto"C
+FriendAddReq
+UId (RUId!
+NextPackageˇ (RNextPackageP bproto3
 ·
 friend_add_agree.protoprotopublic.proto"H
 FriendAddAgreeReq
@@ -2974,11 +3123,6 @@ C
 NextPackageˇ (RNextPackage"^
 FriendAddAgreeResp%
 Friend (2.proto.FriendRFriend!
-NextPackageˇ (RNextPackageP bproto3
-v
-friend_add.protoprotopublic.proto"C
-FriendAddReq
-UId (RUId!
 NextPackageˇ (RNextPackageP bproto3
 Ÿ
 friend_all_agree.protoprotopublic.proto"ü
@@ -3049,8 +3193,12 @@ v
 FriendUIdSearchResp%
 Friend (2.proto.FriendRFriend!
 NextPackageˇ (RNextPackageP bproto3
-E
-$gacha_guarantee_reward_receive.protoprotopublic.protoP bproto3
+∞
+$gacha_guarantee_reward_receive.protoprotopublic.proto"i
+GachaGuaranteeReceiveReq
+GachaId (RGachaId
+Tid (RTid!
+NextPackageˇ (RNextPackageP bproto3
 ˇ
 gacha_histories.protoprotopublic.proto"i
 GachaHistory
@@ -3089,8 +3237,8 @@ TotalTimes,
 Id (RId
 Receive (RReceive
 Times (RTimes"
-Cards (2.proto.UI32sRCards 
-Temp (2.proto.UI32sRTemp!
+Cards (2.proto.UI32SRCards 
+Temp (2.proto.UI32SRTemp!
 NextPackageˇ (RNextPackage"d
 GachaNewbieInfoResp*
 List (2.proto.GachaNewbieInfoRList!
@@ -3114,17 +3262,18 @@ TotalTimes,
 NextPackageˇ (RNextPackageP bproto3
 7
 gacha_reward_get.protoprotopublic.protoP bproto3
-õ
+œ
 gacha_spin.protoprotopublic.proto"{
 GachaSpinReq
 Id (RId
 Mode (RMode$
 Check (2.proto.ItemTplRCheck!
-NextPackageˇ (RNextPackage"Û
+NextPackageˇ (RNextPackage"ß
 GachaSpinResp&
 Cards (2.proto.GachaCardRCards)
 Change (2.proto.ChangeInfoRChange
-Time (RTime
+Time (RTime2
+ExtraRewards (2.proto.ItemTplRExtraRewards
 
 AMissTimes
  (R
@@ -3391,7 +3540,7 @@ H
 NextPackageˇ (RNextPackageP Pbproto3
 G
 &joint_drill_quest_reward_receive.protoprotopublic.protoP bproto3
-’	
+˜	
 joint_drill_rank.protoprotopublic.protopublic_joint_drill.protopublic_star_tower.proto"’
 JointDrillRankInfo(
 LastRefreshTime (RLastRefreshTime-
@@ -3416,7 +3565,7 @@ Potentials (2.proto.BuildPotentialR
 Potentials$
 Notes (2.proto.ItemTplRNotes.
 ActiveSecondaryIds (RActiveSecondaryIds!
-NextPackageˇ (RNextPackage"Ë
+NextPackageˇ (RNextPackage"ä
 JointDrillRankData
 Id (RId
 NickName (	RNickName
@@ -3430,7 +3579,8 @@ WorldClass
 TitleSuffix (RTitleSuffix(
 Honors	 (2.proto.HonorInfoRHonors/
 Teams
- (2.proto.JointDrillRankTeamRTeams!
+ (2.proto.JointDrillRankTeamRTeams 
+AvatarFrame (RAvatarFrame!
 NextPackageˇ (RNextPackage"i
 JointDrillRankTeams/
 Teams (2.proto.JointDrillRankTeamRTeams!
@@ -3601,7 +3751,7 @@ ActivityId
 DropCollect
  (2.proto.MilkoutCollectRDropCollect!
 NextPackageˇ (RNextPackageP bproto3
-ñÇ
+ˆ«
 public_soldier.protoprotopublic.proto"ª
 SoldierInfo&
 Meta (2.proto.SoldierMetaRMeta&
@@ -3633,22 +3783,28 @@ ClientData
 StageId (RStageId
 NodeId (RNodeId
 Type (RType!
-NextPackageˇ (RNextPackage"¨
+NextPackageˇ (RNextPackage"÷
 
 SoldierBag,
 Deploy (2.proto.SoldierDeployRDeploy#
 Res (2.proto.SoldierResRRes(
-Buffs (2.proto.SoldierBuffRBuffs!
-NextPackageˇ (RNextPackage"w
+Buffs (2.proto.SoldierBuffRBuffs(
+Items (2.proto.SoldierItemRItems!
+NextPackageˇ (RNextPackage"§
 SoldierDeploy
 Version (RVersion)
-Chess (2.proto.SoldierChessRChess!
+Chess (2.proto.SoldierChessRChess+
+Equips (2.proto.SoldierEquipREquips!
 NextPackageˇ (RNextPackage"S
 
 SoldierRes
 Tid (RTid
 Qty (RQty!
-NextPackageˇ (RNextPackage"ã
+NextPackageˇ (RNextPackage"T
+SoldierItem
+Tid (RTid
+Qty (RQty!
+NextPackageˇ (RNextPackage" 
 SoldierCase
 Id (RId7
 
@@ -3666,8 +3822,9 @@ BattleCasee
 StoryEventOfPersonalityCase
  (2-.proto.SoldierStoryEventOfPersonalityCaseDataH RStoryEventOfPersonalityCaseb
 StoryEventOfCostlyCase (2(.proto.SoldierStoryEventOfCostlyCaseDataH RStoryEventOfCostlyCaseA
-DeployOptCase (2.proto.DeploySyncCaseDataH RDeployOptCaseF
-ClientEventCase (2.proto.ClientEventCaseDataH RClientEventCase!
+DeployOptCase (2.proto.DeploySyncCaseDataH RDeployOptCaseC
+ClientSyncCase (2.proto.ClientSyncCaseDataH RClientSyncCase@
+EquipSyncCase (2.proto.EquipSyncCaseDataH REquipSyncCase!
 NextPackageˇ (RNextPackageB
 Data"}
 SoldierChess
@@ -3678,11 +3835,14 @@ BattleCasee
 NextPackageˇ (RNextPackage"h
 SoldierChessList1
 	ChessList (2.proto.SoldierChessR	ChessList!
-NextPackageˇ (RNextPackage"æ
-SoldierTransform-
-Consume (2.proto.SoldierChessRConsume+
-Obtain (2.proto.SoldierChessRObtain+
-Update (2.proto.SoldierChessRUpdate!
+NextPackageˇ (RNextPackage"É
+SoldierTransform7
+ChessConsume (2.proto.SoldierChessRChessConsume5
+ChessObtain (2.proto.SoldierChessRChessObtain5
+ChessUpdate (2.proto.SoldierChessRChessUpdate5
+EquipObtain (2.proto.SoldierEquipREquipObtain7
+EquipConsume (2.proto.SoldierEquipREquipConsume5
+EquipUpdate (2.proto.SoldierEquipREquipUpdate!
 NextPackageˇ (RNextPackage"¥
 SoldierChessChange7
 
@@ -3690,6 +3850,24 @@ Transforms (2.proto.SoldierTransformR
 Transforms 
 BaseVersion (RBaseVersion 
 NextVersion (RNextVersion!
+NextPackageˇ (RNextPackage"]
+SoldierEquipAttr
+Key (RKey
+Value (RValue!
+NextPackageˇ (RNextPackage"¥
+SoldierEquip
+UID (RUID
+Tid (RTid-
+Attrs (2.proto.SoldierEquipAttrRAttrs
+ChessUID (RChessUID
+Slot (RSlot!
+NextPackageˇ (RNextPackage"¨
+SoldierEquipAttrUpdate
+EquipUID (REquipUID3
+SetAttrs (2.proto.SoldierEquipAttrRSetAttrs
+
+RemoveKeys (R
+RemoveKeys!
 NextPackageˇ (RNextPackage"‚
 SoldierBuff
 BindId (RBindId 
@@ -3736,10 +3914,11 @@ Transforms
 PurchaseExpPrice
  (RPurchaseExpPrice
 TempFree (RTempFree!
-NextPackageˇ (RNextPackage"]
+NextPackageˇ (RNextPackage"É
 SelectCardData
 Ids (RIds
-ReRoll (RReRoll!
+ReRoll (RReRoll$
+OptionsReRoll (ROptionsReRoll!
 NextPackageˇ (RNextPackage"2
 FightCaseData!
 NextPackageˇ (RNextPackage"T
@@ -3755,10 +3934,17 @@ Transforms
 NextPackageˇ (RNextPackage"Q
 CheckStageCaseData
 FloorId (RFloorId!
-NextPackageˇ (RNextPackage"8
-ClientEventCaseData!
+NextPackageˇ (RNextPackage"7
+ClientSyncCaseData!
+NextPackageˇ (RNextPackage"\
+SoldierItemSelect
+Tid (RTid
+List (RList!
 NextPackageˇ (RNextPackage"7
 DeploySyncCaseData!
+NextPackageˇ (RNextPackage"r
+EquipSyncCaseData:
+ItemSelects (2.proto.SoldierItemSelectRItemSelects!
 NextPackageˇ (RNextPackage"_
 InteractSelectBossAbilityReq
 	AbilityId (R	AbilityId!
@@ -3784,7 +3970,7 @@ Transforms
 RarityUp (RRarityUpB
 Result"5
 InteractFightReq!
-NextPackageˇ (RNextPackage"˛
+NextPackageˇ (RNextPackage"«
 InteractSoldierBattleReq
 DataLen (RDataLen
 
@@ -3793,6 +3979,7 @@ ClientData
 DataVersion (RDataVersion,
 ChessSkillAddGold (RChessSkillAddGold%
 Events (2.proto.EventsREventsG
+EquipAttrReport (2.proto.SoldierEquipAttrUpdateREquipAttrReportG
 Victory (2+.proto.InteractSoldierBattleReq.VictoryDataH RVictory
 Defeat (H RDefeat!
 NextPackageˇ (RNextPackage!
@@ -3809,7 +3996,7 @@ BaseReward$
 NextPackageˇ (RNextPackage"^
 #InteractEventSettlementOfDisputeReq
 Index (RIndex!
-NextPackageˇ (RNextPackage"†
+NextPackageˇ (RNextPackage"È
 )InteractEventSettlementOfDisputeBattleReq
 DataLen (RDataLen
 
@@ -3817,7 +4004,8 @@ ClientData (	R
 ClientData 
 DataVersion (RDataVersion,
 ChessSkillAddGold (RChessSkillAddGold%
-Events (2.proto.EventsREventsX
+Events (2.proto.EventsREventsG
+EquipAttrReport (2.proto.SoldierEquipAttrUpdateREquipAttrReportX
 Victory (2<.proto.InteractEventSettlementOfDisputeBattleReq.VictoryDataH RVictory
 Defeat (H RDefeat!
 NextPackageˇ (RNextPackage!
@@ -3831,10 +4019,11 @@ ClientData
 BaseReward (R
 BaseReward
 Interest (RInterest!
-NextPackageˇ (RNextPackage"y
+NextPackageˇ (RNextPackage"ù
 InteractSoldierSelectReq
 Index (H RIndex
-ReRoll (H RReRoll!
+ReRoll (H RReRoll"
+OptionIndex (H ROptionIndex!
 NextPackageˇ (RNextPackageB
 Select"‹
 InteractSoldierSelectResp>
@@ -3853,14 +4042,14 @@ SelectCard!
 InteractCheckStageSettleResp
 DpsScore (RDpsScore
 	TimeScore (R	TimeScore!
-NextPackageˇ (RNextPackage"ó
-InteractClientEventReq
+NextPackageˇ (RNextPackage"ñ
+InteractClientSyncReq
 DataLen (RDataLen
 
 ClientData (	R
 ClientData 
 DataVersion (RDataVersion!
-NextPackageˇ (RNextPackage"±
+NextPackageˇ (RNextPackage"ù
 SoldierSettleDataResp
 Result (RResult
 
@@ -3878,12 +4067,14 @@ PassedNode
 CurGradeExp (RCurGradeExp
 EndingId (REndingId"
 TotalCoinQty (RTotalCoinQty)
-Change (2.proto.ChangeInfoRChange!
-NextPackageˇ (RNextPackage"∆
+Change (2.proto.ChangeInfoRChange2
+EquipmentHandbookIds (REquipmentHandbookIds6
+SpecialItemHandbookIds (RSpecialItemHandbookIds!
+NextPackageˇ (RNextPackage"–
 InteractDeploySyncReq$
 DeployVersion (RDeployVersion,
-Sync (2.proto.SyncChessActionH RSync,
-Move (2.proto.MoveChessActionH RMove!
+Sync (2.proto.SyncChessActionH RSync6
+	ChessMove (2.proto.MoveChessActionH R	ChessMove!
 NextPackageˇ (RNextPackageB
 Action"4
 SyncChessAction!
@@ -3897,8 +4088,65 @@ PassedNode
 .proto.NilH RSucceed.
 Deploy (2.proto.SoldierDeployH RDeploy!
 NextPackageˇ (RNextPackageB
-Data"Â
+Data"—
+InteractEquipSyncReq$
+DeployVersion (RDeployVersion?
+EquipInstall (2.proto.InstallEquipActionH REquipInstallE
+EquipUninstall (2.proto.UninstallEquipActionH REquipUninstall6
+	EquipMove (2.proto.MoveEquipActionH R	EquipMove9
 
+EquipForge (2.proto.ForgeEquipActionH R
+EquipForge0
+ItemUse (2.proto.UseItemActionH RItemUse9
+
+ItemSelect (2.proto.SelectItemActionH R
+ItemSelect!
+NextPackageˇ (RNextPackageB
+Action"É
+InstallEquipAction
+EquipUID (REquipUID
+ChessUID (RChessUID
+Slot (RSlot!
+NextPackageˇ (RNextPackage"U
+UninstallEquipAction
+EquipUID (REquipUID!
+NextPackageˇ (RNextPackage"Ä
+MoveEquipAction
+EquipUID (REquipUID
+ChessUID (RChessUID
+Slot (RSlot!
+NextPackageˇ (RNextPackage"o
+ForgeEquipAction
+EquipUID (REquipUID
+	TargetTid (R	TargetTid!
+NextPackageˇ (RNextPackage"`
+UseItemAction
+Tid (RTid
+ChessUID (RChessUID!
+NextPackageˇ (RNextPackage"e
+SelectItemAction
+Tid (RTid
+	SelectTid (R	SelectTid!
+NextPackageˇ (RNextPackage"~
+SoldierShowItem
+UID (RUID
+Tid (RTid
+Qty (RQty
+Type (RType!
+NextPackageˇ (RNextPackage"c
+SoldierShowItems,
+Items (2.proto.SoldierShowItemRItems!
+NextPackageˇ (RNextPackage"è
+InteractEquipSyncResp&
+Succeed (2
+.proto.NilH RSucceed.
+Deploy (2.proto.SoldierDeployH RDeploy:
+
+ItemSelect (2.proto.SoldierItemSelectH R
+ItemSelect7
+	ShowItems (2.proto.SoldierShowItemsH R	ShowItems!
+NextPackageˇ (RNextPackageB
+Data"π
 SoldierEffect
 Id (RId
 Tid (RTid
@@ -3924,9 +4172,24 @@ ClientAttrD
 CardReRoll (2.proto.SoldierEffectCardReRollH R
 CardReRollF
 DiceAddPoint (2 .proto.SoldierEffectDiceAddPointH RDiceAddPoint=
-TempFree (2.proto.SoldierShopTempFreeStateH RTempFree!
+TempFree (2.proto.SoldierShopTempFreeStateH RTempFreea
+UnlockEquipmentSystem (2).proto.SoldierEffectUnlockEquipmentSystemH RUnlockEquipmentSystem[
+DisableBaseCoinGain (2'.proto.SoldierEffectDisableBaseCoinGainH RDisableBaseCoinGainX
+DisableBaseExpGain (2&.proto.SoldierEffectDisableBaseExpGainH RDisableBaseExpGain[
+DisableInterestGain (2'.proto.SoldierEffectDisableInterestGainH RDisableInterestGainj
+DisableWinningStreakGain (2,.proto.SoldierEffectDisableWinningStreakGainH RDisableWinningStreakGaing
+DisableLosingStreakGain (2+.proto.SoldierEffectDisableLosingStreakGainH RDisableLosingStreakGainÖ
+!DuplicateFirstPurchaseChessAtNode (25.proto.SoldierEffectDuplicateFirstPurchaseChessAtNodeH R!DuplicateFirstPurchaseChessAtNodeX
+GainInterestDouble (2&.proto.SoldierEffectGainInterestDoubleH RGainInterestDoubleë
+%GainRandomChessByCostAndOnShopUpgrade (29.proto.SoldierEffectGainRandomChessByCostAndOnShopUpgradeH R%GainRandomChessByCostAndOnShopUpgradeÖ
+!RandomlySwapSpecificTypeEquipment  (25.proto.SoldierEffectRandomlySwapSpecificTypeEquipmentH R!RandomlySwapSpecificTypeEquipmentp
+ShopRandomRarityPropDouble! (2..proto.SoldierEffectShopRandomRarityPropDoubleH RShopRandomRarityPropDoubleR
+WinningStreakSet" (2$.proto.SoldierEffectWinningStreakSetH RWinningStreakSetO
+LosingStreakSet# (2#.proto.SoldierEffectLosingStreakSetH RLosingStreakSet
+RollDiceGreatSuccessExtraReward$ (23.proto.SoldierEffectRollDiceGreatSuccessExtraRewardH RRollDiceGreatSuccessExtraRewardp
+NodesPassedAtLevelGainCoin% (2..proto.SoldierEffectNodesPassedAtLevelGainCoinH RNodesPassedAtLevelGainCoin!
 NextPackageˇ (RNextPackageB
-Data"ü
+Data"æ
 SoldierEffectInfoU
 PartnerAdditional (2%.proto.SoldierEffectPartnerAdditionalH RPartnerAdditionalm
 PartnerActivateAdditional (2-.proto.SoldierEffectPartnerActivateAdditionalH RPartnerActivateAdditionalI
@@ -3934,13 +4197,24 @@ CardReRollF
 Interest (2.proto.SoldierEffectInterestH RInterest@
 
 CardReRoll (2.proto.SoldierEffectCardReRollH R
-CardReRollF
-NodeTypeModify
- (2.proto.SoldierNodeTypeModifyH RNodeTypeModify@
+CardReRolla
+UnlockEquipmentSystem (2).proto.SoldierEffectUnlockEquipmentSystemH RUnlockEquipmentSystemF
+NodeTypeModify (2.proto.SoldierNodeTypeModifyH RNodeTypeModify@
 
-ClientAttr (2.proto.SoldierClientEffectAttrH R
+ClientAttr (2.proto.SoldierClientEffectAttrH R
 ClientAttrF
-DiceAddPoint (2 .proto.SoldierEffectDiceAddPointH RDiceAddPoint!
+DiceAddPoint	 (2 .proto.SoldierEffectDiceAddPointH RDiceAddPointë
+%GainRandomChessByCostAndOnShopUpgrade
+ (29.proto.SoldierEffectGainRandomChessByCostAndOnShopUpgradeH R%GainRandomChessByCostAndOnShopUpgradep
+ShopRandomRarityPropDouble (2..proto.SoldierEffectShopRandomRarityPropDoubleH RShopRandomRarityPropDouble
+RollDiceGreatSuccessExtraReward (23.proto.SoldierEffectRollDiceGreatSuccessExtraRewardH RRollDiceGreatSuccessExtraRewardp
+NodesPassedAtLevelGainCoin (2..proto.SoldierEffectNodesPassedAtLevelGainCoinH RNodesPassedAtLevelGainCoin[
+DisableBaseCoinGain (2'.proto.SoldierEffectDisableBaseCoinGainH RDisableBaseCoinGainX
+DisableBaseExpGain (2&.proto.SoldierEffectDisableBaseExpGainH RDisableBaseExpGain[
+DisableInterestGain (2'.proto.SoldierEffectDisableInterestGainH RDisableInterestGainj
+DisableWinningStreakGain (2,.proto.SoldierEffectDisableWinningStreakGainH RDisableWinningStreakGaing
+DisableLosingStreakGain (2+.proto.SoldierEffectDisableLosingStreakGainH RDisableLosingStreakGainX
+GainInterestDouble (2&.proto.SoldierEffectGainInterestDoubleH RGainInterestDouble!
 NextPackageˇ (RNextPackageB
 Data"â
 'SoldierEffectLeftmostWaitingChessChange
@@ -4022,7 +4296,59 @@ ToNodeType
 Status (2.proto.SoldierEffectStatusRStatus2
 Source (2.proto.SoldierEffectSourceRSource
 Point (RPoint!
-NextPackageˇ (RNextPackage"Ø
+NextPackageˇ (RNextPackage"}
+"SoldierEffectUnlockEquipmentSystem4
+UnlockEquipmentSystem (RUnlockEquipmentSystem!
+NextPackageˇ (RNextPackage"w
+ SoldierEffectDisableBaseCoinGain0
+DisableBaseCoinGain (RDisableBaseCoinGain!
+NextPackageˇ (RNextPackage"t
+SoldierEffectDisableBaseExpGain.
+DisableBaseExpGain (RDisableBaseExpGain!
+NextPackageˇ (RNextPackage"w
+ SoldierEffectDisableInterestGain0
+DisableInterestGain (RDisableInterestGain!
+NextPackageˇ (RNextPackage"Ü
+%SoldierEffectDisableWinningStreakGain:
+DisableWinningStreakGain (RDisableWinningStreakGain!
+NextPackageˇ (RNextPackage"É
+$SoldierEffectDisableLosingStreakGain8
+DisableLosingStreakGain (RDisableLosingStreakGain!
+NextPackageˇ (RNextPackage"°
+.SoldierEffectDuplicateFirstPurchaseChessAtNodeL
+!DuplicateFirstPurchaseChessAtNode (R!DuplicateFirstPurchaseChessAtNode!
+NextPackageˇ (RNextPackage"t
+SoldierEffectGainInterestDouble.
+GainInterestDouble (RGainInterestDouble!
+NextPackageˇ (RNextPackage"ß
+2SoldierEffectGainRandomChessByCostAndOnShopUpgrade2
+Status (2.proto.SoldierEffectStatusRStatus
+ChessTid (RChessTid!
+NextPackageˇ (RNextPackage"Ω
+.SoldierEffectRandomlySwapSpecificTypeEquipment3
+
+SourceList (2.proto.SoldierEquipR
+SourceList3
+
+ChangeList (2.proto.SoldierEquipR
+ChangeList!
+NextPackageˇ (RNextPackage"ò
+'SoldierEffectShopRandomRarityPropDouble2
+Status (2.proto.SoldierEffectStatusRStatus
+Rarity (RRarity!
+NextPackageˇ (RNextPackage"h
+SoldierEffectWinningStreakSet$
+WinningStreak (RWinningStreak!
+NextPackageˇ (RNextPackage"e
+SoldierEffectLosingStreakSet"
+LosingStreak (RLosingStreak!
+NextPackageˇ (RNextPackage"Ö
+,SoldierEffectRollDiceGreatSuccessExtraReward2
+Status (2.proto.SoldierEffectStatusRStatus!
+NextPackageˇ (RNextPackage"Ä
+'SoldierEffectNodesPassedAtLevelGainCoin2
+Status (2.proto.SoldierEffectStatusRStatus!
+NextPackageˇ (RNextPackage"€
 SoldierSeasonInfo
 SeasonId (RSeasonId
 RewardLv (RRewardLv
@@ -4030,7 +4356,12 @@ ToNodeType
 CurGradeChallengeId (RCurGradeChallengeId 
 CurGradeExp (RCurGradeExp 
 CurRewardLv (RCurRewardLv+
-Newbies (2.proto.NewbieInfoRNewbies!
+Newbies (2.proto.NewbieInfoRNewbies.
+EndingPlanHandbook (REndingPlanHandbook,
+EquipmentHandbook	 (REquipmentHandbook0
+SpecialItemHandbook
+ (RSpecialItemHandbook
+TechTree (RTechTree!
 NextPackageˇ (RNextPackage"t
 SoldierEventChessReward
 Tid (RTid
@@ -4044,7 +4375,13 @@ ResRewards!
 NextPackageˇ (RNextPackage"Å
 SoldierEventChessRewardsB
 ChessRewards (2.proto.SoldierEventChessRewardRChessRewards!
-NextPackageˇ (RNextPackage"◊
+NextPackageˇ (RNextPackage"Ç
+SoldierEventEquipmentRewards?
+EquipmentRewards (2.proto.SoldierEquipREquipmentRewards!
+NextPackageˇ (RNextPackage"s
+SoldierEventItemsRewards4
+ItemRewards (2.proto.SoldierItemRItemRewards!
+NextPackageˇ (RNextPackage"ï
 SoldierStoryEventRewardShowC
 
 RewardType (2#.proto.SoldierEventEffectRewardTypeR
@@ -4052,9 +4389,16 @@ RewardType;
 Resource (2.proto.SoldierEventResRewardsH RResource7
 Chess (2.proto.SoldierEventChessRewardsH RChess
 Hp (H RHp 
-Ids (2.proto.UI32sH RIds
+Ids (2.proto.UI32SH RIds
 Nil (2
-.proto.NilH RNil!
+.proto.NilH RNilE
+
+Equipments (2#.proto.SoldierEventEquipmentRewardsH R
+Equipments7
+Items (2.proto.SoldierEventItemsRewardsH RItems
+Exp	 (H RExp(
+FreeRefreshCnt
+ (H RFreeRefreshCnt!
 NextPackageˇ (RNextPackageB
 Data"ƒ
 SoldierStoryEventOption0
@@ -4082,21 +4426,22 @@ RewardType;
 Index (H RIndex
 	ThrowDice (H R	ThrowDice!
 NextPackageˇ (RNextPackageB
-Select"¸
+Select"‘
 )InteractStoryEventOfPersonalitySelectResp&
 Success (2
 .proto.NilH RSuccessW
 Reward (2=.proto.InteractStoryEventOfPersonalitySelectResp.OptionRewardH RReward!
-NextPackageˇ (RNextPackage†
+NextPackageˇ (RNextPackage¯
 OptionReward
 Point (RPoint
 Result (RResult>
 Rewards (2$.proto.SoldierStoryEventEffectRewardRRewards"
-TwoDicePoint (RTwoDicePointB
+TwoDicePoint (RTwoDicePointV
+GreatSuccessRewards (2$.proto.SoldierStoryEventEffectRewardRGreatSuccessRewardsB
 Result"â
 $InteractStoryEventOfCostlySelectResp>
 Rewards (2$.proto.SoldierStoryEventEffectRewardRRewards!
-NextPackageˇ (RNextPackage"≤
+NextPackageˇ (RNextPackage"
 SoldierStoryEventEffectRewardC
 
 RewardType (2#.proto.SoldierEventEffectRewardTypeR
@@ -4104,17 +4449,26 @@ RewardType
 Hp (H RHp1
 Res (2.proto.SoldierEventResRewardsH RRes7
 	ChessList (2.proto.SoldierChessListH R	ChessList(
-CardIds (2.proto.UI32sH RCardIds4
-CardEffectIds (2.proto.UI32sH RCardEffectIdsC
-NextOptions (2.proto.SoldierStoryEventOptionsH RNextOptions!
+CardIds (2.proto.UI32SH RCardIds4
+CardEffectIds (2.proto.UI32SH RCardEffectIdsC
+NextOptions (2.proto.SoldierStoryEventOptionsH RNextOptionsE
+
+Equipments (2#.proto.SoldierEventEquipmentRewardsH R
+Equipments7
+Items	 (2.proto.SoldierEventItemsRewardsH RItems
+Exp
+ (H RExp(
+FreeRefreshCnt (H RFreeRefreshCnt!
 NextPackageˇ (RNextPackageB
-Data*d
+Data*Å
 SoldierBuffType
 UnknownBuff 
 CardBuff
 PartnerBuff
 TechNodeBuff
-AbilityBuff*2
+AbilityBuff
+ItemBuff
+	EquipBuff*2
 SoldierBuffAction
 Sync 
 Add
@@ -4123,7 +4477,7 @@ RewardType
 SoldierEffectStatus
 InActive 
 
-Active*Ç
+Active*Ê
 SoldierEventEffectRewardType
 Next 
 GainCoin
@@ -4133,8 +4487,100 @@ RewardType
 Card
 
 CardEffect
-LoseAllCoinP bproto3
-æ
+LoseAllCoin
+EventEquipmentReward
+EventItemReward	
+EventExpReward
+
+EventFreeRefreshCountRewardP bproto3
+π
+notify.protoprotopublic_mining.protopublic_soldier.protopublic_star_tower.protopublic.protopublic_dorm.proto"?
+NewAgent
+Ids (RIds!
+NextPackageˇ (RNextPackage"ê
+SigninRewardUpdate
+Index (RIndex)
+Change (2.proto.ChangeInfoRChange
+Switch (RSwitch!
+NextPackageˇ (RNextPackage"e
+OrderStateChange
+OrderId (	ROrderId
+Store (RStore!
+NextPackageˇ (RNextPackage"¶
+StarTowerBookPotentialChangeI
+CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials
+CharIds (RCharIds!
+NextPackageˇ (RNextPackage"Y
+StarTowerBookEventChange
+EventIds (REventIds!
+NextPackageˇ (RNextPackage"Œ
+Skin
+New (2.proto.UI32H RNew7
+
+Duplicated (2.proto.Skin.TransformH R
+Duplicated!
+NextPackageˇ (RNextPackageA
+	Transform
+ID (RID$
+Items (2.proto.ItemTplRItemsB
+Type"_
+
+SkinChange
+CharId (RCharId
+SkinId (RSkinId!
+NextPackageˇ (RNextPackage"Ï
+MonthlyCardRewards
+Id (RId)
+Change (2.proto.ChangeInfoRChange
+EndTime (REndTime(
+Rewards (2.proto.ItemTplRRewards
+	Remaining (R	Remaining
+Switch (RSwitch!
+NextPackageˇ (RNextPackage"Y
+TowerBookFateCardCollectNotify
+Cards (RCards!
+NextPackageˇ (RNextPackage"t
+#TowerBookFateCardRewardChangeNotify
+List (RList
+Option (ROption!
+NextPackageˇ (RNextPackage"`
+HonorChangeNotify(
+Honors (2.proto.HonorInfoRHonors!
+NextPackageˇ (RNextPackage"Û
+NoticeChangeNotify
+Content (	RContent
+Channel (RChannel
+	StartTime (R	StartTime
+EndTime (REndTime
+Interval (RInterval
+Duration (RDuration
+IsStop (RIsStop!
+NextPackageˇ (RNextPackage"c
+PlayerHeadIconChangeNotify
+Set (RSet
+Del (RDel!
+NextPackageˇ (RNextPackage"≤
+ActivityMiningEnterLayerNotify(
+Layer (2.proto.MiningLayerRLayerC
+MiningChangeInfo (2.proto.MiningChangeInfoRMiningChangeInfo!
+NextPackageˇ (RNextPackage"d
+OrderCollected/
+Orders (2.proto.OrderStateChangeROrders!
+NextPackageˇ (RNextPackage"y
+MilkoutCharacterUnlockNotify
+
+ActivityId (R
+ActivityId
+CharId (RCharId!
+NextPackageˇ (RNextPackage"¶
+ActivityDoubleRewardTimesNotify
+
+ActivityId (R
+ActivityId
+UseTimes (RUseTimes$
+ReturneeTimes (RReturneeTimes!
+NextPackageˇ (RNextPackageP PPPPbproto3
+Â!
 notify_gm.protoprotopublic.protopublic_star_tower.protopublic_soldier.proto"£
 GmWorldClass
 
@@ -4242,94 +4688,18 @@ AgentInfos&
 NextPackageˇ (RNextPackage"n
 GmHandbookCompleteNotify/
 Handbook (2.proto.HandbookInfoRHandbook!
+NextPackageˇ (RNextPackage"x
+'GmActivityGingerBreadBookCompleteNotify*
+Book (2.proto.GingerBreadBookRBook!
+NextPackageˇ (RNextPackage"^
+#GmActivityGingerBreadAddScoreNotify
+Score (RScore!
+NextPackageˇ (RNextPackage" 
+GmSoldierHandbookData.
+EndingPlanHandbook (REndingPlanHandbook,
+EquipmentHandbook (REquipmentHandbook0
+SpecialItemHandbook (RSpecialItemHandbook!
 NextPackageˇ (RNextPackageP bproto3
-π
-notify.protoprotopublic_mining.protopublic_soldier.protopublic_star_tower.protopublic.protopublic_dorm.proto"?
-NewAgent
-Ids (RIds!
-NextPackageˇ (RNextPackage"ê
-SigninRewardUpdate
-Index (RIndex)
-Change (2.proto.ChangeInfoRChange
-Switch (RSwitch!
-NextPackageˇ (RNextPackage"e
-OrderStateChange
-OrderId (	ROrderId
-Store (RStore!
-NextPackageˇ (RNextPackage"¶
-StarTowerBookPotentialChangeI
-CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials
-CharIds (RCharIds!
-NextPackageˇ (RNextPackage"Y
-StarTowerBookEventChange
-EventIds (REventIds!
-NextPackageˇ (RNextPackage"Œ
-Skin
-New (2.proto.UI32H RNew7
-
-Duplicated (2.proto.Skin.TransformH R
-Duplicated!
-NextPackageˇ (RNextPackageA
-	Transform
-ID (RID$
-Items (2.proto.ItemTplRItemsB
-Type"_
-
-SkinChange
-CharId (RCharId
-SkinId (RSkinId!
-NextPackageˇ (RNextPackage"Ï
-MonthlyCardRewards
-Id (RId)
-Change (2.proto.ChangeInfoRChange
-EndTime (REndTime(
-Rewards (2.proto.ItemTplRRewards
-	Remaining (R	Remaining
-Switch (RSwitch!
-NextPackageˇ (RNextPackage"Y
-TowerBookFateCardCollectNotify
-Cards (RCards!
-NextPackageˇ (RNextPackage"t
-#TowerBookFateCardRewardChangeNotify
-List (RList
-Option (ROption!
-NextPackageˇ (RNextPackage"`
-HonorChangeNotify(
-Honors (2.proto.HonorInfoRHonors!
-NextPackageˇ (RNextPackage"Û
-NoticeChangeNotify
-Content (	RContent
-Channel (RChannel
-	StartTime (R	StartTime
-EndTime (REndTime
-Interval (RInterval
-Duration (RDuration
-IsStop (RIsStop!
-NextPackageˇ (RNextPackage"c
-PlayerHeadIconChangeNotify
-Set (RSet
-Del (RDel!
-NextPackageˇ (RNextPackage"≤
-ActivityMiningEnterLayerNotify(
-Layer (2.proto.MiningLayerRLayerC
-MiningChangeInfo (2.proto.MiningChangeInfoRMiningChangeInfo!
-NextPackageˇ (RNextPackage"d
-OrderCollected/
-Orders (2.proto.OrderStateChangeROrders!
-NextPackageˇ (RNextPackage"y
-MilkoutCharacterUnlockNotify
-
-ActivityId (R
-ActivityId
-CharId (RCharId!
-NextPackageˇ (RNextPackage"¶
-ActivityDoubleRewardTimesNotify
-
-ActivityId (R
-ActivityId
-UseTimes (RUseTimes$
-ReturneeTimes (RReturneeTimes!
-NextPackageˇ (RNextPackageP PPPPbproto3
 ª
 npc_affinity_book_get.protoprotopublic.proto"}
 NPCAffinityBookGetResp(
@@ -4365,6 +4735,8 @@ ActivityId
 NextPackageˇ (RNextPackageP bproto3
 9
 phone_contacts_top.protoprotopublic.protoP bproto3
+?
+player_avatar_frame_info.protoprotopublic.protoP bproto3
 }
 player_board.protoprotopublic.proto"H
 PlayerBoardSetReq
@@ -4375,8 +4747,8 @@ ActivityId
 PlayerCharsShowReq
 CharIds (RCharIds!
 NextPackageˇ (RNextPackageP bproto3
-Ï
-player_data.protoprotopublic.protopublic_dorm.proto"º
+ä
+player_data.protoprotopublic.protopublic_dorm.proto"⁄
 
 PlayerInfo 
 Acc (2.proto.AccInfoRAcc
@@ -4427,7 +4799,8 @@ Activities&
 Assists' (2.proto.AssistInfoRAssists4
 DailyMallRewardStatus( (RDailyMallRewardStatus<
 ActivityHonors) (2.proto.ActivityHonorRActivityHonors"
-Dorm* (2.proto.DormHotRDormG
+Dorm* (2.proto.DormHotRDorm
+	MusicList+ (R	MusicListG
 ActivityReturnees (2.proto.ActivityReturneeInfoRActivityReturnee6
 TowerTicketGrowthBonust (RTowerTicketGrowthBonus+
 LastReadu (2.proto.LastReadRLastRead8
@@ -4499,10 +4872,11 @@ AssistInfo
 PlayerHeadIconInfoResp
 List (RList!
 NextPackageˇ (RNextPackageP bproto3
-ë
-player_headicon_set.protoprotopublic.proto"U
+≥
+player_headicon_set.protoprotopublic.proto"w
 PlayerHeadIconSetReq
-HeadIcon (RHeadIcon!
+HeadIcon (RHeadIcon 
+AvatarFrame (RAvatarFrame!
 NextPackageˇ (RNextPackageP bproto3
 Ö
 player_honor_edit.protoprotopublic.proto"K
@@ -4616,14 +4990,17 @@ A
 PotentialPreselectionDeleteReq
 Ids (RIds!
 NextPackageˇ (RNextPackagebproto3
-î
-#potential_preselection_import.protoprotopublic_star_tower.proto"¬
+ñ
+#potential_preselection_import.protoprotopublic_star_tower.proto"ƒ
 PotentialPreselectionImportReq
 Name (	RName
 
 Preference (R
 PreferenceI
-CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials!
+CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials
+DiscIds (RDiscIds4
+SubNoteSkills (2.proto.ItemTplRSubNoteSkills0
+PotentialPreference (RPotentialPreference!
 NextPackageˇ (RNextPackageP bproto3
 ø
 !potential_preselection_list.protoprotopublic_star_tower.proto"p
@@ -4644,11 +5021,14 @@ CheckInIds (R
 CheckInIds 
 CheckOutIds (RCheckOutIds!
 NextPackageˇ (RNextPackagebproto3
-
-#potential_preselection_update.protoprotopublic_star_tower.proto"û
+Ú
+#potential_preselection_update.protoprotopublic_star_tower.proto"†
 PotentialPreselectionUpdateReq
 Id (RIdI
-CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials!
+CharPotentials (2!.proto.StarTowerBookCharPotentialRCharPotentials
+DiscIds (RDiscIds4
+SubNoteSkills (2.proto.ItemTplRSubNoteSkills0
+PotentialPreference (RPotentialPreference!
 NextPackageˇ (RNextPackageP bproto3
 }
 pubilc_gm.protoprotopublic.proto"K
@@ -4793,7 +5173,8 @@ AwardItems
 StarRewardse (RStarRewards-
 Levelsf (2.proto.ScoreBossLevelRLevels!
 NextPackageˇ (RNextPackageP bproto3
-Ù	
+ñ
+
 score_boss_rank.protoprotopublic.protopublic_star_tower.proto"Í
 ScoreBossRankInfo(
 LastRefreshTime (RLastRefreshTime,
@@ -4824,7 +5205,7 @@ Potentials$
 
 SkillScore	 (R
 SkillScore!
-NextPackageˇ (RNextPackage"Ê
+NextPackageˇ (RNextPackage"à
 ScoreBossRankData
 Id (RId
 NickName (	RNickName
@@ -4836,7 +5217,9 @@ WorldClass
 Rank (RRank 
 TitlePrefix (RTitlePrefix 
 TitleSuffix (RTitleSuffix.
-Teams	 (2.proto.ScoreBossRankTeamRTeams(
+Teams	 (2.proto.ScoreBossRankTeamRTeams 
+AvatarFrame
+ (RAvatarFrame(
 Honors (2.proto.HonorInfoRHonors!
 NextPackageˇ (RNextPackage"g
 ScoreBossRankTeams.
@@ -4922,13 +5305,13 @@ AwardItems
 CoinQty (RCoinQty)
 Change (2.proto.ChangeInfoRChange!
 NextPackageˇ (RNextPackageP Pbproto3
+E
+$soldier_battle_report_favorite.protoprotopublic.protoP bproto3
 ∆
 )soldier_battle_report_favorite_list.protoprotopublic.proto"z
 SoldierBattleReportFavoriteList4
 Reports (2.proto.SoldierBattleReportRReports!
 NextPackageˇ (RNextPackageP bproto3
-E
-$soldier_battle_report_favorite.protoprotopublic.protoP bproto3
 ¬
 'soldier_battle_report_recent_list.protoprotopublic.proto"x
 SoldierBattleReportRecentList4
@@ -4940,8 +5323,8 @@ N
 soldier_give_up.protoprotopublic.protopublic_soldier.protoP Pbproto3
 K
 soldier_info.protoprotopublic.protopublic_soldier.protoP Pbproto3
-Û
-soldier_interact.protoprotopublic.protopublic_soldier.proto"Ú
+˘
+soldier_interact.protoprotopublic.protopublic_soldier.proto"≤
 SoldierInteractReq
 Id (RId2
 ShopReq (2.proto.InteractShopReqH RShopReq5
@@ -4954,10 +5337,11 @@ K
 CheckStageSettleReq	 (2".proto.InteractCheckStageSettleReqH RCheckStageSettleReq}
  StoryEventOfPersonalitySelectReq
  (2/.proto.InteractStoryEventOfPersonalitySelectReqH R StoryEventOfPersonalitySelectReqD
-DeploySyncReq (2.proto.InteractDeploySyncReqH RDeploySyncReqG
-ClientEventReq (2.proto.InteractClientEventReqH RClientEventReq!
+DeploySyncReq (2.proto.InteractDeploySyncReqH RDeploySyncReqD
+ClientSyncReq (2.proto.InteractClientSyncReqH RClientSyncReqA
+EquipSyncReq (2.proto.InteractEquipSyncReqH REquipSyncReq!
 NextPackageˇ (RNextPackageB
-Action"¨	
+Action"Ú	
 SoldierInteractResp
 Id (RId(
 Cases (2.proto.SoldierCaseRCases)
@@ -4981,7 +5365,8 @@ SelectRespÉ
 !StoryEventOfPersonalitySelectResp (20.proto.InteractStoryEventOfPersonalitySelectRespH R!StoryEventOfPersonalitySelectResp&
 NilResp (2
 .proto.NilH RNilRespq
-StoryEventOfCostlySelectResp (2+.proto.InteractStoryEventOfCostlySelectRespH RStoryEventOfCostlySelectResp!
+StoryEventOfCostlySelectResp (2+.proto.InteractStoryEventOfCostlySelectRespH RStoryEventOfCostlySelectRespD
+EquipSyncResp (2.proto.InteractEquipSyncRespH REquipSyncResp!
 NextPackageˇ (RNextPackageB
 ActionP Pbproto3
 ¥

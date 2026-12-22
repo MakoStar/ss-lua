@@ -40,6 +40,7 @@ DormHandbookCtrl._mapNodeConfig = {
     sCtrlName = "Game.UI.FriendEx.HonorTitleCtrl"
   },
   imgHead = {sComponentName = "Image"},
+  imgFrame = {sComponentName = "Image"},
   txtChrDeatil = {sComponentName = "TMP_Text"},
   snapshot = {
     sComponentName = "UIButton",
@@ -72,17 +73,6 @@ function DormHandbookCtrl:FadeOut()
 end
 
 function DormHandbookCtrl:OnEnable()
-  local function wait()
-    self._mapNode.rtQuest.gameObject:SetActive(false)
-    
-    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-    NovaAPI.UIEffectSnapShotCapture(self._mapNode.snapshot.gameObject)
-    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-    self._mapNode.rtQuest.gameObject:SetActive(true)
-    self._mapNode.rtQuest:Play("HandBookrtQuest_in")
-  end
-  
-  cs_coroutine.start(wait)
   local tbParam = self:GetPanelParam()
   self._panel.nCurRoom = tbParam[1]
   local bHasAchievement = RedDotManager.GetValid(RedDotDefine.DormRecord_Achievement)
@@ -92,12 +82,20 @@ function DormHandbookCtrl:OnEnable()
   self._mapNode.listTog[1]:SetText(ConfigTable.GetUIText("Dorm_HandBook_Tog1"))
   self._mapNode.listTog[2]:SetText(ConfigTable.GetUIText("Dorm_HandBook_Tog2"))
   self._mapNode.listTog[3]:SetText(ConfigTable.GetUIText("Dorm_HandBook_Tog3"))
-  self._mapNode.listTog[1]:SetDefaultDorm(self.nCurTog == 1)
-  self._mapNode.listTog[2]:SetDefaultDorm(self.nCurTog == 2)
-  self._mapNode.listTog[3]:SetDefaultDorm(self.nCurTog == 3)
-  self._mapNode.rtAchievement:SetActive(self.nCurTog == 1)
-  self._mapNode.rtPreset:SetActive(self.nCurTog == 2)
-  self._mapNode.rtFurniture:SetActive(self.nCurTog == 3)
+  local nHeadId = PlayerData.Base:GetPlayerHeadId()
+  local mapCfg = ConfigTable.GetData("PlayerHead", nHeadId)
+  if mapCfg then
+    self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  end
+  local nHeadFrameId = PlayerData.Base:GetPlayerHeadFrameId()
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgFrame, mapFrameCfg.Icon)
+  end
+  local nLevel = PlayerData.PlayerDormData:GetHonorTitleLevel()
+  self._mapNode.goHonorTitle:SetHonotTitle(140001, true, nLevel)
+  local sName = PlayerData.Base:GetPlayerNickName()
+  NovaAPI.SetTMPText(self._mapNode.txtChrDeatil, sName)
   self.tbAchievement = {}
   self.mapAchievementState = {}
   local receivedIds, nTotalCollection = PlayerData.PlayerDormData:GetDormAchievementData()
@@ -179,29 +177,43 @@ function DormHandbookCtrl:OnEnable()
         break
       end
     end
-    self._mapNode.svAchievement:Init(#self.tbAchievement, self, self.OnAchievementGridRefresh, self.OnAchievementGridClick)
-    self._mapNode.svAchievement:SetScrollGridPos(nAchievementIdx - 1)
-    self._mapNode.svPreset:Init(#self.tbSuit, self, self.OnSuitGridRefresh, self.OnSuitGridClick)
+    self._mapNode.listTog[1]:SetDefaultDorm(self.nCurTog == 1)
+    self._mapNode.listTog[2]:SetDefaultDorm(self.nCurTog == 2)
+    self._mapNode.listTog[3]:SetDefaultDorm(self.nCurTog == 3)
+    self._mapNode.rtAchievement:SetActive(self.nCurTog == 1)
+    self._mapNode.rtPreset:SetActive(self.nCurTog == 2)
+    self._mapNode.rtFurniture:SetActive(self.nCurTog == 3)
     self._mapNode.rtBar:Init(8, self, self.OnFurnitureTogGridRefresh, self.OnFurnitureTogGridClick)
-    local curTab = self.mapFurniture[self.nFurnitureTog] == nil and {} or self.mapFurniture[self.nFurnitureTog]
-    if #curTab == 0 then
-      self._mapNode.svFurniture.gameObject:SetActive(false)
-    else
-      self._mapNode.svFurniture.gameObject:SetActive(true)
-      self._mapNode.svFurniture:Init(#curTab, self, self.OnFurnitureGridRefresh, self.OnFurnitureGridClick)
+    if self.nCurTog == 1 then
+      self._mapNode.svAchievement:SetAnim(0.08)
+      self._mapNode.svAchievement:Init(#self.tbAchievement, self, self.OnAchievementGridRefresh, self.OnAchievementGridClick)
+      self._mapNode.svAchievement:SetScrollGridPos(nAchievementIdx - 1)
+    elseif self.nCurTog == 2 then
+      self._mapNode.svPreset:SetAnim(0.08)
+      self._mapNode.svPreset:Init(#self.tbSuit, self, self.OnSuitGridRefresh, self.OnSuitGridClick)
+    elseif self.nCurTog == 3 then
+      local curTab = self.mapFurniture[self.nFurnitureTog] == nil and {} or self.mapFurniture[self.nFurnitureTog]
+      if #curTab == 0 then
+        self._mapNode.svFurniture.gameObject:SetActive(false)
+      else
+        self._mapNode.svFurniture.gameObject:SetActive(true)
+        self._mapNode.svFurniture:SetAnim(0.08)
+        self._mapNode.svFurniture:Init(#curTab, self, self.OnFurnitureGridRefresh, self.OnFurnitureGridClick)
+      end
     end
   end
   
-  PlayerData.PlayerDormData:GetBagInfo(GetBagInfoCallback)
-  local nHeadId = PlayerData.Base:GetPlayerHeadId()
-  local mapCfg = ConfigTable.GetData("PlayerHead", nHeadId)
-  if mapCfg then
-    self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  local function wait()
+    self._mapNode.rtQuest.gameObject:SetActive(false)
+    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+    NovaAPI.UIEffectSnapShotCapture(self._mapNode.snapshot.gameObject)
+    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+    self._mapNode.rtQuest.gameObject:SetActive(true)
+    self._mapNode.rtQuest:Play("HandBookrtQuest_in")
+    PlayerData.PlayerDormData:GetBagInfo(GetBagInfoCallback)
   end
-  local nLevel = PlayerData.PlayerDormData:GetHonorTitleLevel()
-  self._mapNode.goHonorTitle:SetHonotTitle(140001, true, nLevel)
-  local sName = PlayerData.Base:GetPlayerNickName()
-  NovaAPI.SetTMPText(self._mapNode.txtChrDeatil, sName)
+  
+  cs_coroutine.start(wait)
 end
 
 function DormHandbookCtrl:OnDisable()
@@ -327,6 +339,7 @@ function DormHandbookCtrl:OnFurnitureTogGridClick(goGrid, nIdx)
     self._mapNode.svFurniture.gameObject:SetActive(false)
   else
     self._mapNode.svFurniture.gameObject:SetActive(true)
+    self._mapNode.svFurniture:SetAnim(0.02)
     self._mapNode.svFurniture:Init(#curTab, self, self.OnFurnitureGridRefresh, self.OnFurnitureGridClick)
   end
 end
@@ -342,8 +355,22 @@ function DormHandbookCtrl:OnBtnClick_Toggle(btn, nIdx)
   self._mapNode.rtAchievement:SetActive(nIdx == 1)
   self._mapNode.rtPreset:SetActive(nIdx == 2)
   self._mapNode.rtFurniture:SetActive(nIdx == 3)
-  if nIdx == 3 then
+  if self.nCurTog == 1 then
+    self._mapNode.svAchievement:SetAnim(0.08)
+    self._mapNode.svAchievement:Init(#self.tbAchievement, self, self.OnAchievementGridRefresh, self.OnAchievementGridClick, true)
+  elseif self.nCurTog == 2 then
+    self._mapNode.svPreset:SetAnim(0.08)
+    self._mapNode.svPreset:Init(#self.tbSuit, self, self.OnSuitGridRefresh, self.OnSuitGridClick)
+  elseif self.nCurTog == 3 then
+    local curTab = self.mapFurniture[self.nFurnitureTog] == nil and {} or self.mapFurniture[self.nFurnitureTog]
     self._mapNode.rtBar:Init(8, self, self.OnFurnitureTogGridRefresh, self.OnFurnitureTogGridClick, true)
+    if #curTab == 0 then
+      self._mapNode.svFurniture.gameObject:SetActive(false)
+    else
+      self._mapNode.svFurniture.gameObject:SetActive(true)
+      self._mapNode.svFurniture:SetAnim(0.02)
+      self._mapNode.svFurniture:Init(#curTab, self, self.OnFurnitureGridRefresh, self.OnFurnitureGridClick)
+    end
   end
 end
 

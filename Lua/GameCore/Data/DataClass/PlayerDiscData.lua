@@ -320,10 +320,6 @@ function PlayerDiscData:GetDiscSkillByNoteCurrentLevel(tbDisc, tbHasNote, nNeedN
   return tbSkill
 end
 
-function PlayerDiscData:GetBGMDisc()
-  return self.nBGMDisc or 0
-end
-
 function PlayerDiscData:CheckDiscL2D(nId)
   local discData = self._mapDisc[nId]
   if not discData then
@@ -332,18 +328,7 @@ function PlayerDiscData:CheckDiscL2D(nId)
   return discData.bUnlockL2D
 end
 
-function PlayerDiscData:CalcDiscEffect(nId)
-  local discData = self._mapDisc[nId]
-  local tbEft = {}
-  if discData ~= nil then
-    for _, mapEft in ipairs(discData:GetSkillEffect()) do
-      table.insert(tbEft, mapEft)
-    end
-  end
-  return tbEft
-end
-
-function PlayerDiscData:CalcDiscEffectInBuild(nId, tbSecondarySkill)
+function PlayerDiscData:CalcDiscEffectInBuild(nId, tbSecondarySkill, bSubDisc)
   local discData = self._mapDisc[nId]
   local tbEffectId = {}
   if discData == nil then
@@ -361,6 +346,12 @@ function PlayerDiscData:CalcDiscEffectInBuild(nId, tbSecondarySkill)
     end
   end
   
+  if bSubDisc then
+    add({
+      discData:GetCompositeEffect()
+    })
+    return tbEffectId
+  end
   local mapMainCfg = ConfigTable.GetData("MainSkill", discData.nMainSkillId)
   if mapMainCfg then
     add(mapMainCfg.EffectId)
@@ -371,6 +362,9 @@ function PlayerDiscData:CalcDiscEffectInBuild(nId, tbSecondarySkill)
       add(mapSubCfg.EffectId)
     end
   end
+  add({
+    discData:GetCompositeEffect()
+  })
   return tbEffectId
 end
 
@@ -1153,30 +1147,6 @@ function PlayerDiscData:SendDiscReadRewardReceiveReq(nId, nType, callback)
   HttpNetHandler.SendMsg(NetMsgId.Id.disc_read_reward_receive_req, msgData, nil, successCallback)
 end
 
-function PlayerDiscData:SendPlayerMusicSetReq(nId, callback)
-  local function successCallback(_, mapMainData)
-    self:CacheBGMDisc(nId)
-    
-    callback()
-  end
-  
-  HttpNetHandler.SendMsg(NetMsgId.Id.player_music_set_req, {Value = nId}, nil, successCallback)
-end
-
-function PlayerDiscData:CacheBGMDisc(nId)
-  self.nBGMDisc = nId
-  if nId == 0 then
-    WwiseAudioMgr.DiscUIBgm = ""
-    return
-  end
-  local mapCfg = ConfigTable.GetData("DiscIP", nId)
-  if not mapCfg then
-    WwiseAudioMgr.DiscUIBgm = ""
-    return
-  end
-  WwiseAudioMgr.DiscUIBgm = mapCfg.VoFile
-end
-
 function PlayerDiscData:CacheDiscData(tbData)
   for nId, _ in pairs(self._mapDisc) do
     self._mapDisc[nId] = nil
@@ -1283,7 +1253,7 @@ function PlayerDiscData:DeleteTrialDisc()
   self._mapTrialDisc = {}
 end
 
-function PlayerDiscData:CalcTrialEffectInBuild(nTrialId, tbSecondarySkill)
+function PlayerDiscData:CalcTrialEffectInBuild(nTrialId, tbSecondarySkill, bSubDisc)
   local discData = self._mapTrialDisc[nTrialId]
   local tbEffectId = {}
   if discData == nil then
@@ -1301,6 +1271,12 @@ function PlayerDiscData:CalcTrialEffectInBuild(nTrialId, tbSecondarySkill)
     end
   end
   
+  if bSubDisc then
+    add({
+      discData:GetCompositeEffect()
+    })
+    return tbEffectId
+  end
   local mapMainCfg = ConfigTable.GetData("MainSkill", discData.nMainSkillId)
   if mapMainCfg then
     add(mapMainCfg.EffectId)
@@ -1311,6 +1287,9 @@ function PlayerDiscData:CalcTrialEffectInBuild(nTrialId, tbSecondarySkill)
       add(mapSubCfg.EffectId)
     end
   end
+  add({
+    discData:GetCompositeEffect()
+  })
   return tbEffectId
 end
 
@@ -1371,7 +1350,7 @@ function PlayerDiscData:DeleteLimitedTrialDisc()
   self._mapLimitedTrialDisc = {}
 end
 
-function PlayerDiscData:CalcLimitedTrialEffectInBuild(nTrialId, tbSecondarySkill)
+function PlayerDiscData:CalcLimitedTrialEffectInBuild(nTrialId, tbSecondarySkill, bSubDisc)
   local discData = self._mapLimitedTrialDisc[nTrialId]
   local tbEffectId = {}
   if discData == nil then
@@ -1389,6 +1368,12 @@ function PlayerDiscData:CalcLimitedTrialEffectInBuild(nTrialId, tbSecondarySkill
     end
   end
   
+  if bSubDisc then
+    add({
+      discData:GetCompositeEffect()
+    })
+    return tbEffectId
+  end
   local mapMainCfg = ConfigTable.GetData("MainSkill", discData.nMainSkillId)
   if mapMainCfg then
     add(mapMainCfg.EffectId)
@@ -1399,6 +1384,9 @@ function PlayerDiscData:CalcLimitedTrialEffectInBuild(nTrialId, tbSecondarySkill
       add(mapSubCfg.EffectId)
     end
   end
+  add({
+    discData:GetCompositeEffect()
+  })
   return tbEffectId
 end
 

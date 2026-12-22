@@ -10,6 +10,10 @@ function PlayerTraceHuntData:Init()
   self.tbRecommend = {}
   self.bNewControl = false
   self.bHuntWarning = true
+  self.mapRaidWarning = {
+    [true] = true,
+    [false] = true
+  }
   self.nMaxStar = 0
   self.nControlId = 0
   self.tbNpcBoss = {}
@@ -325,6 +329,7 @@ function PlayerTraceHuntData:ResetStateInNewControl()
   self.nSelfBossHard = 1
   self.nHelpBossHard = 1
   self.bRefreshHelpCD = false
+  self:UpdateBossRewardRedDot(false)
 end
 
 function PlayerTraceHuntData:GetNewControl()
@@ -415,6 +420,19 @@ end
 
 function PlayerTraceHuntData:SetHuntWarning(bAble)
   self.bHuntWarning = bAble
+end
+
+function PlayerTraceHuntData:CheckRaidFullStar(nBossId)
+  local nStar = self:GetBossDifficultyMaxStar(nBossId, self:GetHelpBossHard())
+  return nStar >= self:GetMaxStar()
+end
+
+function PlayerTraceHuntData:GetRaidWarning(bFullStar)
+  return self.mapRaidWarning[bFullStar == true]
+end
+
+function PlayerTraceHuntData:SetRaidWarning(bFullStar, bAble)
+  self.mapRaidWarning[bFullStar == true] = bAble
 end
 
 function PlayerTraceHuntData:GetEndTime()
@@ -1097,6 +1115,11 @@ function PlayerTraceHuntData:SendTraceHuntSweepReq(nOwnerUID, nBossId, nBossCrea
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.trace_hunt_sweep_req, msgData, nil, successCallback)
+end
+
+function PlayerTraceHuntData:ReceiveTraceHuntSweepFailed()
+  self.bRefreshHelpCD = false
+  EventManager.Hit("TraceHuntSweepFailed")
 end
 
 function PlayerTraceHuntData:ReceiveTraceHuntSettleFailed()

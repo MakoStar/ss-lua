@@ -6,14 +6,18 @@ local chessAnimType = {
   DRAGIN = 2,
   COMPOUND = 3,
   COMPOUND_OUT = 4,
-  WARRIOR = 5
+  WARRIOR = 5,
+  UP = 6,
+  DOWN = 7
 }
 local chessAnimName = {
   [chessAnimType.PUTIN] = "SoldierSupportCard_putin",
   [chessAnimType.DRAGIN] = "SoldierSupportCard_dragin",
   [chessAnimType.COMPOUND] = "SoldierSupportCard_compound",
   [chessAnimType.COMPOUND_OUT] = "SoldierSupportCard_compoundout",
-  [chessAnimType.WARRIOR] = "SoldierSupportCard_warrior"
+  [chessAnimType.WARRIOR] = "SoldierSupportCard_warrior",
+  [chessAnimType.UP] = "SoldierSupportCard_up",
+  [chessAnimType.DOWN] = "SoldierSupportCard_down"
 }
 SoldierSandtableCharItemCtrl._mapNodeConfig = {
   btn_char = {
@@ -39,7 +43,12 @@ SoldierSandtableCharItemCtrl._mapNodeConfig = {
   },
   SoldierCharacterCardItem = {},
   AnimRoot = {},
-  ImgPutLightADD = {}
+  ImgPutLightADD = {},
+  goGearLayout = {},
+  charEquipmentItem = {
+    nCount = 3,
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  }
 }
 SoldierSandtableCharItemCtrl._mapEventConfig = {
   SoldierSandtableCharItemDragStart = "OnSoldierSandtableCharItemDragStart",
@@ -47,6 +56,7 @@ SoldierSandtableCharItemCtrl._mapEventConfig = {
   SoldierSandtableCharItemDragEnd = "OnSoldierSandtableCharItemDragEnd",
   SoldierExtraPartnerTagChange = "OnSoldierExtraPartnerTagChange",
   SoldierChessCanPutIn = "OneEvent_SoldierChessCanPutIn",
+  SoldierSandtableShown = "OnSoldierSandtableShown",
   Guide_505_EnableDrag = "OneEvent_Guide_505_EnableDrag"
 }
 SoldierSandtableCharItemCtrl._mapRedDotConfig = {}
@@ -103,15 +113,131 @@ function SoldierSandtableCharItemCtrl:SetData(chessData)
     self.itemCanvas = self.gameObject:GetComponent("Canvas")
   end
   self._mapNode.rayDragEvent.gameObject:SetActive(false)
+  self:RefreshGear()
+end
+
+function SoldierSandtableCharItemCtrl:RefreshGear()
+  local tbSlots = {}
+  local nChessUid = self.chessData ~= nil and self.chessData.nUid or nil
+  if self.chessData ~= nil and self.chessData.nId ~= 0 and nChessUid ~= nil and nChessUid ~= 0 then
+    tbSlots = self.levelData:GetChessEquipDisplayList(nChessUid)
+  end
+  self._mapNode.goGearLayout.gameObject:SetActive(0 < #tbSlots)
+  for i = 1, #self._mapNode.charEquipmentItem do
+    local ctrl = self._mapNode.charEquipmentItem[i]
+    local info = tbSlots[i]
+    if info ~= nil then
+      ctrl.gameObject:SetActive(true)
+      ctrl:SetEquipItem(info.nTid, info.nLayer)
+      self:_SetGearUpgradeAnim(i, PlayerData.SoldierData:IsCommonEquipType(info.nTid) == true)
+    else
+      ctrl.gameObject:SetActive(false)
+    end
+  end
+end
+
+function SoldierSandtableCharItemCtrl:PlayGearLoadAnim(nEquipUid)
+  if nEquipUid == nil or nEquipUid == 0 then
+    return
+  end
+  local nChessUid = self.chessData ~= nil and self.chessData.nUid or nil
+  if nChessUid == nil or nChessUid == 0 then
+    return
+  end
+  local tbSlots = self.levelData:GetChessEquipDisplayList(nChessUid)
+  for i = 1, #self._mapNode.charEquipmentItem do
+    local info = tbSlots[i]
+    if info ~= nil and info.nUid == nEquipUid then
+      local trAnimRoot = self._mapNode.charEquipmentItem[i].gameObject.transform:Find("AnimRoot")
+      local animator = trAnimRoot ~= nil and trAnimRoot:GetComponent("Animator") or nil
+      if animator ~= nil then
+        animator:Play("LoadEquipment", 0, 0)
+        if PlayerData.SoldierData:IsCommonEquipType(info.nTid) == true then
+          local nLen = NovaAPI.GetAnimClipLength(animator, {
+            "LoadEquipment"
+          })
+          self:AddTimer(1, nLen, function()
+            animator:Play("UpgradeEquipment", 0, 0)
+          end, true, true, true)
+        end
+      end
+      return
+    end
+  end
+end
+
+function SoldierSandtableCharItemCtrl:_SetGearUpgradeAnim(nIndex, bOn)
+  local ctrl = self._mapNode.charEquipmentItem[nIndex]
+  if ctrl == nil then
+    return
+  end
+  local trAnimRoot = ctrl.gameObject.transform:Find("AnimRoot")
+  local animator = trAnimRoot ~= nil and trAnimRoot:GetComponent("Animator") or nil
+  if animator == nil then
+    return
+  end
+  animator:Play(bOn and "UpgradeEquipment" or "New State", 0, 0)
+end
+
+function SoldierSandtableCharItemCtrl:OnSoldierSandtableShown()
+  self:RefreshGear()
+end
+
+function SoldierSandtableCharItemCtrl:SetGearExpandHidden(bHidden)
+  if bHidden then
+    self._mapNode.goGearLayout.gameObject:SetActive(false)
+  else
+    self:RefreshGear()
+  end
+end
+
+function SoldierSandtableCharItemCtrl:SetForgeInputEnable(bEnable)
+  NovaAPI.SetComponentEnable(self._mapNode.btn_char, bEnable)
+  NovaAPI.SetComponentEnable(self._mapNode.drag, bEnable)
 end
 
 function SoldierSandtableCharItemCtrl:GetItemBtnInstanceId()
   return self._mapNode.rayDragEvent.gameObject:GetInstanceID()
 end
 
+function SoldierSandtableCharItemCtrl:SetEquipDragReceiveState(bActive, nEquipTid, nEquipUid)
+  self._mapNode.rayDragEvent.gameObject:SetActive(bActive)
+  self._nRecommendDisplayTid = nil
+  if bActive and self.chessData ~= nil and self.chessData.nId > 0 then
+    self._nRecommendDisplayTid = PlayerData.SoldierData:GetRecommendDisplayEquipForChar(nEquipTid, self.chessData.nId, self.chessData.nUid, nEquipUid)
+  end
+  self:_RefreshRecommendMark(true)
+end
+
+function SoldierSandtableCharItemCtrl:SetRecommendMarkHideByUid(nHideUid)
+  local bHover = self.chessData ~= nil and nHideUid ~= nil and self.chessData.nUid == nHideUid
+  self:_RefreshRecommendMark(not bHover)
+end
+
+function SoldierSandtableCharItemCtrl:_RefreshRecommendMark(bShow)
+  if self.itemCtrl == nil or self.itemCtrl.SetRecommendEquip == nil then
+    return
+  end
+  self.itemCtrl:SetRecommendEquip(bShow and self._nRecommendDisplayTid or nil)
+end
+
+function SoldierSandtableCharItemCtrl:SetForgeSelected(bOn)
+  if self.itemCanvas == nil then
+    self.itemCanvas = self.gameObject:GetComponent("Canvas")
+  end
+  if bOn then
+    NovaAPI.SetCanvasOverrideSorting(self.itemCanvas, true)
+    NovaAPI.SetCanvasSortingName(self.itemCanvas, AllEnum.SortingLayerName.UI)
+    NovaAPI.SetCanvasSortingOrder(self.itemCanvas, self.nInitSortingOrder + 1)
+  else
+    NovaAPI.SetCanvasSortingOrder(self.itemCanvas, self.nInitSortingOrder)
+    NovaAPI.SetCanvasOverrideSorting(self.itemCanvas, false)
+  end
+end
+
 function SoldierSandtableCharItemCtrl:SetPositionIndex(nIndex)
   self.nPositionIndex = nIndex
-  local img_pos = self.gameObject.transform:Find("btn_pos/AnimRoot/img_pos"):GetComponent("Image")
+  local img_pos = self.gameObject.transform:Find("btn_pos/AnimRootPos/img_pos"):GetComponent("Image")
   local btn_pos = self.gameObject.transform:Find("btn_pos"):GetComponent("UIButton")
   local nCfgId = PlayerData.SoldierData:GetSoldierPositionEffectDataId(self.nPositionIndex)
   local cfg = ConfigTable.GetData("SoldierPositionEffect", nCfgId)
@@ -128,10 +254,6 @@ function SoldierSandtableCharItemCtrl:SetPositionIndex(nIndex)
   btn_pos.onClick:AddListener(function()
     EventManager.Hit("ShowSoldierPositionEffect", self.nPositionIndex)
   end)
-end
-
-function SoldierSandtableCharItemCtrl:SetDetailRoot(tr)
-  self.trDetailRoot = tr
 end
 
 function SoldierSandtableCharItemCtrl:SetItemPos(dragPos)
@@ -161,6 +283,22 @@ function SoldierSandtableCharItemCtrl:SetAnimator(nAnimType)
     return
   end
   anim:Play(chessAnimName[nAnimType])
+end
+
+function SoldierSandtableCharItemCtrl:PlayCardAnim(bEnter)
+  self:SetAnimator(bEnter and chessAnimType.UP or chessAnimType.DOWN)
+  self:_PlayPosAnim(bEnter)
+end
+
+function SoldierSandtableCharItemCtrl:_PlayPosAnim(bEnter)
+  if self._animPos == nil then
+    local trAnimRootPos = self.gameObject.transform:Find("btn_pos/AnimRootPos")
+    self._animPos = trAnimRootPos ~= nil and trAnimRootPos:GetComponent("Animator") or false
+  end
+  if not self._animPos or not self._animPos.gameObject.activeInHierarchy then
+    return
+  end
+  self._animPos:Play(bEnter and "btn_pos_up" or "btn_pos_down")
 end
 
 function SoldierSandtableCharItemCtrl:OnUIDrag_Drag(mDrag)
@@ -260,16 +398,13 @@ function SoldierSandtableCharItemCtrl:OnBtnClick_Char()
     nStar = self.chessData.nStar,
     nPositionType = nPositionType
   }
-  local tr = self.trDetailRoot
-  if tr == nil then
-    tr = self.gameObject.transform
-  end
+  local tbEquipment = self.levelData:GetChessEquipTipsList(self.chessData.nUid)
   if nPositionType == AllEnum.SoldierPositionType.Waiting then
-    EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, tr, chessData, {}, {}, {}, true)
+    EventManager.Hit("SoldierCharTips_RequestOpen", chessData, {}, {}, {}, true, tbEquipment)
   else
-    EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, tr, chessData, tbDeploy, tbPartner, {}, true)
+    EventManager.Hit("SoldierCharTips_RequestOpen", chessData, tbDeploy, tbPartner, {}, true, tbEquipment)
   end
-  EventManager.Hit("OnSetTipsPosition", tr:GetChild(0).position, tr:GetChild(1).position, tr:GetChild(2).position)
+  EventManager.Hit("SoldierChessEquipExpand_Request", self.chessData)
 end
 
 function SoldierSandtableCharItemCtrl:OneEvent_SoldierChessCanPutIn(bCanPutIn)

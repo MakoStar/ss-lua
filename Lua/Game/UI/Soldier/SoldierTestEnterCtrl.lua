@@ -244,7 +244,6 @@ end
 
 function SoldierTestEnterCtrl:OnEnable()
   PlayerData.SoldierData:SetCurSelectSeasonId(1)
-  PlayerData.SoldierData:SendSoldierTechDetailReq()
   self._tbDeployedChess = {}
   self.tbPartner = {}
   self:InitChessDropdowns()

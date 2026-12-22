@@ -10,7 +10,9 @@ SoldierCharItemCtrl._mapNodeConfig = {
   },
   imgMask = {},
   Star = {nCount = 5},
-  StarRoot = {}
+  StarRoot = {},
+  imgEquipRarity = {sComponentName = "Image"},
+  imgEquipIcon = {sComponentName = "Image"}
 }
 SoldierCharItemCtrl._mapEventConfig = {}
 SoldierCharItemCtrl._mapRedDotConfig = {}
@@ -52,6 +54,22 @@ function SoldierCharItemCtrl:SetCharLevel(nLevel)
       self._mapNode.Star[i]:SetActive(i <= nLevel)
     end
   end
+end
+
+function SoldierCharItemCtrl:SetBadgeMark(bShow)
+  if self._mapNode.imgBadgeMark ~= nil then
+    self._mapNode.imgBadgeMark:SetActive(bShow)
+  end
+end
+
+function SoldierCharItemCtrl:SetEquipBadge(nEquipTid)
+  local mapCfg = nEquipTid ~= nil and ConfigTable.GetData("SoldierEquipment", nEquipTid) or nil
+  self._mapNode.imgEquipRarity.gameObject:SetActive(mapCfg ~= nil)
+  if mapCfg == nil then
+    return
+  end
+  self:SetPngSprite(self._mapNode.imgEquipRarity, AllEnum.SoldierEquipmentRarityIcon[mapCfg.Rarity])
+  self:SetPngSprite(self._mapNode.imgEquipIcon, mapCfg.Icon)
 end
 
 return SoldierCharItemCtrl

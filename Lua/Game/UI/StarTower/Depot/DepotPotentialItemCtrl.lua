@@ -27,6 +27,9 @@ DepotPotentialItemCtrl._mapNodeConfig = {
   },
   imgMask = {},
   recomContainer = {},
+  recomFavorite = {},
+  imageFavoriteBg = {},
+  txtFaCount = {sComponentName = "TMP_Text"},
   imageRecomBg = {},
   txtReCount = {sComponentName = "TMP_Text"}
 }
@@ -41,7 +44,7 @@ local level_txt_color = {
   [4] = "#e74470"
 }
 
-function DepotPotentialItemCtrl:InitItem(nPotentialId, nLevel, nPotentialAdd, bShowAdd, bHideChoose, recommendLv)
+function DepotPotentialItemCtrl:InitItem(nPotentialId, nLevel, nPotentialAdd, bShowAdd, bHideChoose, recommendLv, bPrefer)
   self.nPotentialId = nPotentialId
   self.nLevel = nLevel
   self.nPotentialAdd = nPotentialAdd
@@ -71,7 +74,7 @@ function DepotPotentialItemCtrl:InitItem(nPotentialId, nLevel, nPotentialAdd, bS
   else
     self:SetSpecialPotential(itemCfg, potentialCfg)
   end
-  self:RefreshRecommend(recommendLv)
+  self:RefreshRecommend(recommendLv, bPrefer)
 end
 
 function DepotPotentialItemCtrl:SetNormalPotential(itemCfg, potentialCfg, bShowAdd, recommendLv)
@@ -113,34 +116,34 @@ function DepotPotentialItemCtrl:GetPotentialID()
   return self.nPotentialId
 end
 
-function DepotPotentialItemCtrl:RefreshRecommend(recommendLv)
+function DepotPotentialItemCtrl:RefreshRecommend(recommendLv, bPrefer)
   self.recommendLv = recommendLv
-  self._mapNode.recomContainer.gameObject:SetActive(-1 < recommendLv)
-  if -1 < recommendLv then
-    if self.bSpecial then
-      NovaAPI.SetTMPText(self._mapNode.txtReCount, "")
-    else
-      NovaAPI.SetTMPText(self._mapNode.txtReCount, recommendLv)
-      if recommendLv > self.nLevel then
-        sColor = level_txt_color[4]
-      elseif recommendLv <= self.nLevel then
-        sColor = level_txt_color[3]
-      end
+  local bShow = -1 < recommendLv
+  local goFavorite = self._mapNode.recomFavorite
+  local bFavorite = bShow and bPrefer == true and goFavorite ~= nil
+  self._mapNode.recomContainer:SetActive(bShow and not bFavorite)
+  if goFavorite then
+    goFavorite:SetActive(bFavorite)
+  end
+  if bShow then
+    local txtCount = bFavorite and self._mapNode.txtFaCount or self._mapNode.txtReCount
+    NovaAPI.SetTMPText(txtCount, self.bSpecial and "" or recommendLv)
+    if not self.bSpecial then
+      local sColor = recommendLv > self.nLevel and level_txt_color[4] or level_txt_color[3]
       local _, color = ColorUtility.TryParseHtmlString(sColor)
       NovaAPI.SetTMPColor(self._mapNode.txtLevelValue, color)
     end
-  elseif not self.bSpecial then
-    local _, color = ColorUtility.TryParseHtmlString(level_txt_color[1])
-    NovaAPI.SetTMPColor(self._mapNode.txtLevelValue, color)
-  end
-  if -1 < recommendLv then
+    local goBg = bFavorite and self._mapNode.imageFavoriteBg or self._mapNode.imageRecomBg
+    
     local function wait()
       coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-      
-      CS.UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(self._mapNode.imageRecomBg.gameObject:GetComponent("RectTransform"))
+      LayoutRebuilder.ForceRebuildLayoutImmediate(goBg:GetComponent("RectTransform"))
     end
     
     cs_coroutine.start(wait)
+  elseif not self.bSpecial then
+    local _, color = ColorUtility.TryParseHtmlString(level_txt_color[1])
+    NovaAPI.SetTMPColor(self._mapNode.txtLevelValue, color)
   end
 end
 

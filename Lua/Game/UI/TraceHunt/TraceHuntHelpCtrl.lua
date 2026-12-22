@@ -142,6 +142,7 @@ TraceHuntHelpCtrl._mapEventConfig = {
   FriendClosePop = "OnBtnClick_ClosePop",
   TraceHuntRaidClosePop = "OnBtnClick_ClosePop",
   TraceHuntRaidConfirm = "OnEvent_RaidConfirm",
+  TraceHuntSweepFailed = "OnEvent_SweepFailed",
   [EventId.CoinResChange] = "OnEvent_ResChange",
   TraceHuntItemChange = "OnEvent_ResChange",
   [EventId.TransAnimOutClear] = "OnEvent_TransAnimOutClear"
@@ -256,11 +257,6 @@ function TraceHuntHelpCtrl:RefreshHuntBtn()
     NovaAPI.SetTMPText(self._mapNode.txtBtnHunt, ConfigTable.GetUIText("TraceHunt_Btn_HelpHunt"))
     local nMin, nMax = PlayerData.TraceHunt:GetHuntRewardRange()
     NovaAPI.SetTMPText(self._mapNode.txtGetReview, orderedFormat(ConfigTable.GetUIText("TraceHunt_Help_HuntRewardRange"), nMin, nMax))
-  end
-  if PlayerData.TraceHunt:CheckControlBlock() then
-    self._mapNode.btnFastHunt.gameObject:SetActive(false)
-    self._mapNode.btnFastHuntLock.gameObject:SetActive(false)
-    return
   end
   local mapSelect = self.tbRecommend[self.nSelectIndex]
   local bRaidUnlock = mapSelect ~= nil and PlayerData.TraceHunt:CheckRaidUnlock(mapSelect.nBossId)
@@ -444,9 +440,6 @@ function TraceHuntHelpCtrl:OnBtnClick_FastHunt(btn)
   if self.nSelectIndex == 0 or next(self.tbRecommend) == nil then
     return
   end
-  if PlayerData.TraceHunt:CheckControlBlock() then
-    return
-  end
   if 0 >= PlayerData.TraceHunt:GetControlLeftTime() then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("TraceHunt_Tips_ControlInterrupt"))
     return
@@ -466,6 +459,11 @@ function TraceHuntHelpCtrl:OnBtnClick_FastHunt(btn)
       local mapItemCfg = ConfigTable.GetData_Item(ConfigTable.GetConfigNumber("TraceHuntPermitItemTid"))
       EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("TraceHunt_Tips_RaidHuntItemNotEnough") or "", mapItemCfg and mapItemCfg.Title or ""))
     end
+    return
+  end
+  local bFullStar = PlayerData.TraceHunt:CheckRaidFullStar(mapData.nBossId)
+  if not PlayerData.TraceHunt:GetRaidWarning(bFullStar) then
+    self:OnEvent_RaidConfirm(mapData)
     return
   end
   self._mapNode.Raid:Open(mapData)
@@ -516,6 +514,9 @@ function TraceHuntHelpCtrl:OnBtnClick_ClosePop(btn)
   end
   if self._mapNode.Raid.gameObject.activeSelf then
     self._mapNode.Raid:PlayOutAni()
+  end
+  if not self._mapNode.blur.activeSelf then
+    return
   end
   self._mapNode.aniBlur:SetTrigger("tOut")
   self:AddTimer(1, 0.2, function()
@@ -603,6 +604,13 @@ function TraceHuntHelpCtrl:OnEvent_RaidConfirm(mapData)
   
   local mapStranger = mapData.bFriend == false and mapData.mapFriend or nil
   PlayerData.TraceHunt:SendTraceHuntSweepReq(mapData.nUID, mapData.nBossId, mapData.nBossCreateTime, callback, mapStranger)
+end
+
+function TraceHuntHelpCtrl:OnEvent_SweepFailed()
+  self:OnBtnClick_ClosePop()
+  PlayerData.TraceHunt:SendTraceHuntRecommendReq(function()
+    self:RefreshContent()
+  end)
 end
 
 function TraceHuntHelpCtrl:OnEvent_TransAnimOutClear(...)

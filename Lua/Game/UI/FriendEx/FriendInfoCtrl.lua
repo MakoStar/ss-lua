@@ -13,6 +13,7 @@ FriendInfoCtrl._mapNodeConfig = {
     callback = "OnBtnClick_ChangeHead"
   },
   imgPlayerHead = {sComponentName = "Image"},
+  imgPlayerFrame = {sComponentName = "Image"},
   txtWorldClass = {sComponentName = "TMP_Text"},
   txtRankCn = {
     sComponentName = "TMP_Text",
@@ -95,7 +96,7 @@ FriendInfoCtrl._mapRedDotConfig = {
   [RedDotDefine.Friend_Info_Title] = {
     sNodeName = "redDotTitle"
   },
-  [RedDotDefine.Friend_Info_Head] = {sNodeName = "redDotHead"},
+  [RedDotDefine.Friend_Info_Avatar] = {sNodeName = "redDotHead"},
   [RedDotDefine.Friend_Honor_Title] = {
     sNodeName = "HonorTitleReddot"
   }
@@ -124,6 +125,11 @@ function FriendInfoCtrl:RefreshHead()
   local mapCfg = ConfigTable.GetData("PlayerHead", nHeadId)
   if mapCfg ~= nil then
     self:SetPngSprite(self._mapNode.imgPlayerHead, mapCfg.Icon)
+  end
+  local nHeadFrameId = PlayerData.Base:GetPlayerHeadFrameId()
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgPlayerFrame, mapFrameCfg.Icon)
   end
 end
 
@@ -222,11 +228,15 @@ function FriendInfoCtrl:OnBtnClick_ShowIdCard()
 end
 
 function FriendInfoCtrl:OnBtnClick_ChangeHead(btn)
-  local function callback()
+  local function frameCallback()
     EventManager.Hit("FriendChangeHead")
   end
   
-  PlayerData.HeadData:SendGetHeadListMsg(callback)
+  local function headCallback()
+    PlayerData.HeadData:SendGetAvatarFrameListMsg(frameCallback)
+  end
+  
+  PlayerData.HeadData:SendGetHeadListMsg(headCallback)
 end
 
 function FriendInfoCtrl:OnBtnClick_ChangeName(btn)

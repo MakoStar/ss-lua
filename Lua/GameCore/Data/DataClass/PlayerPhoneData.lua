@@ -17,6 +17,7 @@ function PlayerPhoneData:Init()
   self.bInitChatData = false
   self._mapAffinityCharTop = {}
   self._mapAffinityCharTopPending = {}
+  self._nAffinityTopOrder = 0
   self:InitCfg()
   EventManager.Add(EventId.AfterEnterMain, self, self.OnEvent_AfterEnterMain)
 end
@@ -117,10 +118,7 @@ function PlayerPhoneData:CacheAddressBookData(msgNetData)
       self.tbAddressBook[v.CharId].tbChatList = tbChatList
       self.tbAddressBook[v.CharId].nTime = v.TriggerTime
       self.tbAddressBook[v.CharId].bTop = v.Top
-      self.tbAddressBook[v.CharId].nOptTime = 0
-      if v.nOptTime ~= nil then
-        self.tbAddressBook[v.CharId].nOptTime = v.nOptTime
-      end
+      self.tbAddressBook[v.CharId].nOptTime = v.OptTime or 0
       self:RefreshAddressStatus(v.CharId)
     end
   end
@@ -904,15 +902,17 @@ function PlayerPhoneData:GetTopCount()
 end
 
 function PlayerPhoneData:IsAffinityCharTop(nCharId)
-  return self._mapAffinityCharTop[nCharId] == true
+  return self._mapAffinityCharTop[nCharId] ~= nil
+end
+
+function PlayerPhoneData:GetAffinityCharTopOrder(nCharId)
+  return self._mapAffinityCharTop[nCharId]
 end
 
 function PlayerPhoneData:GetAffinityCharTopCount()
   local nTopCount = 0
-  for _, bTop in pairs(self._mapAffinityCharTop) do
-    if bTop then
-      nTopCount = nTopCount + 1
-    end
+  for _ in pairs(self._mapAffinityCharTop) do
+    nTopCount = nTopCount + 1
   end
   for nCharId, mapRequest in pairs(self._mapAffinityCharTopPending) do
     if mapRequest.bTop and not self:IsAffinityCharTop(nCharId) then
@@ -922,17 +922,43 @@ function PlayerPhoneData:GetAffinityCharTopCount()
   return nTopCount
 end
 
-function PlayerPhoneData:CacheAffinityCharTopData(tbData, nChangedCharId)
-  self._mapAffinityCharTop = {}
+function PlayerPhoneData:CacheAffinityCharTopData(tbData, nChangedCharId, nTopOrder)
+  local mapSaved = LocalData.GetPlayerLocalData("PhoneAffinityTopOrder") or {}
+  local mapTop = {}
+  local bSave = false
   for _, nCharId in ipairs(tbData or {}) do
-    self._mapAffinityCharTop[nCharId] = true
+    local sKey = tostring(nCharId)
+    if nCharId == nChangedCharId and nTopOrder then
+      mapSaved[sKey] = nTopOrder
+      bSave = true
+    end
+    mapTop[nCharId] = mapSaved[sKey] or 0
+    self._nAffinityTopOrder = math.max(self._nAffinityTopOrder, mapTop[nCharId])
   end
+  for sKey in pairs(mapSaved) do
+    if mapTop[tonumber(sKey)] == nil then
+      mapSaved[sKey] = nil
+      bSave = true
+    end
+  end
+  if bSave then
+    LocalData.SetPlayerLocalData("PhoneAffinityTopOrder", mapSaved)
+  end
+  self._mapAffinityCharTop = mapTop
   EventManager.Hit("PhoneAffinityCharTopChanged", nChangedCharId)
 end
 
-function PlayerPhoneData:SetAffinityCharTopStatus(nCharId, bTop)
-  self._mapAffinityCharTop[nCharId] = bTop == true
-  EventManager.Hit("PhoneAffinityCharTopChanged", nCharId)
+function PlayerPhoneData:SetAffinityCharTopStatus(nCharId, bTop, nTopOrder)
+  local tbTop = {}
+  for nId in pairs(self._mapAffinityCharTop) do
+    if nId ~= nCharId then
+      table.insert(tbTop, nId)
+    end
+  end
+  if bTop then
+    table.insert(tbTop, nCharId)
+  end
+  self:CacheAffinityCharTopData(tbTop, nCharId, nTopOrder)
 end
 
 function PlayerPhoneData:RequestSetAffinityCharTop(nCharId, bTop)
@@ -944,6 +970,11 @@ function PlayerPhoneData:RequestSetAffinityCharTop(nCharId, bTop)
     return
   end
   local mapPending = self._mapAffinityCharTopPending
+  local nTopOrder
+  if bTop then
+    self._nAffinityTopOrder = math.max(self._nAffinityTopOrder + 1, CS.ClientManager.Instance.serverTimeStampWithTimeZone)
+    nTopOrder = self._nAffinityTopOrder
+  end
   local mapRequest = {bTop = bTop}
   mapPending[nCharId] = mapRequest
   
@@ -954,9 +985,9 @@ function PlayerPhoneData:RequestSetAffinityCharTop(nCharId, bTop)
     mapPending[nCharId] = nil
     if bSuccess then
       if type(tbServerTop) == "table" then
-        self:CacheAffinityCharTopData(tbServerTop, nCharId)
+        self:CacheAffinityCharTopData(tbServerTop, nCharId, nTopOrder)
       else
-        self:SetAffinityCharTopStatus(nCharId, tbServerTop == nil and bTop or tbServerTop)
+        self:SetAffinityCharTopStatus(nCharId, tbServerTop == nil and bTop or tbServerTop, nTopOrder)
       end
     end
   end

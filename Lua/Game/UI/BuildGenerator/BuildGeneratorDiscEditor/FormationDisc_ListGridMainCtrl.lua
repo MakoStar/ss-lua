@@ -109,7 +109,10 @@ function FormationDisc_ListGridMainCtrl:SetSelect(nMainIdx, nSubIdx)
   self._mapNode.imgNumber[1]:SetActive(nMainIdx == 1)
   self._mapNode.imgNumber[2]:SetActive(nMainIdx == 2)
   self._mapNode.imgNumber[3]:SetActive(nMainIdx == 3)
-  local bUnget = PlayerData.Disc:GetDiscById(self.mapDisc.nId) == nil
+  local bUnget = false
+  if self.mapDisc ~= nil then
+    bUnget = PlayerData.Disc:GetDiscById(self.mapDisc.nId) == nil
+  end
   self._mapNode.Use_Mask:SetActive(0 < nSubIdx or bUnget)
   local sHint = ""
   if 0 < nSubIdx and bUnget then

@@ -423,6 +423,8 @@ function RegionBossBuildCtrl:OnBtnClickGrid(nIdx, itemCtrl)
   elseif self.nType == AllEnum.RegionBossFormationType.ActivityStory then
     local storyData = self.bReview and PlayerData.StoryReview or PlayerData.ActivityAvg
     storyData:SetSelBuildId(self.tbCurShow[nIdx].nBuildId, self.nActId)
+  elseif self.nType == AllEnum.RegionBossFormationType.Training then
+    PlayerData.Training:SetSelBuildId(self.tbCurShow[nIdx].nBuildId)
   end
   local tbChar = self.tbCurShow[nIdx].tbChar
   local nRandomIdx = math.random(1, #tbChar)
@@ -541,7 +543,11 @@ function RegionBossBuildCtrl:RefreshBuildData()
     EventManager.Hit("Guide_RegionBossRefresh")
   end
   
-  PlayerData.Build:GetSelectableBuildBriefData(GetDataCallback, self.nType, true)
+  if self.nType == AllEnum.RegionBossFormationType.Training then
+    PlayerData.Build:GetAllBuildBriefData(GetDataCallback)
+  else
+    PlayerData.Build:GetSelectableBuildBriefData(GetDataCallback, self.nType, true)
+  end
 end
 
 function RegionBossBuildCtrl:OnDisable()

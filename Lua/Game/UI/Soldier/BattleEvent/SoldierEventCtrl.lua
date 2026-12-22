@@ -170,7 +170,7 @@ function SoldierEventCtrl:OnDisable()
 end
 
 function SoldierEventCtrl:RefreshCoinCount()
-  local nCoin = self.levelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
+  local nCoin = self.levelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
   NovaAPI.SetTMPText(self._mapNode.txtCoinCount, nCoin)
   local nHp = self.levelData:GetHp()
   NovaAPI.SetTMPText(self._mapNode.txtHpCount, nHp)
@@ -371,7 +371,7 @@ function SoldierEventCtrl:RefreshEventOptions()
         elseif nRewardType == AllEnum.SoldierEventEffectRewardType.Hp then
           local nHp = mapReward.Hp
           if not (nHp ~= nil and 0 < nHp) then
-            goto lbl_538
+            goto lbl_736
           end
           local goItem, goChar, goBuff = self:GetRewardGrid(tbGrids, self.nRewardIndex)
           if goItem == nil then
@@ -407,8 +407,72 @@ function SoldierEventCtrl:RefreshEventOptions()
             end)
             self.nRewardIndex = self.nRewardIndex + 1
           end
+        elseif nRewardType == AllEnum.SoldierEventEffectRewardType.EventEquipmentReward then
+          for _, mapEquip in ipairs(mapReward.Equipments.EquipmentRewards or {}) do
+            local goItem, goChar, goBuff = self:GetRewardGrid(tbGrids, self.nRewardIndex)
+            if goItem == nil then
+              break
+            end
+            goItem:SetActive(true)
+            local ctrlItem = self:BindCtrlByNode(goItem, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+            ctrlItem:SetEquipItem(mapEquip.Tid, 0, function()
+              EventManager.Hit(EventId.OpenPanel, PanelId.SoldierEquipmentTips, goItem.transform, mapEquip.Tid, 0, 0)
+            end)
+            local guide = PlayerData.SoldierData:GetRecommendData(true)
+            ctrlItem:SetBuildsRecommend(self.levelData:CheckEquipmentUnlock() and guide and guide.mapRecommendedEquip and guide.mapRecommendedEquip[mapEquip.Tid])
+            table.insert(self.tbItemCtrl, ctrlItem)
+            self.nRewardIndex = self.nRewardIndex + 1
+          end
+        elseif nRewardType == AllEnum.SoldierEventEffectRewardType.EventItemReward then
+          for _, mapItem in ipairs(mapReward.Items.ItemRewards or {}) do
+            local goItem, goChar, goBuff = self:GetRewardGrid(tbGrids, self.nRewardIndex)
+            if goItem == nil then
+              break
+            end
+            goItem:SetActive(true)
+            local ctrlItem = self:BindCtrlByNode(goItem, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+            ctrlItem:SetSpecialItem(mapItem.Tid, mapItem.Qty, function()
+              EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPropsTipsPanel, goItem.transform, mapItem.Tid, mapItem.Qty)
+            end)
+            table.insert(self.tbItemCtrl, ctrlItem)
+            self.nRewardIndex = self.nRewardIndex + 1
+          end
+        elseif nRewardType == AllEnum.SoldierEventEffectRewardType.EventExpReward then
+          local nTid = AllEnum.SoldierRewardItemId.Exp
+          local nCount = mapReward.Exp
+          local goItem, goChar, goBuff = self:GetRewardGrid(tbGrids, self.nRewardIndex)
+          if goItem == nil then
+            break
+          end
+          goItem:SetActive(true)
+          local sIcon = ""
+          local mapCfg = ConfigTable.GetData_Item(nTid)
+          if mapCfg ~= nil then
+            sIcon = mapCfg.Icon
+          end
+          local ctrlItem = self:BindCtrlByNode(goItem, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+          ctrlItem:SetItem(2, nCount, sIcon, nTid)
+          table.insert(self.tbItemCtrl, ctrlItem)
+          self.nRewardIndex = self.nRewardIndex + 1
+        elseif nRewardType == AllEnum.SoldierEventEffectRewardType.EventFreeRefreshCountReward then
+          local nTid = AllEnum.SoldierRewardItemId.FreeRefreshCnt
+          local nCount = mapReward.FreeRefreshCnt
+          local goItem, goChar, goBuff = self:GetRewardGrid(tbGrids, self.nRewardIndex)
+          if goItem == nil then
+            break
+          end
+          goItem:SetActive(true)
+          local sIcon = ""
+          local mapCfg = ConfigTable.GetData_Item(nTid)
+          if mapCfg ~= nil then
+            sIcon = mapCfg.Icon
+          end
+          local ctrlItem = self:BindCtrlByNode(goItem, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+          ctrlItem:SetItem(2, nCount, sIcon, nTid)
+          table.insert(self.tbItemCtrl, ctrlItem)
+          self.nRewardIndex = self.nRewardIndex + 1
         end
-        ::lbl_538::
+        ::lbl_736::
       end
     end
   end
@@ -425,6 +489,10 @@ function SoldierEventCtrl:GetRewardGrid(tbGrids, nIndex)
   local goItem = goGrid.transform:Find("OptionItem").gameObject
   local goChar = goGrid.transform:Find("CharItem").gameObject
   local goBuff = goGrid.transform:Find("BuffItem").gameObject
+  local trRecommend = goItem.transform:Find("AnimRoot/img_Builds")
+  if trRecommend then
+    trRecommend.gameObject:SetActive(false)
+  end
   goItem:SetActive(false)
   goChar:SetActive(false)
   goBuff:SetActive(false)
@@ -476,7 +544,7 @@ function SoldierEventCtrl:CheckOptionCond(nCond, param, nOptionId)
     end
     return nGrade >= nCurGrade
   elseif nCond == GameEnum.SoldierStoryOptionCond.CoinUnlocked then
-    local nCoin = self.levelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
+    local nCoin = self.levelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
     return nCoin >= param[1]
   elseif nCond == GameEnum.SoldierStoryOptionCond.HpUnlocked then
     local nHp = self.levelData:GetHp()

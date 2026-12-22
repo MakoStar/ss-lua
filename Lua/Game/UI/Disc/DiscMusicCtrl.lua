@@ -142,7 +142,7 @@ function DiscMusicCtrl:Refresh()
   if mapItem then
     self:SetPngSprite(self._mapNode.imgMusicIcon, mapItem.Icon)
   end
-  local nBGMDisc = PlayerData.Disc:GetBGMDisc()
+  local nBGMDisc = PlayerData.Board:GetBGMDisc()
   self._mapNode.btnSetMusic.gameObject:SetActive(nBGMDisc ~= self._panel.nId)
   self._mapNode.goSetMusic.gameObject:SetActive(nBGMDisc == self._panel.nId)
   self:RefreshSideA()
@@ -402,7 +402,7 @@ function DiscMusicCtrl:OnBtnClick_ResetMusic()
     self._mapNode.goSetMusic.gameObject:SetActive(false)
   end
   
-  PlayerData.Disc:SendPlayerMusicSetReq(0, callback)
+  PlayerData.Board:Send_PlayerMusicSetReq(0, callback)
 end
 
 function DiscMusicCtrl:OnBtnClick_SetMusic()
@@ -417,7 +417,7 @@ function DiscMusicCtrl:OnBtnClick_SetMusic()
     })
   end
   
-  PlayerData.Disc:SendPlayerMusicSetReq(self._panel.nId, callback)
+  PlayerData.Board:Send_PlayerMusicSetReq(self._panel.nId, callback)
 end
 
 function DiscMusicCtrl:OnBtnClick_Tab(btn, nIndex)

@@ -64,10 +64,10 @@ function DepotDiscSubSkillItem:SetItem(nSkillId, nDiscId, mapNote, nOrderInLayer
       self._mapNode.txtActivated.gameObject:SetActive(true)
       return
     end
-    local tbActiveNote = decodeJson(nextSubSkillCfg.NeedSubNoteSkills)
-    for k, v in pairs(tbActiveNote) do
-      local nNoteId = tonumber(k)
-      local nNoteMax = tonumber(v)
+    local tbActiveNote = UTILS.ParseSortedNeedNotes(nextSubSkillCfg.NeedSubNoteSkills)
+    for _, mapNeed in ipairs(tbActiveNote) do
+      local nNoteId = mapNeed.nId
+      local nNoteMax = mapNeed.nCount
       local nNoteHas = mapNote[nNoteId] or 0
       local noteCfg = ConfigTable.GetData("SubNoteSkill", nNoteId)
       if noteCfg ~= nil then

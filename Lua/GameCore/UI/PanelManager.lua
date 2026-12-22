@@ -242,6 +242,7 @@ local function OnClosePanel(listener, nPanelId)
           table.remove(tbDisposablePanel, i)
           RemoveTbSnapShot(objPanel)
           bIsMainPanel = false
+          PlayerData.Board:PlayMyList(objCurPanel._nPanelId)
           printLog("[界面切换] 关闭了非主 Panel 界面：" .. GetPanelName(nPanelId))
           break
         end

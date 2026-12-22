@@ -1,5 +1,5 @@
 
-êÈ
+§û
 client_table.protonova.client"Ù
 Achievement
 Id (RId
@@ -611,7 +611,7 @@ ActivityId
 EvIds_a (REvIdsA
 EvIds_b (REvIdsB"W
 table_ActivityStoryCondition7
-list (2#.nova.client.ActivityStoryConditionRlist"ã
+list (2#.nova.client.ActivityStoryConditionRlist"©
 ActivityStoryEvidence
 Id (RId
 EvId (	REvId
@@ -623,7 +623,12 @@ ActivityId
 Desc (	RDesc
 Icon (	RIcon
 IconBg (	RIconBg
-visible	 (Rvisible"U
+visible	 (Rvisible
+
+UnlockDesc
+ (	R
+UnlockDesc$
+UnlockStoryId (RUnlockStoryId"U
 table_ActivityStoryEvidence6
 list (2".nova.client.ActivityStoryEvidenceRlist"k
 ActivityStoryLine
@@ -2298,33 +2303,42 @@ FinishType"
 Title (	RTitle 
 DiagramList (RDiagramList"U
 table_DictionaryTopBarEntry6
-list (2".nova.client.DictionaryTopBarEntryRlist"Ì
+list (2".nova.client.DictionaryTopBarEntryRlist"æ
 Disc
 Id (RId
 EET (REET
 Tags (RTags
 Visible (RVisible
-	Available (R	Available
-DiscBg (	RDiscBg,
-StrengthenGroupId (RStrengthenGroupId(
-AttrBaseGroupId (RAttrBaseGroupId*
-AttrExtraGroupId	 (RAttrExtraGroupId&
-PromoteGroupId
- (RPromoteGroupId(
-TransformItemId (RTransformItemId2
-MaxStarTransformItem (RMaxStarTransformItem
+	Available (R	Available
+CYOSort (RCYOSort
+DiscBg (	RDiscBg,
+StrengthenGroupId (RStrengthenGroupId(
+AttrBaseGroupId	 (RAttrBaseGroupId*
+AttrExtraGroupId
+ (RAttrExtraGroupId&
+PromoteGroupId (RPromoteGroupId(
+TransformItemId (RTransformItemId2
+MaxStarTransformItem (RMaxStarTransformItem
 
-ReadReward (R
+ReadReward (R
 ReadReward$
-AVGReadReward (RAVGReadReward*
-MainSkillGroupId (RMainSkillGroupId6
-SecondarySkillGroupId1 (RSecondarySkillGroupId16
-SecondarySkillGroupId2 (RSecondarySkillGroupId20
-SubNoteSkillGroupId (RSubNoteSkillGroupId 
-SkillScript (	RSkillScript"3
+AVGReadReward (RAVGReadReward*
+MainSkillGroupId (RMainSkillGroupId6
+SecondarySkillGroupId1 (RSecondarySkillGroupId16
+SecondarySkillGroupId2 (RSecondarySkillGroupId20
+SubNoteSkillGroupId (RSubNoteSkillGroupId 
+SkillScript (	RSkillScript"3
 
 table_Disc%
-list (2.nova.client.DiscRlist"¶
+list (2.nova.client.DiscRlist"†
+DiscCompositeAttribute
+Id (	RId
+GroupId (RGroupId
+Break (RBreak
+lvl (Rlvl
+EffectId (REffectId"W
+table_DiscCompositeAttribute7
+list (2#.nova.client.DiscCompositeAttributeRlist"¶
 DiscExtraAttribute
 Id (	RId
 GroupId (RGroupId
@@ -2482,7 +2496,7 @@ DMGPLUSRCD"O
 Tid3 (RTid3
 Qty3 (RQty3"I
 table_DormAchievement0
-list (2.nova.client.DormAchievementRlist"ˆ
+list (2.nova.client.DormAchievementRlist"¨
 DormFurniture
 Id (RId 
 ModelPrefab (	RModelPrefab
@@ -2502,7 +2516,14 @@ ActorSD_Id	 (R	ActorSDId$
 
 BubbleIcon (	R
 BubbleIcon(
-CollectionValue (RCollectionValue"E
+CollectionValue (RCollectionValue
+
+BuildPrice (R
+BuildPrice
+DisPrice (RDisPrice"
+TransformTid (RTransformTid"
+TransformQty (RTransformQty
+IsUnique (RIsUnique"E
 table_DormFurniture.
 list (2.nova.client.DormFurnitureRlist"˜
 DormHonorTitle
@@ -2596,17 +2617,22 @@ Exclusions (R
 Exclusions
 AI (	RAI";
 table_DormRole)
-list (2.nova.client.DormRoleRlist"³
+list (2.nova.client.DormRoleRlist"‘
 DormRoleSkin
 Id (RId
 RoleType (RRoleType
-Model_SD (	RModelSD
+Model_SD (	RModelSD
+IsShow (RIsShow
 
-UnlockChar (R
+UnlockChar (R
 UnlockChar
-TrId (RTrId
-TrQty (RTrQty
-Icon (	RIcon"C
+TrId (RTrId
+TrQty (RTrQty
+Icon (	RIcon
+GroupId	 (RGroupId
+Name
+ (	RName
+Source (	RSource"C
 table_DormRoleSkin-
 list (2.nova.client.DormRoleSkinRlist"Ø
 DormRoom
@@ -2634,13 +2660,17 @@ FloorRatio";
 Rot (RRot$
 ApplyRoomType (RApplyRoomType"G
 table_DormRoomLayout/
-list (2.nova.client.DormRoomLayoutRlist"‹
+list (2.nova.client.DormRoomLayoutRlist"Ñ
 DormRoomScene
 Id (RId
-Desc (	RDesc
-IconRes (	RIconRes 
-ListIconRes (	RListIconRes
-SceneRes (	RSceneRes"E
+Desc (	RDesc$
+ApplyRoomType (RApplyRoomType
+IconRes (	RIconRes 
+ListIconRes (	RListIconRes
+SceneRes (	RSceneRes
+
+GetWayDesc (	R
+GetWayDesc"E
 table_DormRoomScene.
 list (2.nova.client.DormRoomSceneRlist"®
 DormRoomSize
@@ -2845,7 +2875,13 @@ Parameter2
 Parameter3 (R
 Parameter3"A
 table_EventResult,
-list (2.nova.client.EventResultRlist"S
+list (2.nova.client.EventResultRlist"p
+ExtraAddHonorItems
+Id (RId 
+FurnitureId (RFurnitureId(
+HeadIconFrameId (RHeadIconFrameId"O
+table_ExtraAddHonorItems3
+list (2.nova.client.ExtraAddHonorItemsRlist"S
 FactionRelation
 Id (RId0
 FactionRelationShip (RFactionRelationShip"I
@@ -2927,7 +2963,7 @@ ThemeValue*
 	SceneName (	R	SceneName
 Path (	RPath"G
 table_FormationScene/
-list (2.nova.client.FormationSceneRlist"¡
+list (2.nova.client.FormationSceneRlist"©
 Gacha
 Id (RId
 Name (	RName
@@ -2944,25 +2980,28 @@ LimitTimes
  (RCTypePkg
 
 ATypeUpPkg (R
-ATypeUpPkg
+ATypeUpPkg,
+AHistoryUpTypePKg (RAHistoryUpTypePKg
 
-BTypeUpPkg (R
+BTypeUpPkg (R
 BTypeUpPkg$
-BGuaranteePkg (RBGuaranteePkg0
-ATypeGuaranteeTimes (RATypeGuaranteeTimes&
-GuaranteeTimes (RGuaranteeTimes"
-GuaranteeTid (RGuaranteeTid"
-GuaranteeQty (RGuaranteeQty"
-FirstTenShow (RFirstTenShow
-	StartTime (	R	StartTime
-EndTime (	REndTime
-Sort (RSort
-Icon (	RIcon
-	BannerRes (	R	BannerRes
-Image (	RImage
-Tag (	RTag
-Voice (	RVoice
-TrailId (RTrailId"5
+BGuaranteePkg (RBGuaranteePkg0
+ATypeGuaranteeTimes (RATypeGuaranteeTimes&
+GuaranteeTimes (RGuaranteeTimes"
+GuaranteeTid (RGuaranteeTid"
+GuaranteeQty (RGuaranteeQty.
+GuaranteePreferred (	RGuaranteePreferred"
+FirstTenShow (RFirstTenShow(
+ExtraGiveItemID (RExtraGiveItemID
+	StartTime (	R	StartTime
+EndTime (	REndTime
+Sort (RSort
+Icon (	RIcon
+	BannerRes (	R	BannerRes
+Image (	RImage
+Tag (	RTag
+Voice (	RVoice
+TrailId (RTrailId"5
 table_Gacha&
 list (2.nova.client.GachaRlist"P
 GachaATypeProb
@@ -2991,7 +3030,7 @@ BTypeUpPkg$
 Tid (RTid
 Qty (RQty"A
 table_GachaReward,
-list (2.nova.client.GachaRewardRlist"È
+list (2.nova.client.GachaRewardRlist"ø
 GachaStorage
 Id (RId
 Name (	RName
@@ -3010,11 +3049,12 @@ ATypeGroup
 ATypeGroup 
 ATypeUpProb (RATypeUpProb(
 ATypeUpShowProb (RATypeUpShowProb,
-AUpGuaranteeTimes (RAUpGuaranteeTimes
-	BTypeProb (R	BTypeProb 
-BTypeUpProb (RBTypeUpProb(
-BTypeUpShowProb (RBTypeUpShowProb.
-BTypeGuaranteeProb (RBTypeGuaranteeProb"C
+AUpGuaranteeTimes (RAUpGuaranteeTimes.
+AHistoryUpTypeProb (RAHistoryUpTypeProb
+	BTypeProb (R	BTypeProb 
+BTypeUpProb (RBTypeUpProb(
+BTypeUpShowProb (RBTypeUpShowProb.
+BTypeGuaranteeProb (RBTypeGuaranteeProb"C
 table_GachaStorage-
 list (2.nova.client.GachaStorageRlist"¹
 	GachaType
@@ -3065,7 +3105,20 @@ CookieList (R
 CookieList(
 TargetScoreList (RTargetScoreList"O
 table_GingerbreadControl3
-list (2.nova.client.GingerbreadControlRlist"]
+list (2.nova.client.GingerbreadControlRlist"„
+GingerbreadQuest
+Id (RId
+
+ActivityId (R
+ActivityId
+QuestDes (	RQuestDes"
+CompleteCond (RCompleteCond.
+CompleteCondParams (	RCompleteCondParams
+JumpTo (RJumpTo
+RewardId (RRewardId
+	RewardQty (R	RewardQty"K
+table_GingerbreadQuest1
+list (2.nova.client.GingerbreadQuestRlist"]
 GingerbreadType
 Id (RId
 Name (	RName
@@ -3964,7 +4017,7 @@ LevelImage(
 AwardItemTid3 (RAwardItemTid3$
 AwardItemNum3 (RAwardItemNum3"I
 table_JointDrillQuest0
-list (2.nova.client.JointDrillQuestRlist"¢
+list (2.nova.client.JointDrillQuestRlist"º
 JointDrillRank
 Id (RId
 	RankLower (R	RankLower$
@@ -3973,7 +4026,12 @@ LevelImage(
 AwardItemTid2 (RAwardItemTid2$
 AwardItemNum2 (RAwardItemNum2$
 AwardItemTid3 (RAwardItemTid3$
-AwardItemNum3 (RAwardItemNum3"G
+AwardItemNum3 (RAwardItemNum3$
+AwardItemTid4	 (RAwardItemTid4$
+AwardItemNum4
+ (RAwardItemNum4$
+AwardItemTid5 (RAwardItemTid5$
+AwardItemNum5 (RAwardItemNum5"G
 table_JointDrillRank/
 list (2.nova.client.JointDrillRankRlist"ê
 JointDrill_2_Floor
@@ -4197,7 +4255,20 @@ SubMapName
 IntroCutscene (	RIntroCutscene 
 LevelScript	 (	RLevelScript"E
 table_MainlineFloor.
-list (2.nova.client.MainlineFloorRlist"Ú
+list (2.nova.client.MainlineFloorRlist"Ý
+MainScreenBGM
+Id (RId
+
+HandbookId (R
+HandbookId
+BGMType (RBGMType
+BGMName (	RBGMName
+BGMIcon (	RBGMIcon
+	BGMVoFile (	R	BGMVoFile
+VoBegin (RVoBegin
+VoLoop (RVoLoop"E
+table_MainScreenBGM.
+list (2.nova.client.MainScreenBGMRlist"Ú
 MainScreenCG
 Id (RId
 IsShown (RIsShown$
@@ -5383,7 +5454,18 @@ UnlockSkin
 TrQty (RTrQty
 Icon (	RIcon"?
 table_PlayerHead+
-list (2.nova.client.PlayerHeadRlist"š
+list (2.nova.client.PlayerHeadRlist"“
+PlayerHeadFrame
+Id (RId
+Desc (	RDesc
+
+IsLockShow (R
+IsLockShow
+TrId (RTrId
+TrQty (RTrQty
+Icon (	RIcon"I
+table_PlayerHeadFrame0
+list (2.nova.client.PlayerHeadFrameRlist"š
 Plot
 Id (RId
 Char (RChar
@@ -5883,7 +5965,7 @@ ExtraImage (	R
 ExtraImage$
 ExtraImageAni (	RExtraImageAni"G
 table_ScoreBossLevel/
-list (2.nova.client.ScoreBossLevelRlist"½
+list (2.nova.client.ScoreBossLevelRlist"Õ
 ScoreBossRank
 Id (RId
 SeasonId (RSeasonId
@@ -5893,7 +5975,12 @@ ExtraImage$
 AwardItemTid2 (RAwardItemTid2$
 AwardItemNum2 (RAwardItemNum2$
 AwardItemTid3 (RAwardItemTid3$
-AwardItemNum3	 (RAwardItemNum3"E
+AwardItemNum3	 (RAwardItemNum3$
+AwardItemTid4
+ (RAwardItemTid4$
+AwardItemNum4 (RAwardItemNum4$
+AwardItemTid5 (RAwardItemTid5$
+AwardItemNum5 (RAwardItemNum5"E
 table_ScoreBossRank.
 list (2.nova.client.ScoreBossRankRlist"É
 ScoreBossReward
@@ -6143,7 +6230,7 @@ TechNodeId"Q
 Id (RId
 BuffIds (RBuffIds"M
 table_SoldierCardEffect2
-list (2.nova.client.SoldierCardEffectRlist"õ
+list (2.nova.client.SoldierCardEffectRlist"•
 SoldierCharacter
 Id (RId
 Name (	RName
@@ -6203,7 +6290,10 @@ Potential4*
 	HideBlood/ (R	HideBlood
 
 BoardChess0 (R
-BoardChess"K
+BoardChess
+
+IsBookHide1 (R
+IsBookHide"K
 table_SoldierCharacter1
 list (2.nova.client.SoldierCharacterRlist"o
 SoldierCharGrowthTier
@@ -6296,26 +6386,73 @@ TargetType
 HpRatio2 (RHpRatio2
 HpRatio3 (RHpRatio3"c
 "table_SoldierDifficultyAdjustGrade=
-list (2).nova.client.SoldierDifficultyAdjustGradeRlist"Ù
+list (2).nova.client.SoldierDifficultyAdjustGradeRlist"•
 SoldierEndingPlan
 Id (RId
-SeasonId (RSeasonId 
-EndingTitle (	REndingTitle
-Desc (	RDesc
-AVGId (	RAVGId
-IsBossCG (RIsBossCG
-CG (	RCG
-BossCG (	RBossCG
-FloorId	 (RFloorId*
-EndingCondition1
- (REndingCondition1"
-EndingParam1 (REndingParam1*
-EndingCondition2 (REndingCondition2"
-EndingParam2 (REndingParam2*
-EndingCondition3 (REndingCondition3"
-EndingParam3 (REndingParam3"M
+SeasonId (RSeasonId
+Index (RIndex 
+EndingTitle (	REndingTitle
+Desc (	RDesc
+AVGId (	RAVGId
+IsBossCG (RIsBossCG
+CG (	RCG
+BossCG	 (	RBossCG
+FloorId
+ (RFloorId*
+EndingCondition1 (REndingCondition1"
+EndingParam1 (REndingParam1*
+EndingCondition2 (REndingCondition2"
+EndingParam2 (REndingParam2*
+EndingCondition3 (REndingCondition3"
+EndingParam3 (REndingParam3$
+PriorityOrder (RPriorityOrder"M
 table_SoldierEndingPlan2
-list (2.nova.client.SoldierEndingPlanRlist"Î
+list (2.nova.client.SoldierEndingPlanRlist"Ð
+SoldierEquipment
+Id (RId
+GroupId (RGroupId
+Index (RIndex
+	EquipType (R	EquipType
+SubType (RSubType
+TypeDesc (	RTypeDesc
+Rarity (RRarity
+Name (	RName
+Icon	 (	RIcon 
+BaseEquipId
+ (RBaseEquipId
+
+ForgeIndex (R
+ForgeIndex
+	ShortDesc (	R	ShortDesc
+Desc (	RDesc$
+ExclusiveDesc (	RExclusiveDesc(
+ExclusiveCharId (RExclusiveCharId 
+PartnerType (RPartnerType
+	HoldLimit (R	HoldLimit(
+IsWearExclusive (RIsWearExclusive 
+IsRemovable (RIsRemovable$
+IsRebuildable (RIsRebuildable
+	IsStacked (R	IsStacked(
+IsSlotExclusive (RIsSlotExclusive$
+DisabledChess (RDisabledChess
+
+ClientBuff (R
+ClientBuff 
+EffectGroup (REffectGroup
+Path (	RPath
+
+UnlockCond (R
+UnlockCond"
+UnlockParams (RUnlockParams*
+RecommendCharIds (RRecommendCharIds
+
+RelatedObj (R
+RelatedObj
+
+IsBookHide (R
+IsBookHide"K
+table_SoldierEquipment1
+list (2.nova.client.SoldierEquipmentRlist" 
 SoldierEventBattlePool
 Id (RId
 PoolId (RPoolId
@@ -6330,7 +6467,9 @@ FloorGroup
 coin	 (Rcoin&
 CharacterCount
  (RCharacterCount,
-StrategyCardCount (RStrategyCardCount"W
+StrategyCardCount (RStrategyCardCount"
+SpecialItem1 (RSpecialItem1,
+SpecialItemCount1 (RSpecialItemCount1"W
 table_SoldierEventBattlePool7
 list (2#.nova.client.SoldierEventBattlePoolRlist"¢
 SoldierEventPersonalityStory
@@ -6436,7 +6575,29 @@ Experience
 AddHp (RAddHp
 LoseHp (RLoseHp"I
 table_SoldierNodePlan0
-list (2.nova.client.SoldierNodePlanRlist"}
+list (2.nova.client.SoldierNodePlanRlist"g
+SoldierNotice
+Id (RId
+	Subtitle1 (	R	Subtitle1
+image (	Rimage
+Desc (	RDesc"E
+table_SoldierNotice.
+list (2.nova.client.SoldierNoticeRlist"ˆ
+SoldierNoticeGroup
+Id (RId
+Title (	RTitle&
+SoldierVersion (	RSoldierVersion$
+NoticeMainIds (RNoticeMainIds"O
+table_SoldierNoticeGroup3
+list (2.nova.client.SoldierNoticeGroupRlist"
+SoldierNoticeMain
+Id (RId
+Title (	RTitle
+image (	Rimage
+Desc (	RDesc
+	NoticeIds (R	NoticeIds"M
+table_SoldierNoticeMain2
+list (2.nova.client.SoldierNoticeMainRlist"}
 SoldierOptionType
 Id (RId
 	StoryType (R	StoryType
@@ -6524,7 +6685,7 @@ RewardQty2"C
 OpenDay (ROpenDay
 Des (	RDes"M
 table_SoldierQuestGroup2
-list (2.nova.client.SoldierQuestGroupRlist"¸
+list (2.nova.client.SoldierQuestGroupRlist"¼
 SoldierRecommendBuilds
 Id (RId
 Title (	RTitle 
@@ -6539,9 +6700,13 @@ RewardQty2"C
  (RStrategyCard
 
 PartnerAdd (	R
-PartnerAdd"W
+PartnerAdd 
+Front1Equip (RFront1Equip 
+Front2Equip (RFront2Equip 
+Front3Equip (RFront3Equip
+	BackEquip (	R	BackEquip"W
 table_SoldierRecommendBuilds7
-list (2#.nova.client.SoldierRecommendBuildsRlist"»
+list (2#.nova.client.SoldierRecommendBuildsRlist"÷
 SoldierSeason
 Id (RId
 Season (RSeason(
@@ -6549,9 +6714,15 @@ PartnerAdd"W
 ShopPoolGroupId (RShopPoolGroupId"
 ChessGroupId (RChessGroupId$
 RewardGroupId (RRewardGroupId"
-TechPointTid (RTechPointTid
-	StartTime (	R	StartTime"
-DictionaryId	 (RDictionaryId"E
+TechPointTid (RTechPointTid"
+EquipGroupId (REquipGroupId.
+SpecialItemGroupId	 (RSpecialItemGroupId"
+SeasonPoolId
+ (RSeasonPoolId
+	StartTime (	R	StartTime"
+DictionaryId (RDictionaryId 
+VersionOpen (RVersionOpen 
+EquipTechId (REquipTechId"E
 table_SoldierSeason.
 list (2.nova.client.SoldierSeasonRlist"Ò
 SoldierShopLevel
@@ -6590,7 +6761,37 @@ ModelScale$
 ForbiddenBehitRot
  (RForbiddenBehitRot"A
 table_SoldierSkin,
-list (2.nova.client.SoldierSkinRlist"â
+list (2.nova.client.SoldierSkinRlist"ž
+SoldierSpecialItem
+Id (RId
+GroupId (RGroupId
+Index (RIndex
+ItemType (RItemType
+	ItemSType (R	ItemSType
+TypeDesc (	RTypeDesc
+Sort (RSort
+Rarity (RRarity
+Name	 (	RName
+Icon
+ (	RIcon
+Desc (	RDesc
+UseType (RUseType
+	UseParams (R	UseParams
+	HoldLimit (R	HoldLimit
+	IsStacked (R	IsStacked
+
+UnlockCond (R
+UnlockCond"
+UnlockParams (RUnlockParams
+
+ClientBuff (R
+ClientBuff
+Path (	RPath
+
+IsBookHide (R
+IsBookHide"O
+table_SoldierSpecialItem3
+list (2.nova.client.SoldierSpecialItemRlist"â
 SoldierStarterCard
 Id (RId
 GroupId (RGroupId
@@ -6608,21 +6809,22 @@ UnlockCond*
 UnlockCondParams (RUnlockCondParams$
 CharacterShow (RCharacterShow"O
 table_SoldierStarterCard3
-list (2.nova.client.SoldierStarterCardRlist"»
+list (2.nova.client.SoldierStarterCardRlist"ï
 SoldierStoryPersonalityOption
 Id (RId"
 OptionTypeId (ROptionTypeId&
 CheckDimension (RCheckDimension(
 CheckDifficulty (RCheckDifficulty
 ResultId (RResultId"
-FailResultId (RFailResultId"
-OptionalCond (ROptionalCond$
-OptionalParam (ROptionalParam 
-UnlockCond1	 (RUnlockCond1"
-UnlockParam1
- (RUnlockParam1 
-UnlockCond2 (RUnlockCond2"
-UnlockParam2 (RUnlockParam2"e
+FailResultId (RFailResultId2
+GreatSuccessRewardId (RGreatSuccessRewardId"
+OptionalCond (ROptionalCond$
+OptionalParam	 (ROptionalParam 
+UnlockCond1
+ (RUnlockCond1"
+UnlockParam1 (RUnlockParam1 
+UnlockCond2 (RUnlockCond2"
+UnlockParam2 (RUnlockParam2"e
 #table_SoldierStoryPersonalityOption>
 list (2*.nova.client.SoldierStoryPersonalityOptionRlist"z
 SoldierStoryResult
@@ -6661,7 +6863,7 @@ AvgElement
 BossCG
  (	RBossCG"K
 table_SoldierStoryType1
-list (2.nova.client.SoldierStoryTypeRlist"ã
+list (2.nova.client.SoldierStoryTypeRlist"ƒ
 SoldierStrategyCard
 Id (RId
 GroupId (RGroupId
@@ -6677,7 +6879,10 @@ UnlockCond
  (R
 UnlockCond*
 UnlockCondParams (RUnlockCondParams$
-CharacterShow (RCharacterShow"Q
+CharacterShow (RCharacterShow
+
+IsBookHide (R
+IsBookHide"Q
 table_SoldierStrategyCard4
 list (2 .nova.client.SoldierStrategyCardRlist"›
 SoldierTechBattleEffect
@@ -6719,7 +6924,12 @@ BattleType(
 	RewardQty (R	RewardQty
 	KeyReward (R	KeyReward"O
 table_SoldierTotalReward3
-list (2.nova.client.SoldierTotalRewardRlist"Û
+list (2.nova.client.SoldierTotalRewardRlist"T
+SoldierVersionOpen
+Id (RId.
+SoldierVersionOpen (	RSoldierVersionOpen"O
+table_SoldierVersionOpen3
+list (2.nova.client.SoldierVersionOpenRlist"Û
 	StarTower
 Id (RId
 Name (	RName
@@ -7230,16 +7440,22 @@ BannerIcon
 AchieveIds	 (R
 AchieveIds"G
 table_StoryCondition/
-list (2.nova.client.StoryConditionRlist"»
+list (2.nova.client.StoryConditionRlist"Ÿ
 StoryEvidence
 Id (RId
-EvId (	REvId
-Comment (	RComment
-Name (	RName
-Desc (	RDesc
-Icon (	RIcon
-IconBg (	RIconBg
-visible (Rvisible"E
+EvId (	REvId
+	ChapterId (R	ChapterId
+Comment (	RComment
+Name (	RName
+Desc (	RDesc
+Icon (	RIcon
+IconBg (	RIconBg
+visible	 (Rvisible
+
+UnlockDesc
+ (	R
+UnlockDesc$
+UnlockStoryId (RUnlockStoryId"E
 table_StoryEvidence.
 list (2.nova.client.StoryEvidenceRlist"¿
 	StoryLine
@@ -7965,7 +8181,31 @@ Difficulty (R
 Difficulty
 	ScoreNeed (R	ScoreNeed"E
 table_TraceHuntStar.
-list (2.nova.client.TraceHuntStarRlist"þ
+list (2.nova.client.TraceHuntStarRlist"ë
+TrainingFloor
+Id (RId
+	SceneName (	R	SceneName*
+ConfigPrefabName (	RConfigPrefabName
+BGM (	RBGM,
+LeaveTriggerEvent (	RLeaveTriggerEvent"
+DungeonDelay (RDungeonDelay
+	MonsterLv (R	MonsterLv"E
+table_TrainingFloor.
+list (2.nova.client.TrainingFloorRlist"M
+TrainingLevel
+Id (RId
+Name (	RName
+FloorId (RFloorId"E
+table_TrainingLevel.
+list (2.nova.client.TrainingLevelRlist"¥
+TrainingSet
+Id (RId"
+TrainingType (RTrainingType(
+TrainingSetType (RTrainingSetType
+Param (RParam"
+DefaultParam (RDefaultParam"A
+table_TrainingSet,
+list (2.nova.client.TrainingSetRlist"þ
 Trap
 Id (RId
 Name (	RName
@@ -8307,7 +8547,14 @@ ScriptType
 Theme (RTheme
 	MonsterLv	 (R	MonsterLv"O
 table_TutorialLevelFloor3
-list (2.nova.client.TutorialLevelFloorRlist",
+list (2.nova.client.TutorialLevelFloorRlist"š
+UIDefaultBGM
+Id (RId*
+DefaultGroupName (	RDefaultGroupName*
+DefaultStateName (	RDefaultStateName"
+IgnoreMyList (RIgnoreMyList"C
+table_UIDefaultBGM-
+list (2.nova.client.UIDefaultBGMRlist",
 UIText
 Id (	RId
 Text (	RText"7
@@ -8623,16 +8870,23 @@ PreLevelId"
 ItemTid (RItemTid
 ItemQty (RItemQty"A
 table_WeeklyQuest,
-list (2.nova.client.WeeklyQuestRlist"§
+list (2.nova.client.WeeklyQuestRlist"Ã
 WeeklyQuestActive
-Id (RId
-Active (RActive
-ItemTid1 (RItemTid1
-Number1 (RNumber1
-ItemTid2 (RItemTid2
-Number2 (RNumber2"M
+Id (RId
+SeasonId (RSeasonId
+Active (RActive
+ItemTid1 (RItemTid1
+Number1 (RNumber1
+ItemTid2 (RItemTid2
+Number2 (RNumber2"M
 table_WeeklyQuestActive2
-list (2.nova.client.WeeklyQuestActiveRlist"Y
+list (2.nova.client.WeeklyQuestActiveRlist"a
+WeeklyQuestActiveSeason
+Id (RId
+	StartTime (	R	StartTime
+EndTime (	REndTime"Y
+table_WeeklyQuestActiveSeason8
+list (2$.nova.client.WeeklyQuestActiveSeasonRlist"Y
 WeightParameter
 id (Rid
 

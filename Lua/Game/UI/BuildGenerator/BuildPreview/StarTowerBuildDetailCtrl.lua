@@ -13,6 +13,10 @@ StarTowerBuildDetailCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Generate"
   },
+  txtStartBattle = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_GenerateBtnTitle"
+  },
   ani_root = {
     sNodeName = "----SafeAreaRoot----",
     sComponentName = "Animator"
@@ -22,7 +26,9 @@ StarTowerBuildDetailCtrl._mapNodeConfig = {
   },
   ContentList = {
     sCtrlName = "Game.UI.BuildGenerator.BuildPreview.StarTowerBuildContentCtrl"
-  }
+  },
+  imgTickets = {sComponentName = "Image"},
+  txtTicketsCountRaidUnlock = {sComponentName = "TMP_Text"}
 }
 StarTowerBuildDetailCtrl._mapEventConfig = {
   StarTowerBuildContent_ChangeTab = "OnEvent_ContentChangeTab",
@@ -44,7 +50,7 @@ function StarTowerBuildDetailCtrl:InitPanel()
   if self.mapBuild.bLock ~= nil then
   end
   if bEditable then
-    NovaAPI.SetTMPText(self._mapNode.TMPBuildSaveTime, string.format("<color=#5e89b4>保存时间：</color>%s", os.date("%Y/%m/%d %H:%M", math.floor(self.mapBuild.nBuildId / 1.0E9))))
+    NovaAPI.SetTMPText(self._mapNode.TMPBuildSaveTime, string.format("<color=#5e89b4></color>%s", os.date("%Y/%m/%d %H:%M", math.floor(self.mapBuild.nBuildId / 1.0E9))))
   end
   self._panel.nCachedIdx = (self._panel.nCachedIdx == nil or self._panel.nCachedIdx == 0) and 1 or self._panel.nCachedIdx
   self:OnEvent_ContentChangeTab(self._panel.nCachedIdx)
@@ -114,13 +120,13 @@ function StarTowerBuildDetailCtrl:OnEnable()
   self._mapNode.TopBar:CreateCoin({
     self.nItemId
   })
+  self:SetSprite_Coin(self._mapNode.imgTickets, self.nItemId)
 end
 
 function StarTowerBuildDetailCtrl:OnDisable()
 end
 
 function StarTowerBuildDetailCtrl:OnDestroy()
-  PlayerData.Build:DeleteTrialBuild()
 end
 
 function StarTowerBuildDetailCtrl:OnRelease()
@@ -131,10 +137,57 @@ function StarTowerBuildDetailCtrl:OpenPanel(mapBuild)
   self.mapBuild = mapBuild
   self:InitPanel()
   self.gameObject:SetActive(true)
+  local nCurCoinCount = PlayerData.Item:GetItemCountByID(self.nItemId)
+  local sCount = ""
+  if nCurCoinCount >= self.nItemCount then
+    sCount = tostring(self.nItemCount)
+  else
+    sCount = string.format("<color=#fa4e6c>%d</color>", self.nItemCount)
+  end
+  NovaAPI.SetTMPText(self._mapNode.txtTicketsCountRaidUnlock, sCount)
+end
+
+function StarTowerBuildDetailCtrl:RestorePanel()
+  if self.mapBuild ~= nil then
+    self:OpenPanel(self.mapBuild)
+  end
 end
 
 function StarTowerBuildDetailCtrl:ClosePanel()
   self.gameObject:SetActive(false)
+end
+
+function StarTowerBuildDetailCtrl:CheckHint()
+  local ret = {}
+  for i = 1, 3 do
+    local nCharTid = self._panel.mapCharInfo[i].nTid
+    local nPotentialCount = self._panel.mapCharInfo[i].nPotentialCount == nil and 0 or self._panel.mapCharInfo[i].nPotentialCount
+    local nTypeCount = self._panel.mapCharInfo[i].nTypeCount
+    local nTypeLimit = i == 1 and self._panel.nTypeLimitMain or self._panel.nTypeLimitSub
+    local nTotalLimit = i == 1 and self._panel.nPotentialCountLimintMain or self._panel.nPotentialCountLimintSub
+    if nPotentialCount ~= nTotalLimit then
+      table.insert(ret, 1)
+      break
+    end
+  end
+  local nSubDiscCount = 0
+  for i = 4, 6 do
+    local nDiscId = self._panel.mapDisc[i]
+    if nDiscId ~= nil and nDiscId ~= 0 then
+      nSubDiscCount = nSubDiscCount + 1
+    end
+  end
+  if nSubDiscCount < self._panel.nSubDiscCount then
+    table.insert(ret, 2)
+  end
+  local nNoteTotalCount = 0
+  for nNoteId, nCount in pairs(self._panel.mapNote) do
+    nNoteTotalCount = nNoteTotalCount + nCount
+  end
+  if nNoteTotalCount ~= self._panel.nNoteTotalLimit then
+    table.insert(ret, 3)
+  end
+  return ret
 end
 
 function StarTowerBuildDetailCtrl:OnBtnClick_Preference(btn)
@@ -273,7 +326,38 @@ function StarTowerBuildDetailCtrl:OnBtnClick_EditBuild()
 end
 
 function StarTowerBuildDetailCtrl:OnBtnClick_Generate()
-  self._panel:GenerateBuild()
+  local nCurCoinCount = PlayerData.Item:GetItemCountByID(self.nItemId)
+  if nCurCoinCount < self.nItemCount then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_NotEnoughRes"))
+    return
+  end
+  local tbHintNumber = self:CheckHint()
+  if 0 < #tbHintNumber and PlayerData.Build:GetGenerateWarning() then
+    local sMessage = ""
+    for _, nHint in ipairs(tbHintNumber) do
+      sMessage = sMessage .. ConfigTable.GetUIText("BuildGenerator_GeneratorTips_" .. nHint) .. " "
+    end
+    local sContent = orderedFormat(ConfigTable.GetUIText("BuildGenerator_GeneratorTips"), "")
+    local sContentSub = sMessage
+    local isSelectAgain = false
+    local msg = {
+      nType = AllEnum.MessageBox.Confirm,
+      sContent = sContent,
+      sContentSub = sContentSub,
+      callbackConfirm = function()
+        PlayerData.Build:SetGenerateWarning(not isSelectAgain)
+        self._panel:GenerateBuild()
+      end,
+      callbackAgain = function(isSelect)
+        isSelectAgain = isSelect
+      end,
+      sAgain = ConfigTable.GetUIText("MessageBox_LoginWarning")
+    }
+    EventManager.Hit(EventId.OpenMessageBox, msg)
+    return
+  else
+    self._panel:GenerateBuild()
+  end
 end
 
 function StarTowerBuildDetailCtrl:OnEvent_ContentChangeTab(nIdx)

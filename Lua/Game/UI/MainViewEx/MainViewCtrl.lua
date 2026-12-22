@@ -1744,7 +1744,6 @@ function MainViewCtrl:OnEnable()
   PlayerData.PotentialPreselection:SendGetPreselectionList()
   PlayerData.SoldierData:SetCurSelectSeasonId(1)
   PlayerData.SoldierData:RequestSoldierSeasonInfo()
-  PlayerData.SoldierData:SendSoldierTechDetailReq()
 end
 
 function MainViewCtrl:OnDisable()

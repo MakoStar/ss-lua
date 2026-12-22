@@ -2,6 +2,7 @@ local AvgData = class("AvgData")
 local RapidJson = require("rapidjson")
 local LocalData = require("GameCore.Data.LocalData")
 local TimerManager = require("GameCore.Timer.TimerManager")
+local GameResourceLoader = require("Game.Common.Resource.GameResourceLoader")
 local File = CS.System.IO.File
 
 function AvgData:Init()
@@ -544,27 +545,103 @@ function AvgData:MarkStoryId(sAvgId)
 end
 
 function AvgData:MarkEvId(sId)
+  if AVG_EDITOR_PLAYING == true then
+    if table.indexof(self.tbTempEvIds, sId) <= 0 and 0 >= table.indexof(self.tbEvIds, sId) then
+      table.insert(self.tbTempEvIds, sId)
+    end
+    self:TryOpenSideBanner_Evidence(sId, true)
+    return
+  end
   if self.storySource ~= nil then
     self.storySource:MarkEvId(sId)
     return
   end
   if table.indexof(self.tbTempEvIds, sId) <= 0 and 0 >= table.indexof(self.tbEvIds, sId) then
     table.insert(self.tbTempEvIds, sId)
+    self:TryOpenSideBanner_Evidence(sId)
+    if self:IsClueListVisible() == true then
+      EventManager.Hit(EventId.AvgOpenClueListBtnEnable)
+    end
   end
+end
+
+function AvgData:TryOpenSideBanner_Evidence(sId, bCompatMode)
+  if type(sId) ~= "string" or sId == "" then
+    return
+  end
+  local nId = self.CFG_StoryEvidence[sId]
+  if type(nId) ~= "number" then
+    if bCompatMode == true then
+      local function forEachLine_ActivityStoryEvidence(mapLineData)
+        if mapLineData.EvId == sId and type(nId) ~= "number" then
+          nId = mapLineData.Id
+        end
+      end
+      
+      ForEachTableLine(DataTable.ActivityStoryEvidence, forEachLine_ActivityStoryEvidence)
+      if type(nId) ~= "number" then
+        return
+      end
+      local cfgData = ConfigTable.GetData("ActivityStoryEvidence", nId)
+      if cfgData == nil then
+        return
+      end
+      if cfgData.visible ~= true then
+        return
+      end
+      local bIcon = type(cfgData.Icon) == "string" and cfgData.Icon ~= ""
+      local bName = type(cfgData.Name) == "string" and cfgData.Name ~= ""
+      if bIcon ~= true or bName ~= true then
+        return
+      end
+      local sIcon_MF = Avg_ProcRes_M_F(cfgData.Icon)
+      local tbData = {
+        {
+          nType = AllEnum.SideBaner.Clue_ex,
+          sIcon = "Icon/AvgChoice/" .. sIcon_MF,
+          sName = cfgData.Name
+        }
+      }
+      EventManager.Hit("OpenSideBanner", tbData)
+      RedDotManager.SetValid(RedDotDefine.AvgClue_Item, {nId}, true)
+      return
+    else
+      return
+    end
+  end
+  local cfgData = ConfigTable.GetData("StoryEvidence", nId)
+  if cfgData == nil then
+    return
+  end
+  if cfgData.visible ~= true then
+    return
+  end
+  local bIcon = type(cfgData.Icon) == "string" and cfgData.Icon ~= ""
+  local bName = type(cfgData.Name) == "string" and cfgData.Name ~= ""
+  if bIcon ~= true or bName ~= true then
+    return
+  end
+  local sIcon_MF = Avg_ProcRes_M_F(cfgData.Icon)
+  local tbData = {
+    {
+      nType = AllEnum.SideBaner.Clue,
+      sIcon = sIcon_MF,
+      sName = cfgData.Name
+    }
+  }
+  EventManager.Hit("OpenSideBanner", tbData)
+  RedDotManager.SetValid(RedDotDefine.AvgClue_Item, {nId}, true)
 end
 
 function AvgData:IsChosen(sAvgId, nGroupId, nIndex)
   if self.storySource ~= nil then
     return self.storySource:IsChosen(sAvgId, nGroupId, nIndex)
   end
-  if self.mapChosen[sAvgId] == nil then
-    return false
+  local bIsChosen = false
+  if self.mapChosen[sAvgId] ~= nil and self.mapChosen[sAvgId][nGroupId] ~= nil then
+    local nCurrent = self.mapChosen[sAvgId][nGroupId]
+    bIsChosen = self.__data[nCurrent][nIndex]
   end
-  if self.mapChosen[sAvgId][nGroupId] == nil then
-    return false
-  end
-  local nCurrent = self.mapChosen[sAvgId][nGroupId]
-  local bIsChosen = self.__data[nCurrent][nIndex]
   if self.mapTempCL[sAvgId] == nil then
     self.mapTempCL[sAvgId] = {}
   end
@@ -608,6 +685,11 @@ function AvgData:IsEvidenceUnlock(evidenceId)
       return true
     end
   end
+  for k, v in ipairs(self.tbTempEvIds) do
+    if v == evidenceId then
+      return true
+    end
+  end
   return false
 end
 
@@ -633,6 +715,71 @@ function AvgData:IsChapterAllRead(nChapterId)
     end
   end
   return true
+end
+
+function AvgData:IsClueListVisible()
+  if AVG_EDITOR_PLAYING == true then
+    return true
+  end
+  if self.storySource ~= nil then
+    return self.storySource:IsClueListVisible()
+  end
+  local bVisible = false
+  local cfgData_Story = ConfigTable.GetData_Story(self.CURRENT_STORY_ID)
+  if cfgData_Story ~= nil then
+    local nChapterId = cfgData_Story.Chapter
+    for _, sId in pairs(self.tbEvIds) do
+      local nId = self.CFG_StoryEvidence[sId]
+      local cfgData_StoryEvidence = ConfigTable.GetData("StoryEvidence", nId)
+      if cfgData_StoryEvidence.ChapterId == nChapterId and cfgData_StoryEvidence.visible == true then
+        bVisible = true
+        break
+      end
+    end
+    if bVisible == false then
+      for _, sId in pairs(self.tbTempEvIds) do
+        local nId = self.CFG_StoryEvidence[sId]
+        local cfgData_StoryEvidence = ConfigTable.GetData("StoryEvidence", nId)
+        if cfgData_StoryEvidence.ChapterId == nChapterId and cfgData_StoryEvidence.visible == true then
+          bVisible = true
+          break
+        end
+      end
+    end
+  end
+  return bVisible
+end
+
+function AvgData:CreateClue(trParent, objOwnerCtrl, onClose)
+  if trParent == nil or trParent:IsNull() then
+    return nil
+  end
+  if self.storySource ~= nil then
+    return self.storySource:CreateClue(trParent, nil, objOwnerCtrl, onClose)
+  end
+  local sPrefabPath = Settings.AB_ROOT_PATH .. "UI/Avg/Clue.prefab"
+  local goPrefab = GameResourceLoader.LoadAsset(GameResourceLoader.ResType.Any, sPrefabPath, typeof(Object))
+  if goPrefab == nil or goPrefab:IsNull() then
+    return nil
+  end
+  local goClue = instantiate(goPrefab, trParent)
+  if objOwnerCtrl ~= nil and goClue ~= nil and not goClue:IsNull() then
+    local objClueCtrl = objOwnerCtrl:BindCtrlByNode(goClue, "Game.UI.MainlineEx.AvgClueCtrl")
+    if objClueCtrl ~= nil then
+      objClueCtrl:Show(onClose)
+    end
+    return goClue, objClueCtrl
+  end
+  return goClue
+end
+
+function AvgData:GetCurStoryChapterId()
+  if type(self.CURRENT_STORY_ID) == "number" then
+    local cfgData_Story = ConfigTable.GetData_Story(self.CURRENT_STORY_ID)
+    if cfgData_Story ~= nil then
+      return cfgData_Story.Chapter
+    end
+  end
 end
 
 function AvgData:IsChapterLastStoryRead(nChapterId)

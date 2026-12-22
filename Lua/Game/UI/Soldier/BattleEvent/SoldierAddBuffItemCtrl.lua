@@ -29,7 +29,12 @@ SoldierAddBuffItemCtrl._mapNodeConfig = {
   txtCharTitle = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_Detail_CharTitle"
-  }
+  },
+  btnRefresh = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Refresh"
+  },
+  txtRefreshCount = {sComponentName = "TMP_Text"}
 }
 SoldierAddBuffItemCtrl._mapEventConfig = {}
 SoldierAddBuffItemCtrl._mapRedDotConfig = {}
@@ -55,7 +60,12 @@ end
 function SoldierAddBuffItemCtrl:SetItemData(tbItem)
   self._nCardId = tbItem.id or -1
   self._nIndex = tbItem.index or 0
+  self.bReRoll = tbItem.bReRoll
+  if self.bReRoll == nil then
+    self.bReRoll = true
+  end
   self._mapNode.btnConfirm.gameObject:SetActive(false)
+  self._mapNode.btnRefresh.gameObject:SetActive(not self.bReRoll)
   local cfg = ConfigTable.GetData("SoldierStrategyCard", self._nCardId)
   if cfg == nil then
     return
@@ -168,6 +178,28 @@ function SoldierAddBuffItemCtrl:OnBtnClick_Confirm()
   PlayerData.SoldierData:GetCurLevelData():SendCardSelect(self._nIndex, function()
     EventManager.Hit(EventId.ClosePanel, PanelId.SoldierBattleEventPanel)
   end)
+end
+
+function SoldierAddBuffItemCtrl:OnBtnClick_Refresh()
+  if not self.bReRoll then
+    local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+    if curLevelData ~= nil then
+      curLevelData:SendCardSelectReRollOption(self._nIndex, function()
+        EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_BuffCard_ReRoll"))
+        local mapSelectCardData = curLevelData:GetSelectCardData()
+        if mapSelectCardData == nil or mapSelectCardData.tbCards == nil then
+          return
+        end
+        self:SetItemData({
+          id = mapSelectCardData.tbCards[self._nIndex],
+          index = self._nIndex,
+          bReRoll = mapSelectCardData.tbReRoll and mapSelectCardData.tbReRoll[self._nIndex]
+        })
+        self._mapNode.animBuffItem:Play("BuffItem_in", 0, 0)
+        EventManager.Hit("SoldierStrategyReRoll", self._nIndex)
+      end)
+    end
+  end
 end
 
 return SoldierAddBuffItemCtrl

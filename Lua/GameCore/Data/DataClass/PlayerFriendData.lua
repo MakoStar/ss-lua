@@ -54,6 +54,7 @@ end
 function PlayerFriendData:ParseFriendDetail(tbData, tbServer)
   tbData.nHashtag = tbServer.Hashtag
   tbData.nHeadIconId = tbServer.HeadIcon
+  tbData.nHeadFrameId = tbServer.AvatarFrame
   tbData.nUId = tbServer.Id
   tbData.nLogin = tbServer.LastLoginTime
   tbData.sName = tbServer.NickName

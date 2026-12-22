@@ -61,6 +61,11 @@ function SoldierShopProbabilityCtrl:_RefreshList()
     return (a.Level or 0) < (b.Level or 0)
   end)
   self:UnbindRowItems()
+  self.nCurShopLv = 0
+  local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  if curLevelData ~= nil then
+    self.nCurShopLv = curLevelData:GetShopLevel()
+  end
   self._mapNode.ScrollView:Init(#self.tbRows, self, self.OnGridRefresh)
 end
 
@@ -69,7 +74,7 @@ function SoldierShopProbabilityCtrl:OnGridRefresh(goGrid, nGridIndex)
   local ctrl = self:BindCtrlByNode(goGrid, ITEM_LUA_PATH)
   if ctrl ~= nil then
     self.tbRowsCtrl[goGrid:GetInstanceID()] = ctrl
-    ctrl:Refresh(self.tbRows[nIndex])
+    ctrl:Refresh(self.tbRows[nIndex], self.nCurShopLv == self.tbRows[nIndex].Level)
   end
 end
 

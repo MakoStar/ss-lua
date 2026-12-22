@@ -5,7 +5,8 @@ local DEFAULT_PLAN_COUNT = ConfigTable.GetConfigNumber("TowerVitaOptionMax")
 local OptionValueType = {
   Boolean = "Boolean",
   Integer = "Integer",
-  List = "List"
+  List = "List",
+  NoteRules = "NoteRules"
 }
 local OptionConfig = {
   {
@@ -51,6 +52,24 @@ local OptionConfig = {
     tbPath = {
       "mapPotential",
       "nPotentialRerollCoinNum"
+    }
+  },
+  {
+    sKey = "PotentialLimit",
+    nOptionId = AllEnum.StarTowerAutoDecisionSettings.PotentialLimit,
+    sType = OptionValueType.Integer,
+    tbPath = {
+      "mapPotential",
+      "nPotentialRerollLimit"
+    }
+  },
+  {
+    sKey = "PotentialNoOverflow",
+    nOptionId = AllEnum.StarTowerAutoDecisionSettings.PotentialNoOverflow,
+    sType = OptionValueType.Boolean,
+    tbPath = {
+      "mapPotential",
+      "bPotentialNoOverflow"
     }
   },
   {
@@ -111,12 +130,29 @@ local OptionConfig = {
     }
   },
   {
+    sKey = "ConsonantMusicalBuy",
+    nOptionId = AllEnum.StarTowerAutoDecisionSettings.ConsonantMusicalBuy,
+    sType = OptionValueType.Boolean,
+    tbPath = {
+      "mapShop",
+      "bOnlyBuyNeededNotes"
+    }
+  },
+  {
     sKey = "EventTendency",
     nOptionId = AllEnum.StarTowerAutoDecisionSettings.EventTendency,
     sType = OptionValueType.Integer,
     tbPath = {
       "mapEvent",
       "nEventTendency"
+    }
+  },
+  {
+    sKey = "MusicalPriority",
+    nOptionId = AllEnum.StarTowerAutoDecisionSettings.MusicalPriority,
+    sType = OptionValueType.NoteRules,
+    tbPath = {
+      "tbNoteRules"
     }
   },
   {
@@ -312,7 +348,32 @@ local function _IsArrayEqual(tbLeft, tbRight)
   return true
 end
 
+local function _EncodeNoteRules(tbRules)
+  local values = {}
+  for _, rule in ipairs(tbRules or {}) do
+    table.insert(values, rule.nNoteId)
+    table.insert(values, rule.nMode)
+  end
+  return values
+end
+
+local function _DecodeNoteRules(values)
+  local rules, used = {}, {}
+  local modes = AllEnum.StarTowerNoteRuleMode
+  for i = 1, #values - 1, 2 do
+    local id, mode = values[i], values[i + 1]
+    if AllEnum.Star_Note[id] and not used[id] and (mode == modes.Prefer or mode == modes.Discount or mode == modes.Avoid) then
+      table.insert(rules, {nNoteId = id, nMode = mode})
+      used[id] = true
+    end
+  end
+  return rules
+end
+
 local function _IsOptionValueEqual(leftValue, rightValue, sType)
+  if sType == OptionValueType.NoteRules then
+    return _IsArrayEqual(_EncodeNoteRules(leftValue), _EncodeNoteRules(rightValue))
+  end
   if sType == OptionValueType.List then
     return _IsArrayEqual(leftValue or {}, rightValue or {})
   end
@@ -346,6 +407,8 @@ local function _GetServerOptionValue(mapOption, sType)
     return _ToNumber(_GetField(mapData, "nValue", "Integer", nil), 0)
   elseif sType == OptionValueType.List then
     return _GetListValue(_GetField(mapData, "tbValue", "List", nil))
+  elseif sType == OptionValueType.NoteRules then
+    return _DecodeNoteRules(_GetListValue(_GetField(mapData, "tbValue", "List", nil)))
   end
 end
 
@@ -358,6 +421,10 @@ local function _BuildServerOption(nOptionId, sType, value)
   elseif sType == OptionValueType.List then
     mapOption.List = {
       Values = _CopyArray(value)
+    }
+  elseif sType == OptionValueType.NoteRules then
+    mapOption.List = {
+      Values = _EncodeNoteRules(value)
     }
   end
   return mapOption
@@ -392,12 +459,20 @@ local function _ParseDefaultOptionValue(sDefaultValue, sType)
       return nil
     end
     local tbRet = {}
-    for _, nValue in ipairs(value) do
-      if type(nValue) ~= "number" then
+    for nRuleId, nRank in ipairs(value) do
+      if type(nRank) ~= "number" or nRank < 0 or nRank % 1 ~= 0 then
         return nil
       end
-      table.insert(tbRet, nValue)
+      if 0 < nRank then
+        table.insert(tbRet, nRuleId)
+      end
     end
+    table.sort(tbRet, function(nLeft, nRight)
+      if value[nLeft] == value[nRight] then
+        return nLeft < nRight
+      end
+      return value[nLeft] < value[nRight]
+    end)
     return tbRet
   end
   return nil
@@ -409,7 +484,7 @@ local function _ApplyConfigDefaultValues(mapDefaultPlan)
   end
   for _, mapOptionConfig in ipairs(OptionConfig) do
     local mapOptionData = ConfigTable.GetData("TowerVitaOption", mapOptionConfig.nOptionId)
-    local value = mapOptionData and _ParseDefaultOptionValue(mapOptionData.DefaultValue, mapOptionConfig.sType) or nil
+    local value = mapOptionData and _ParseDefaultOptionValue(mapOptionData.DefaultValue, mapOptionConfig.sType)
     if value ~= nil then
       _SetValueByPath(mapDefaultPlan, mapOptionConfig.tbPath, value)
     else
@@ -426,12 +501,15 @@ function PlayerStarTowerAutoPlanData:Init()
   self.mapDirtyPlan = {}
   self.sDefaultPlanName = ConfigTable.GetUIText("AutoDecision_PlanDefaultName")
   self.mapDefaultPlan = {
+    tbNoteRules = {},
     mapPotential = {
       bPresetFirst = true,
       bPresetOnly = false,
       tbPotentialSort = {},
       bPotentialReroll = true,
-      nPotentialRerollCoinNum = 100
+      nPotentialRerollCoinNum = 100,
+      nPotentialRerollLimit = 5,
+      bPotentialNoOverflow = true
     },
     mapShop = {
       nShopFirst = StarTowerAutoDecision.ShopMode.BuyFirst,
@@ -440,7 +518,8 @@ function PlayerStarTowerAutoPlanData:Init()
       bShopCoinReroll = true,
       nShopCoinNum = 800,
       bShopFinalReroll = true,
-      bShopFinalAllIn = true
+      bShopFinalAllIn = true,
+      bOnlyBuyNeededNotes = true
     },
     mapEvent = {
       nEventTendency = StarTowerAutoDecision.EventTendency.Standard,
@@ -507,6 +586,7 @@ function PlayerStarTowerAutoPlanData:NormalizePlan(mapPlan, nFallbackPlanId)
   local mapEvent = mapPlan.mapEvent or mapPlan.Event or {}
   local nPlanId = _ToNumber(_GetField(mapPlan, "nPlanId", "PlanId", mapPlan.Id), mapDefault.nPlanId)
   local mapRet = self:GetDefaultPlan(nPlanId)
+  mapRet.tbNoteRules = _Clone(mapPlan.tbNoteRules or {})
   mapRet.nSchemaVersion = _ToNumber(_GetField(mapPlan, "nSchemaVersion", "SchemaVersion", nil), SCHEMA_VERSION)
   mapRet.sName = tostring(_GetField(mapPlan, "sName", "Name", mapRet.sName))
   mapRet.bEnabled = _ToBool(_GetField(mapPlan, "bEnabled", "Enabled", nil), mapRet.bEnabled)
@@ -514,6 +594,8 @@ function PlayerStarTowerAutoPlanData:NormalizePlan(mapPlan, nFallbackPlanId)
   mapRet.mapPotential.bPresetOnly = mapRet.mapPotential.bPresetFirst and _ToBool(_GetField(mapPotential, "bPresetOnly", "PresetOnly", nil), mapRet.mapPotential.bPresetOnly)
   mapRet.mapPotential.tbPotentialSort = _NormalizePriority(_GetField(mapPotential, "tbPotentialSort", "PotentialSort", mapPotential.tbRulePriority or mapPotential.RulePriority), ValidPotentialRule)
   mapRet.mapPotential.bPotentialReroll = _ToBool(_GetField(mapPotential, "bPotentialReroll", "PotentialReroll", mapPotential.bRerollWhenNoTarget), mapRet.mapPotential.bPotentialReroll)
+  mapRet.mapPotential.bPotentialNoOverflow = _ToBool(mapPotential.bPotentialNoOverflow, mapRet.mapPotential.bPotentialNoOverflow)
+  mapRet.mapPotential.nPotentialRerollLimit = math.max(0, math.floor(_ToNumber(mapPotential.nPotentialRerollLimit, mapRet.mapPotential.nPotentialRerollLimit)))
   mapRet.mapPotential.nPotentialRerollCoinNum = _ToNumber(_GetField(mapPotential, "nPotentialRerollCoinNum", "PotentialRerollCoinNum", mapPotential.nRerollCoinMin), mapRet.mapPotential.nPotentialRerollCoinNum)
   mapRet.mapShop.nShopFirst = _ToNumber(_GetField(mapShop, "nShopFirst", "ShopFirst", mapShop.nMode), mapRet.mapShop.nShopFirst)
   if mapRet.mapShop.nShopFirst ~= StarTowerAutoDecision.ShopMode.BuyFirst and mapRet.mapShop.nShopFirst ~= StarTowerAutoDecision.ShopMode.UpgradeFirst then
@@ -524,6 +606,7 @@ function PlayerStarTowerAutoPlanData:NormalizePlan(mapPlan, nFallbackPlanId)
   mapRet.mapShop.bShopCoinReroll = _ToBool(_GetField(mapShop, "bShopCoinReroll", "ShopCoinReroll", mapShop.bRerollWhenNoTarget), mapRet.mapShop.bShopCoinReroll)
   mapRet.mapShop.nShopCoinNum = _ToNumber(_GetField(mapShop, "nShopCoinNum", "ShopCoinNum", mapShop.nRerollCoinMin), mapRet.mapShop.nShopCoinNum)
   mapRet.mapShop.bShopFinalReroll = _ToBool(_GetField(mapShop, "bShopFinalReroll", "ShopFinalReroll", mapShop.bRerollWhenFinalNoTarget), mapRet.mapShop.bShopFinalReroll)
+  mapRet.mapShop.bOnlyBuyNeededNotes = _ToBool(mapShop.bOnlyBuyNeededNotes, mapRet.mapShop.bOnlyBuyNeededNotes)
   mapRet.mapShop.bShopFinalAllIn = _ToBool(_GetField(mapShop, "bShopFinalAllIn", "ShopFinalAllIn", mapShop.bSpendAllWhenFinalNoTarget), mapRet.mapShop.bShopFinalAllIn)
   mapRet.mapEvent.nEventTendency = _ToNumber(_GetField(mapEvent, "nEventTendency", "EventTendency", mapEvent.nTendency), mapRet.mapEvent.nEventTendency)
   if mapRet.mapEvent.nEventTendency ~= StarTowerAutoDecision.EventTendency.Stable and mapRet.mapEvent.nEventTendency ~= StarTowerAutoDecision.EventTendency.Standard and mapRet.mapEvent.nEventTendency ~= StarTowerAutoDecision.EventTendency.Aggressive then
@@ -827,17 +910,21 @@ function PlayerStarTowerAutoPlanData:BuildDecisionPlan(mapPlanOrId)
   mapPlan = self:NormalizePlan(mapPlan, self.nSelectedPlanId)
   return {
     bEnabled = mapPlan.bEnabled,
+    tbNoteRules = _Clone(mapPlan.tbNoteRules),
     bPreferPresetPotential = mapPlan.mapPotential.bPresetFirst,
     bPresetOnly = mapPlan.mapPotential.bPresetOnly,
     tbPotentialRulePriority = _CopyArray(mapPlan.mapPotential.tbPotentialSort),
     bPotentialReroll = mapPlan.mapPotential.bPotentialReroll,
     nPotentialRerollCoinMin = mapPlan.mapPotential.nPotentialRerollCoinNum,
+    nPotentialRerollLimit = mapPlan.mapPotential.nPotentialRerollLimit,
+    bPotentialNoOverflow = mapPlan.mapPotential.bPotentialNoOverflow,
     nShopMode = mapPlan.mapShop.nShopFirst,
     tbShopRulePriority = _CopyArray(mapPlan.mapShop.tbShopSort),
     nShopRerollCoinMin = mapPlan.mapShop.nShopCoinNum,
     nShopUpgradeMaxPrice = mapPlan.mapShop.nShopUpgradePrice,
     bShopRerollWhenNoTarget = mapPlan.mapShop.bShopCoinReroll,
     bShopRerollWhenFinalNoTarget = mapPlan.mapShop.bShopFinalReroll,
+    bOnlyBuyNeededNotes = mapPlan.mapShop.bOnlyBuyNeededNotes,
     bShopSpendAllWhenFinalNoTarget = mapPlan.mapShop.bShopFinalAllIn,
     nEventTendency = mapPlan.mapEvent.nEventTendency,
     tbEventRulePriority = _CopyArray(mapPlan.mapEvent.tbEventSort)
@@ -854,12 +941,15 @@ function PlayerStarTowerAutoPlanData:CreatePlanFromDecisionPlan(nPlanId, mapDeci
     nPlanId = nPlanId,
     sName = sName,
     bEnabled = mapDecisionPlan.bEnabled,
+    tbNoteRules = mapDecisionPlan.tbNoteRules,
     mapPotential = {
       bPresetFirst = mapDecisionPlan.mapPotential.bPresetFirst,
       bPresetOnly = mapDecisionPlan.mapPotential.bPresetOnly,
       tbPotentialSort = mapDecisionPlan.mapPotential.tbPotentialSort,
       bPotentialReroll = mapDecisionPlan.mapPotential.bPotentialReroll,
-      nPotentialRerollCoinNum = mapDecisionPlan.mapPotential.nPotentialRerollCoinNum
+      nPotentialRerollCoinNum = mapDecisionPlan.mapPotential.nPotentialRerollCoinNum,
+      nPotentialRerollLimit = mapDecisionPlan.mapPotential.nPotentialRerollLimit,
+      bPotentialNoOverflow = mapDecisionPlan.mapPotential.bPotentialNoOverflow
     },
     mapShop = {
       nShopFirst = mapDecisionPlan.mapShop.nShopFirst,
@@ -868,6 +958,7 @@ function PlayerStarTowerAutoPlanData:CreatePlanFromDecisionPlan(nPlanId, mapDeci
       nShopUpgradePrice = mapDecisionPlan.mapShop.nShopUpgradePrice,
       bShopCoinReroll = mapDecisionPlan.mapShop.bShopCoinReroll,
       bShopFinalReroll = mapDecisionPlan.mapShop.bShopFinalReroll,
+      bOnlyBuyNeededNotes = mapDecisionPlan.mapShop.bOnlyBuyNeededNotes,
       bShopFinalAllIn = mapDecisionPlan.mapShop.bShopFinalAllIn
     },
     mapEvent = {
@@ -910,6 +1001,246 @@ end
 
 function PlayerStarTowerAutoPlanData:BuildServerProject(mapPlanOrId)
   return self:BuildServerPlan(mapPlanOrId)
+end
+
+local SHARE_HEADER = "VITA\001"
+local SHARE_MESSAGE = "proto.TowerVitaProject"
+local PB = require("pb")
+local COMPACT_HEADER = "VITA\002"
+local V2_FLAGS = {
+  10101,
+  10102,
+  10301,
+  10304,
+  20401,
+  20403,
+  20404,
+  20405
+}
+local V2_AMOUNTS = {
+  10302,
+  10303,
+  20201,
+  20402
+}
+local V2_LISTS = {
+  {
+    id = 10201,
+    bits = 4,
+    maxCount = 9
+  },
+  {
+    id = 20301,
+    bits = 3,
+    maxCount = 6
+  },
+  {
+    id = 30201,
+    bits = 3,
+    maxCount = 7
+  }
+}
+
+local function WriteAmount(parts, nValue)
+  assert(math.tointeger(nValue) and 0 <= nValue and nValue <= 999999)
+  while 128 <= nValue do
+    parts[#parts + 1] = string.char(nValue & 127 | 128)
+    nValue = nValue >> 7
+  end
+  parts[#parts + 1] = string.char(nValue)
+end
+
+local function ReadAmount(bytes, pos)
+  local value = 0
+  for shift = 0, 14, 7 do
+    local byte = bytes:byte(pos)
+    pos = pos + 1
+    value = value | (byte & 127) << shift
+    if byte < 128 then
+      assert(value <= 999999 and (shift == 0 or byte ~= 0))
+      return value, pos
+    end
+  end
+  error("Invalid VITA amount")
+end
+
+local function WriteList(parts, values, width, maxCount)
+  assert(maxCount >= #values)
+  parts[#parts + 1] = string.char(#values)
+  local buffer, bits = 0, 0
+  for _, value in ipairs(values) do
+    assert(0 <= value and value < 1 << width)
+    buffer = buffer | value << bits
+    bits = bits + width
+    if 8 <= bits then
+      parts[#parts + 1] = string.char(buffer & 255)
+      buffer, bits = buffer >> 8, bits - 8
+    end
+  end
+  if 0 < bits then
+    parts[#parts + 1] = string.char(buffer)
+  end
+end
+
+local function ReadList(bytes, pos, width, maxCount)
+  local count = bytes:byte(pos)
+  assert(count and maxCount >= count)
+  pos = pos + 1
+  local values, buffer, bits = {}, 0, 0
+  for i = 1, count do
+    if width > bits then
+      buffer = buffer | bytes:byte(pos) << bits
+      pos, bits = pos + 1, bits + 8
+    end
+    values[i] = buffer & (1 << width) - 1
+    buffer, bits = buffer >> width, bits - width
+  end
+  assert(buffer == 0)
+  return values, pos
+end
+
+function PlayerStarTowerAutoPlanData:PackShareCode(mapPlan)
+  local function value(id)
+    return _GetValueByPath(mapPlan, mapOptionConfigById[id].tbPath)
+  end
+  
+  local flags = 0
+  for i, id in ipairs(V2_FLAGS) do
+    if value(id) then
+      flags = flags | 1 << i - 1
+    end
+  end
+  local parts = {
+    COMPACT_HEADER,
+    string.char(flags, value(20101) | value(30101) << 2)
+  }
+  for _, id in ipairs(V2_AMOUNTS) do
+    WriteAmount(parts, value(id))
+  end
+  for _, list in ipairs(V2_LISTS) do
+    WriteList(parts, value(list.id), list.bits, list.maxCount)
+  end
+  local notes = {}
+  for i, rule in ipairs(value(40101)) do
+    local index = rule.nNoteId - 90011
+    assert(0 <= index and index < 13 and 1 <= rule.nMode and rule.nMode <= 3)
+    notes[i] = index << 2 | rule.nMode
+  end
+  WriteList(parts, notes, 6, 13)
+  return CS.System.Convert.ToBase64String(table.concat(parts))
+end
+
+local function ReadCompactOptions(bytes)
+  local pos = #COMPACT_HEADER + 1
+  local flags, modes = bytes:byte(pos, pos + 1)
+  pos = pos + 2
+  local options = {
+    {
+      Id = 20101,
+      Integer = modes & 3
+    },
+    {
+      Id = 30101,
+      Integer = modes >> 2
+    }
+  }
+  for i, id in ipairs(V2_FLAGS) do
+    options[#options + 1] = {
+      Id = id,
+      Boolean = flags & 1 << i - 1 ~= 0
+    }
+  end
+  for _, id in ipairs(V2_AMOUNTS) do
+    local amount
+    amount, pos = ReadAmount(bytes, pos)
+    options[#options + 1] = {Id = id, Integer = amount}
+  end
+  for _, list in ipairs(V2_LISTS) do
+    local values
+    values, pos = ReadList(bytes, pos, list.bits, list.maxCount)
+    options[#options + 1] = {
+      Id = list.id,
+      List = {Values = values}
+    }
+  end
+  local notes
+  notes, pos = ReadList(bytes, pos, 6, 13)
+  assert(pos == #bytes + 1)
+  local pairsList = {}
+  for _, note in ipairs(notes) do
+    assert(note >> 2 < 13)
+    pairsList[#pairsList + 1] = 90011 + (note >> 2)
+    pairsList[#pairsList + 1] = note & 3
+  end
+  options[#options + 1] = {
+    Id = 40101,
+    List = {Values = pairsList}
+  }
+  return options
+end
+
+local function ReadLegacyOptions(bytes)
+  local nLength, nStart = string.unpack(">I4", bytes, #SHARE_HEADER + 1)
+  assert(nLength == #bytes - nStart + 1)
+  return PB.decode(SHARE_MESSAGE, bytes:sub(nStart)).Options
+end
+
+local SHARE_READERS = {
+  [SHARE_HEADER] = ReadLegacyOptions,
+  [COMPACT_HEADER] = ReadCompactOptions
+}
+
+function PlayerStarTowerAutoPlanData:UnpackShareCode(sCode, nPlanId)
+  if type(sCode) ~= "string" or 16384 < #sCode then
+    return nil
+  end
+  sCode = sCode:match("^%s*(.-)%s*$"):gsub("-", "+"):gsub("_", "/")
+  local bDecoded, sBytes = pcall(CS.System.Convert.FromBase64String, sCode)
+  if not bDecoded then
+    return nil
+  end
+  local reader = SHARE_READERS[sBytes:sub(1, #SHARE_HEADER)]
+  if not reader then
+    return nil
+  end
+  local bValid, options = pcall(reader, sBytes)
+  if not (bValid and options) or #options == 0 then
+    return nil
+  end
+  local mapPlan = self:GetDefaultPlan(nPlanId)
+  local mapSeen = {}
+  for _, option in ipairs(options) do
+    local cfg = mapOptionConfigById[option.Id]
+    if not cfg or mapSeen[option.Id] then
+      return nil
+    end
+    mapSeen[option.Id] = true
+    local sField = cfg.sType == OptionValueType.NoteRules and "List" or cfg.sType
+    if option[sField] == nil then
+      return nil
+    end
+    local value = _GetServerOptionValue(option, cfg.sType)
+    if cfg.sType == OptionValueType.NoteRules then
+      if not _IsArrayEqual(_EncodeNoteRules(value), _GetListValue(option.List)) then
+        return nil
+      end
+      for _, rule in ipairs(value) do
+        if not ConfigTable.GetData("SubNoteSkill", rule.nNoteId) then
+          return nil
+        end
+      end
+    elseif cfg.sType == OptionValueType.Integer and 999999 < value then
+      return nil
+    end
+    _SetValueByPath(mapPlan, cfg.tbPath, value)
+  end
+  local normalized = self:NormalizePlan(mapPlan, nPlanId)
+  for _, cfg in ipairs(OptionConfig) do
+    if not _IsOptionValueEqual(_GetValueByPath(normalized, cfg.tbPath), _GetValueByPath(mapPlan, cfg.tbPath), cfg.sType) then
+      return nil
+    end
+  end
+  return normalized
 end
 
 function PlayerStarTowerAutoPlanData:MarkDirty(nPlanId, bDelete)

@@ -9,6 +9,10 @@ GachaInfoCtrl._mapNodeConfig = {
   GridOutfit = {},
   GridSmallOutfit = {},
   GridSmall = {},
+  rtPastSSRList = {sComponentName = "Transform"},
+  rtTitlePastUpSSR = {},
+  rtTitleUpSSR = {},
+  TMPPastUPSSRTitle = {sComponentName = "TMP_Text"},
   rtSSRList = {sComponentName = "Transform"},
   rtSRList = {sComponentName = "Transform"},
   rtAllSSRList = {sComponentName = "Transform"},
@@ -84,6 +88,8 @@ function GachaInfoCtrl:Refresh(nGachaId)
     printError("GachaType Missing:" .. mapGachaPoolCfgData.GachaType)
     return
   end
+  local tbPastSSRChar = {}
+  local tbPastSSROutfit = {}
   local tbSSRUpChar = {}
   local tbSSRUpOutfit = {}
   local tbSRUpChar = {}
@@ -93,19 +99,19 @@ function GachaInfoCtrl:Refresh(nGachaId)
   local tbSRChar = {}
   local tbSROutfit = {}
   local tbROutfit = {}
-  local tbUpItemList, tbItemList = PlayerData.Gacha:GetPoolProbDetail(nGachaId)
+  local tbUpItemList, tbItemList, nPastSSRPercent = PlayerData.Gacha:GetPoolProbDetail(nGachaId)
   for _, v in pairs(tbUpItemList) do
     local itemConfig = ConfigTable.GetData_Item(v.nGoodsId)
     if itemConfig.Type == GameEnum.itemType.Char then
       if itemConfig.Rarity == GameEnum.itemRarity.SSR then
-        table.insert(tbSSRUpChar, v.nGoodsId)
+        table.insert(v.bPastUp and tbPastSSRChar or tbSSRUpChar, v.nGoodsId)
         table.insert(tbSSRChar, v.nGoodsId)
       else
         table.insert(tbSRUpChar, v.nGoodsId)
         table.insert(tbSRChar, v.nGoodsId)
       end
     elseif itemConfig.Rarity == GameEnum.itemRarity.SSR then
-      table.insert(tbSSRUpOutfit, v.nGoodsId)
+      table.insert(v.bPastUp and tbPastSSROutfit or tbSSRUpOutfit, v.nGoodsId)
       table.insert(tbSSROutfit, v.nGoodsId)
     else
       table.insert(tbSRUpOutfit, v.nGoodsId)
@@ -133,6 +139,7 @@ function GachaInfoCtrl:Refresh(nGachaId)
   delChildren(self._mapNode.rtAllSSRList)
   delChildren(self._mapNode.rtSRList)
   delChildren(self._mapNode.rtSSRList)
+  delChildren(self._mapNode.rtPastSSRList)
   
   local function SetCharGrid(goGrid, nTid)
     goGrid:SetActive(true)
@@ -174,37 +181,35 @@ function GachaInfoCtrl:Refresh(nGachaId)
     end
   end
   
-  if #tbSSRUpChar + #tbSSRUpOutfit == 0 then
-    self._mapNode.rtSSRContnet:SetActive(false)
-  else
-    self._mapNode.rtSSRContnet:SetActive(true)
-    for _, nTid in ipairs(tbSSRUpChar) do
-      local goGrid = instantiate(self._mapNode.GridBig, self._mapNode.rtSSRList)
-      SetCharGrid(goGrid, nTid)
+  local function FillUpList(trList, tbChars, tbOutfits)
+    for _, nTid in ipairs(tbChars) do
+      SetCharGrid(instantiate(self._mapNode.GridBig, trList), nTid)
     end
-    for _, nTid in ipairs(tbSSRUpOutfit) do
-      local goGrid = instantiate(self._mapNode.GridOutfit, self._mapNode.rtSSRList)
-      SetOutfitGrid(goGrid, nTid)
+    for _, nTid in ipairs(tbOutfits) do
+      SetOutfitGrid(instantiate(self._mapNode.GridOutfit, trList), nTid)
     end
   end
-  if #tbSRUpOutfit + #tbSRUpChar == 0 then
-    self._mapNode.rtSSRContnet:SetActive(false)
-  else
-    self._mapNode.rtSSRContnet:SetActive(true)
-    self._mapNode.rtSSRContnet:SetActive(true)
-    for _, nTid in ipairs(tbSRUpChar) do
-      local goGrid = instantiate(self._mapNode.GridBig, self._mapNode.rtSRList)
-      SetCharGrid(goGrid, nTid)
+  
+  local bMainSSR = 0 < #tbSSRUpChar + #tbSSRUpOutfit
+  local bPastSSR = 0 < #tbPastSSRChar + #tbPastSSROutfit
+  local bUpSR = 0 < #tbSRUpChar + #tbSRUpOutfit
+  self._mapNode.rtTitleUpSSR:SetActive(bMainSSR)
+  self._mapNode.rtSSRList.gameObject:SetActive(bMainSSR)
+  self._mapNode.rtTitlePastUpSSR:SetActive(bPastSSR)
+  self._mapNode.rtPastSSRList.gameObject:SetActive(bPastSSR)
+  self._mapNode.rtSSRContnet:SetActive(bMainSSR or bPastSSR)
+  self._mapNode.rtSRContnet:SetActive(bUpSR)
+  self._mapNode.rtUPContent:SetActive(bMainSSR or bPastSSR or bUpSR)
+  FillUpList(self._mapNode.rtSSRList, tbSSRUpChar, tbSSRUpOutfit)
+  FillUpList(self._mapNode.rtPastSSRList, tbPastSSRChar, tbPastSSROutfit)
+  FillUpList(self._mapNode.rtSRList, tbSRUpChar, tbSRUpOutfit)
+  if bPastSSR then
+    local sPercent = string.format("%.3f", nPastSSRPercent)
+    local sTitle, nReplaced = mapGachaCfgData.Desc4:gsub("%d+[.,]?%d*(%s*%%)", sPercent .. "%1", 1)
+    if nReplaced == 0 then
+      sTitle, nReplaced = mapGachaCfgData.Desc4:gsub("%d+[.,]?%d*(%s*％)", sPercent .. "%1", 1)
     end
-    for _, nTid in ipairs(tbSRUpOutfit) do
-      local goGrid = instantiate(self._mapNode.GridOutfit, self._mapNode.rtSRList)
-      SetOutfitGrid(goGrid, nTid)
-    end
-  end
-  if #tbSRUpOutfit + #tbSRUpChar + #tbSSRUpChar + #tbSSRUpOutfit == 0 then
-    self._mapNode.rtUPContent:SetActive(false)
-  else
-    self._mapNode.rtUPContent:SetActive(true)
+    NovaAPI.SetTMPText(self._mapNode.TMPPastUPSSRTitle, 0 < nReplaced and sTitle or sPercent .. "%")
   end
   if #tbSSRChar + #tbSSROutfit == 0 then
     self._mapNode.rtAllSSRContnet:SetActive(false)
@@ -284,6 +289,15 @@ function GachaInfoCtrl:Refresh(nGachaId)
   end
   if tbSubItem[2] ~= nil then
     tbContent[4] = GetContent(tbSubItem[2])
+  end
+  local nPastUpId = tbPastSSRChar[1] or tbPastSSROutfit[1]
+  if nPastUpId then
+    tbContent[5] = GetContent(nPastUpId)
+  end
+  local nExtraGiveItemId = mapGachaPoolCfgData.ExtraGiveItemID
+  if nExtraGiveItemId and 0 < nExtraGiveItemId then
+    local mapExtraItem = ConfigTable.GetData_Item(nExtraGiveItemId)
+    tbContent[6] = mapExtraItem and mapExtraItem.Title
   end
   
   local function subContent(sContent)

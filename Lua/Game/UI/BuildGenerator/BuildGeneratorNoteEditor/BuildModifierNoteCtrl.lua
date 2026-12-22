@@ -3,7 +3,10 @@ BuildModifierNoteCtrl._mapNodeConfig = {
   TopBarPanel = {
     sCtrlName = "Game.UI.TopBarEx.TopBarCtrl"
   },
-  txtPotentialPoint = {sComponentName = "TMP_Text", sLanguageId = ""},
+  txtPotentialPoint = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_NoteSelectCountTitle"
+  },
   txtPotentialPointNum = {sComponentName = "TMP_Text"},
   MusicalLSV = {
     sComponentName = "LoopScrollView"
@@ -15,16 +18,37 @@ BuildModifierNoteCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Apply"
   },
-  txtBtnSave2 = {sComponentName = "TMP_Text", sLanguageId = ""},
+  txtBtnSave2 = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Potential_Preselection_Edit_Save"
+  },
   btnRepair = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Repair"
   },
-  txtBtnRepair = {sComponentName = "TMP_Text", sLanguageId = ""},
+  txtBtnRepair = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_BtnRepair"
+  },
   btnNoteDetail = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_NoteDetail"
-  }
+  },
+  btnRecycle = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Recycle"
+  },
+  txtBtnRecycle = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_ClearBtnTitle"
+  },
+  TMPRaidUnlockHint = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_NoteNeedAdujstHint"
+  },
+  rtListFullTips = {},
+  rtMusicalTips = {},
+  TMPMusicalHint = {sComponentName = "TMP_Text"}
 }
 BuildModifierNoteCtrl._mapEventConfig = {
   BuildModifier_NoteCountChange = "OnEvent_NoteCountChange",
@@ -35,8 +59,10 @@ BuildModifierNoteCtrl._mapRedDotConfig = {}
 
 function BuildModifierNoteCtrl:Awake()
   self.mapNoteCtrl = {}
-  self.nTotalCount = 0
-  self.mapNoteCur = {}
+  self.nTotalCount = self.nTotalCount or 0
+  self.mapNoteCur = self.mapNoteCur or {}
+  self.mapNoteSub = self.mapNoteSub or {}
+  self.mapNoteShow = self.mapNoteShow or {}
 end
 
 function BuildModifierNoteCtrl:FadeIn()
@@ -47,6 +73,12 @@ end
 
 function BuildModifierNoteCtrl:OnEnable()
   self.gameObject:SetActive(false)
+  if self._panel.nNextSTHard == 0 then
+    self._mapNode.rtMusicalTips:SetActive(false)
+  else
+    local sTips = orderedFormat(ConfigTable.GetUIText("BuildGenerator_NoteCountHint"), self._panel.nNextSTHard, self._panel.nNextNoteLimit)
+    NovaAPI.SetTMPText(self._mapNode.TMPMusicalHint, sTips)
+  end
 end
 
 function BuildModifierNoteCtrl:OnDisable()
@@ -115,6 +147,37 @@ function BuildModifierNoteCtrl:RefreshMusicSkillList()
   self._mapNode.MusicalLSV:Init(#self.tbShowNoteId, self, self.OnGridRefreshNote)
 end
 
+function BuildModifierNoteCtrl:RefreshSubDiscNote()
+  self.mapNoteSub = {}
+  for i = 4, 6 do
+    local nDiscId = self._panel.mapDisc[i]
+    if nDiscId ~= nil and nDiscId ~= 0 then
+      local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
+      if mapDiscData ~= nil and mapDiscData.tbSubNoteSkills ~= nil then
+        for _, mapNeed in ipairs(mapDiscData.tbSubNoteSkills) do
+          self.mapNoteSub[mapNeed.nId] = (self.mapNoteSub[mapNeed.nId] or 0) + mapNeed.nCount
+        end
+      end
+    end
+  end
+  self:RefreshNoteShow()
+end
+
+function BuildModifierNoteCtrl:RefreshNoteShow()
+  if self.mapNoteShow == nil then
+    self.mapNoteShow = {}
+  end
+  for nNoteId in pairs(self.mapNoteShow) do
+    self.mapNoteShow[nNoteId] = 0
+  end
+  for nNoteId, nCount in pairs(self.mapNoteCur) do
+    self.mapNoteShow[nNoteId] = nCount
+  end
+  for nNoteId, nCount in pairs(self.mapNoteSub) do
+    self.mapNoteShow[nNoteId] = (self.mapNoteShow[nNoteId] or 0) + nCount
+  end
+end
+
 function BuildModifierNoteCtrl:OnGridRefreshNote(goGrid, nIdx)
   local nInstanceId = goGrid:GetInstanceID()
   local objCtrl = self.mapNoteCtrl[nInstanceId]
@@ -126,7 +189,8 @@ function BuildModifierNoteCtrl:OnGridRefreshNote(goGrid, nIdx)
   local nNoteId = self.tbShowNoteId[nIdx].Id
   local nCurCount = self.mapNoteCur[nNoteId] or 0
   local nOriginCount = self._panel.mapNote[nNoteId] or 0
-  objCtrl:Refresh(nNoteId, nOriginCount, nCurCount)
+  local nSubCount = self.mapNoteSub[nNoteId] or 0
+  objCtrl:Refresh(nNoteId, nOriginCount + nSubCount, nCurCount + nSubCount, nSubCount)
   local nTotalCount = 0
   for _, nCount in pairs(self.mapNoteCur) do
     nTotalCount = nTotalCount + nCount
@@ -142,6 +206,8 @@ function BuildModifierNoteCtrl:RefreshNoteCountShow()
   local sCount
   if nTotalCount > self._panel.nNoteTotalLimit then
     sCount = orderedFormat("<color=#ed4d6b>{0}</color>/{1}", nTotalCount, self._panel.nNoteTotalLimit)
+  elseif nTotalCount < self._panel.nNoteTotalLimit then
+    sCount = orderedFormat("<color=#ec6d21>{0}</color>/{1}", nTotalCount, self._panel.nNoteTotalLimit)
   else
     sCount = orderedFormat("{0}/{1}", nTotalCount, self._panel.nNoteTotalLimit)
   end
@@ -155,7 +221,9 @@ function BuildModifierNoteCtrl:SetNoteHint()
 end
 
 function BuildModifierNoteCtrl:OnEvent_NoteCountChange(nNoteId, nCount)
-  self.mapNoteCur[nNoteId] = nCount
+  local nSubCount = self.mapNoteSub[nNoteId] or 0
+  self.mapNoteCur[nNoteId] = math.max(0, nCount - nSubCount)
+  self:RefreshNoteShow()
   local nTotalCount = 0
   for _, nCount in pairs(self.mapNoteCur) do
     nTotalCount = nTotalCount + nCount
@@ -168,16 +236,25 @@ function BuildModifierNoteCtrl:OnEvent_NoteCountChange(nNoteId, nCount)
   self:SetBtnRepair()
 end
 
-function BuildModifierNoteCtrl:OpenPanel()
+function BuildModifierNoteCtrl:RestorePanel()
+  self:OpenPanel(true)
+end
+
+function BuildModifierNoteCtrl:OpenPanel(bKeepData)
   self.gameObject:SetActive(true)
   
   local function wait()
     coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-    self.mapNoteCur = clone(self._panel.mapNote)
-    self._mapNode.goSkillList:Refresh(self._panel.mapDisc, self.mapNoteCur)
+    if not bKeepData then
+      self.mapNoteCur = clone(self._panel.mapNote)
+    end
+    self.mapNoteShow = nil
+    self:RefreshSubDiscNote()
+    self._mapNode.goSkillList:Refresh(self._panel.mapDisc, self.mapNoteShow)
     self:SetApplyButton()
     self:RefreshMusicSkillList()
     self:SetNoteHint()
+    self:SetBtnRepair()
     self:RefreshNoteCountShow()
   end
   
@@ -199,8 +276,23 @@ function BuildModifierNoteCtrl:SetBtnRepair()
   end
   if nTotalCount > self._panel.nNoteTotalLimit then
     self._mapNode.btnRepair.gameObject:SetActive(true)
+    self._mapNode.rtListFullTips:SetActive(true)
   else
     self._mapNode.btnRepair.gameObject:SetActive(false)
+    self._mapNode.rtListFullTips:SetActive(false)
+  end
+end
+
+function BuildModifierNoteCtrl:CheckChange()
+  for nId, nCount in pairs(self.mapNoteCur) do
+    if self._panel.mapNote[nId] ~= nCount then
+      return true
+    end
+  end
+  for nId, nCount in pairs(self._panel.mapNote) do
+    if self.mapNoteCur[nId] ~= nCount then
+      return true
+    end
   end
 end
 
@@ -230,7 +322,20 @@ function BuildModifierNoteCtrl:OnEvent_Back(nPanelId)
   if self._panel.nPanelState ~= 4 then
     return
   end
-  self._panel:CloseNoteEditor()
+  local bChange = self:CheckChange()
+  if bChange then
+    local msg = {
+      nType = AllEnum.MessageBox.Confirm,
+      sContent = ConfigTable.GetUIText("BuildGenerator_NotePotentialUnSaveHint"),
+      callbackConfirm = function()
+        self._panel:CloseNoteEditor()
+      end
+    }
+    EventManager.Hit(EventId.OpenMessageBox, msg)
+    return
+  else
+    self._panel:CloseNoteEditor()
+  end
 end
 
 function BuildModifierNoteCtrl:OnEvent_BackHome(nPanelId)
@@ -243,7 +348,20 @@ function BuildModifierNoteCtrl:OnEvent_BackHome(nPanelId)
   if self._panel.nPanelState ~= 4 then
     return
   end
-  PanelManager.Home()
+  local bChange = self:CheckChange()
+  if bChange then
+    local msg = {
+      nType = AllEnum.MessageBox.Confirm,
+      sContent = ConfigTable.GetUIText("BuildGenerator_NotePotentialUnSaveHint"),
+      callbackConfirm = function()
+        PanelManager.Home()
+      end
+    }
+    EventManager.Hit(EventId.OpenMessageBox, msg)
+    return
+  else
+    PanelManager.Home()
+  end
 end
 
 function BuildModifierNoteCtrl:OnBtnClick_NoteDetail()
@@ -256,7 +374,7 @@ function BuildModifierNoteCtrl:OnBtnClick_NoteDetail()
   
   ForEachTableLine(DataTable.SubNoteSkill, foreachNote)
   for _, nNoteId in ipairs(tbNote) do
-    local nCount = self.mapNoteCur[nNoteId] or 0
+    local nCount = (self.mapNoteCur[nNoteId] or 0) + (self.mapNoteSub[nNoteId] or 0)
     mapNote[nNoteId] = nCount
   end
   EventManager.Hit(EventId.OpenPanel, PanelId.NoteSkillInfo, mapNote)
@@ -320,12 +438,40 @@ function BuildModifierNoteCtrl:OnBtnClick_Repair()
     nTotalCount = nTotalCount + nCount
   end
   EventManager.Hit("BuildModifier_GridRangeChange", nTotalCount)
-  self._mapNode.goSkillList:Refresh(self._panel.mapDisc, self.mapNoteCur)
+  self:RefreshNoteShow()
+  self._mapNode.goSkillList:Refresh(self._panel.mapDisc, self.mapNoteShow)
   self:SetApplyButton()
   self:RefreshMusicSkillList()
   self:SetNoteHint()
   self:RefreshNoteCountShow()
   self:SetBtnRepair()
+end
+
+function BuildModifierNoteCtrl:OnBtnClick_Recycle()
+  local function ConfirmCallback()
+    for key, _ in pairs(self.mapNoteCur) do
+      self.mapNoteCur[key] = 0
+    end
+    self:RefreshNoteShow()
+    EventManager.Hit("BuildModifier_GridRangeChange", 0)
+    self._mapNode.goSkillList:OnNoteChange()
+    self:SetApplyButton()
+    self:RefreshMusicSkillList()
+    self:SetNoteHint()
+    self:RefreshNoteCountShow()
+    self:SetBtnRepair()
+  end
+  
+  local function cancelCallback()
+  end
+  
+  local msg = {
+    nType = AllEnum.MessageBox.Confirm,
+    sContent = ConfigTable.GetUIText("BuildGenerator_NoteClearHint"),
+    callbackConfirm = ConfirmCallback,
+    callbackCancel = cancelCallback
+  }
+  EventManager.Hit(EventId.OpenMessageBox, msg)
 end
 
 return BuildModifierNoteCtrl

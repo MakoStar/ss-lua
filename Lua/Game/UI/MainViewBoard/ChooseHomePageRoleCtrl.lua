@@ -1138,7 +1138,6 @@ function ChooseHomePageRoleCtrl:OnEvent_GuideChangeCharShowOrder()
 end
 
 function ChooseHomePageRoleCtrl:OnBtn_BGM()
-  EventManager.Hit(EventId.OpenPanel, PanelId.MainViewDiscPanel)
 end
 
 return ChooseHomePageRoleCtrl

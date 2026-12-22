@@ -5,6 +5,8 @@ function PlayerDormData:Init()
   self.nMaxInteractionCount = ConfigTable.GetConfigNumber("DormRoleInteractionMaxNum")
   self.nMaxGiftSendCount = tonumber(ConfigTable.GetConfigNumber("AffinityGiftSendCount"))
   self.nMaxRoleGiftSendCount = ConfigTable.GetConfigNumber("DormRoleAffinityGiftDailyNum")
+  self.FBossId = ConfigTable.GetConfigNumber("DormWomenMoWangId")
+  self.MBossId = ConfigTable.GetConfigNumber("DormMenMoWangId")
   self.mapDormRoomInfo = {}
   self.mapFurnitureBag = {}
   self.mapPresetData = {}
@@ -15,6 +17,10 @@ function PlayerDormData:Init()
   self.tbInteractionRoleIds = {}
   self.mapFriendDetail = {}
   self.mapAffinityGiftRoleCount = {}
+  self.mapCharSkin = {}
+  self.mapTempFurnitureCount = {}
+  self.mapDormScene = {}
+  self.mapDormBossSkin = {}
   self.bHasRoomData = false
   self.bHasBagData = false
   self.nPresetCount = 0
@@ -117,6 +123,9 @@ function PlayerDormData:GetRoomInfo(callback)
       if self.mapDromBaseInfo.DormName == "@" then
         self.mapDromBaseInfo.DormName = ""
       end
+      for index, value in ipairs(self.mapDromBaseInfo.RoleSkinList) do
+        self.mapCharSkin[value.RoleId] = value.SkinId
+      end
       self.tbAchievementIds = {}
       self.mapAchievementCompleteTime = {}
       for _, achievementInfo in ipairs(self.mapDromBaseInfo.AchievementList) do
@@ -164,6 +173,41 @@ function PlayerDormData:GetBagInfo(callback)
     
     HttpNetHandler.SendMsg(NetMsgId.Id.dorm_bag_list_req, {}, nil, NetCallback)
   end
+end
+
+function PlayerDormData:GetRoomName(nRoomId)
+  if not self.bHasRoomData then
+    return ""
+  end
+  local ret
+  if self.mapDormRoomInfo ~= nil and self.mapDormRoomInfo[nRoomId] ~= nil then
+    ret = self.mapDormRoomInfo[nRoomId].RoomName
+  end
+  if ret == nil or ret == "" then
+    local mapRoomConfig = ConfigTable.GetData("DormRoom", nRoomId)
+    if mapRoomConfig ~= nil then
+      ret = mapRoomConfig.DefaultName
+    end
+  end
+  return ret
+end
+
+function PlayerDormData:GetRoomScene(nRoomId)
+  if not self.bHasRoomData then
+    return 0
+  end
+  local ret = 0
+  if self.mapDormRoomInfo ~= nil and self.mapDormRoomInfo[nRoomId] ~= nil then
+    ret = self.mapDormRoomInfo[nRoomId].RoomScene
+  end
+  return ret
+end
+
+function PlayerDormData:GetRoomUnlock(nRoomId)
+  if not self.bHasRoomData then
+    return false
+  end
+  return self.mapDormRoomInfo[nRoomId] ~= nil
 end
 
 function PlayerDormData:CacheFurnitureChange(tbData)
@@ -351,7 +395,7 @@ function PlayerDormData:SetDefaultFurnitureList(nDefaultId)
   if mapLayoutCfgData ~= nil then
     local nLayoutFurnitrueCount = mapLayoutCfgData.FurnitureCount
     for i = 1, nLayoutFurnitrueCount do
-      local nLayoutId = nDefaultId * 100 + i
+      local nLayoutId = 100 <= i and nDefaultId * 1000 + i or nDefaultId * 100 + i
       local mapLayoutData = ConfigTable.GetData("DormRoomLayout", nLayoutId)
       if mapLayoutData ~= nil then
         table.insert(ret, {
@@ -650,13 +694,18 @@ function PlayerDormData:DormGetFriendInfoByUid(nUid)
   return (clone(self.mapFriendDetail[nUid]))
 end
 
-function PlayerDormData:DormGetFriendVisitData(nUid, DormRoomId, callback)
+function PlayerDormData:DormGetFriendVisitData(nUid, callback)
   local function NetCallback(_, msgData)
     if self.CachedFriendData[nUid] == nil then
       self.CachedFriendData[nUid] = {}
     end
     if self.CachedFriendData[nUid].mapDormDetail == nil then
       self.CachedFriendData[nUid].mapDormDetail = {}
+    end
+    self.CachedFriendData[nUid].RoleSkinList = msgData.RoleSkinList
+    self.CachedFriendData[nUid].DefaultRoomId = msgData.DefaultRoomId
+    if self.CachedFriendData[nUid].DefaultRoomId == nil or self.CachedFriendData[nUid].DefaultRoomId == 0 then
+      self.CachedFriendData[nUid].DefaultRoomId = 701001
     end
     for _, mapDormRoomInfo in ipairs(msgData.DormList) do
       if mapDormRoomInfo.FurnitureList == nil or #mapDormRoomInfo.FurnitureList == 0 then
@@ -676,12 +725,12 @@ function PlayerDormData:DormGetFriendVisitData(nUid, DormRoomId, callback)
     end
   end
   
-  if self.CachedFriendData[nUid] ~= nil and self.CachedFriendData[nUid].expire ~= nil and self.CachedFriendData[nUid].expire > CS.ClientManager.Instance.serverTimeStamp and self.CachedFriendData[nUid].mapDormDetail ~= nil and self.CachedFriendData[nUid].mapDormDetail[DormRoomId] ~= nil then
+  if self.CachedFriendData[nUid] ~= nil and self.CachedFriendData[nUid].expire ~= nil and self.CachedFriendData[nUid].expire > CS.ClientManager.Instance.serverTimeStamp and self.CachedFriendData[nUid].mapDormDetail ~= nil then
     if type(callback) == "function" and callback ~= nil then
       callback(clone(self.CachedFriendData[nUid]))
     end
   else
-    local msg = {FriendId = nUid, DormRoomId = DormRoomId}
+    local msg = {FriendId = nUid}
     HttpNetHandler.SendMsg(NetMsgId.Id.dorm_friend_visit_req, msg, nil, NetCallback)
   end
 end
@@ -770,7 +819,7 @@ function PlayerDormData:DormUpdatePresetName(nBuildId, sName, callback)
   HttpNetHandler.SendMsg(NetMsgId.Id.dorm_update_preset_name_req, msg, nil, NetCallback)
 end
 
-function PlayerDormData:DormSetRoomScene(nRoomId, nScene, callback)
+function PlayerDormData:DormSetRoomScene(nScene, nRoomId, callback)
   local function NetCallback()
     if self.mapDormRoomInfo[nRoomId] ~= nil then
       self.mapDormRoomInfo[nRoomId].RoomScene = nScene
@@ -780,8 +829,60 @@ function PlayerDormData:DormSetRoomScene(nRoomId, nScene, callback)
     end
   end
   
-  local msg = {Value = nScene, Version = nRoomId}
+  local msg = {
+    DormSceneList = {
+      {RoomId = nRoomId, SceneId = nScene}
+    }
+  }
   HttpNetHandler.SendMsg(NetMsgId.Id.dorm_set_room_scene_req, msg, nil, NetCallback)
+end
+
+function PlayerDormData:GetDefaultRoomId()
+  local nId = self.mapDromBaseInfo ~= nil and self.mapDromBaseInfo.DefaultRoomId or nil
+  if nId == nil or nId == 0 then
+    return 701001
+  end
+  return nId
+end
+
+function PlayerDormData:DormSetDefaultRoom(nRoomId, callback)
+  if self.bHasRoomData and not self:GetRoomUnlock(nRoomId) then
+    return
+  end
+  
+  local function NetCallback()
+    if self.mapDromBaseInfo ~= nil then
+      self.mapDromBaseInfo.DefaultRoomId = nRoomId
+    end
+    EventManager.Hit("DormSetDefaultRoomSuc", nRoomId)
+    if type(callback) == "function" then
+      callback()
+    end
+  end
+  
+  local msg = {RoomId = nRoomId}
+  HttpNetHandler.SendMsg(NetMsgId.Id.dorm_set_default_room_req, msg, nil, NetCallback)
+end
+
+function PlayerDormData:DormFurnitureBuildDec(nOperationType, tbItems, callback)
+  local function NetCallback(_, mapMainData)
+    EventManager.Hit("DormFurnitureBuildDecSuc", nOperationType, tbItems)
+    
+    if type(callback) == "function" then
+      callback(mapMainData)
+    end
+  end
+  
+  local msg = {ItemInfo = tbItems, OperationType = nOperationType}
+  HttpNetHandler.SendMsg(NetMsgId.Id.dorm_furniture_build_dec_req, msg, nil, NetCallback)
+end
+
+function PlayerDormData:DormFurnitureBuild(tbItems, callback)
+  self:DormFurnitureBuildDec(0, tbItems, callback)
+end
+
+function PlayerDormData:DormFurnitureDecompose(tbItems, callback)
+  self:DormFurnitureBuildDec(1, tbItems, callback)
 end
 
 function PlayerDormData:CheckRoleSendGift(nRoleId)
@@ -959,7 +1060,10 @@ function PlayerDormData:UnlockRoom(nRoomId)
 end
 
 function PlayerDormData:GetDormCharSkin(nRoleId)
-  return nRoleId * 100 + 1
+  if not self.bHasRoomData then
+    return nRoleId * 100 + 1
+  end
+  return self.mapCharSkin[nRoleId] or nRoleId * 100 + 1
 end
 
 function PlayerDormData:UpdateLikeInfo(callback)
@@ -1058,6 +1162,96 @@ function PlayerDormData:SetNewRoomLocalData()
   LocalData.SetPlayerLocalData(sKey, sData)
 end
 
+function PlayerDormData:UpdateSceneData(nSceneId, bUnlock)
+  self.mapDormScene[nSceneId] = bUnlock
+end
+
+function PlayerDormData:UpdateSkinData(nSkinId, nUnlock)
+  self.mapDormBossSkin[nSkinId] = 0 < nUnlock
+end
+
+function PlayerDormData:GetSceneUnlock(nSceneId)
+  if self.mapDormScene[nSceneId] == nil then
+    return false
+  end
+  local nUnlock = self.mapDormScene[nSceneId]
+  return nUnlock == 1
+end
+
+function PlayerDormData:GetSkinUnlock(nSkinId)
+  local mapSkinCfg = ConfigTable.GetData("DormRoleSkin", nSkinId)
+  if mapSkinCfg ~= nil then
+    local nUnlockChar = mapSkinCfg.UnlockChar
+    if nUnlockChar == self.FBossId or nUnlockChar == self.MBossId then
+      if mapSkinCfg.GroupId == 1 then
+        return true
+      end
+      if self.mapDormBossSkin[nSkinId] == nil then
+        return false
+      end
+      return self.mapDormBossSkin[nSkinId]
+    else
+      local bUnlock = PlayerData.CharSkin:CheckSkinUnlock(nSkinId)
+      return bUnlock
+    end
+  end
+  return false
+end
+
+function PlayerDormData:SetCharSkin(nCharId, nSkinId, callback)
+  local msg = {RoleId = nCharId, SkinId = nSkinId}
+  
+  local function netCallback()
+    self.mapCharSkin[nCharId] = nSkinId
+    if nCharId == self.FBossId then
+      local mapSkinCfg = ConfigTable.GetData("DormRoleSkin", nSkinId)
+      if mapSkinCfg ~= nil then
+        local nGroupId = mapSkinCfg.GroupId
+        local nSkinIdOther = self.MBossId * 100 + nGroupId
+        self.mapCharSkin[self.MBossId] = nSkinIdOther
+      end
+    end
+    if nCharId == self.MBossId then
+      local mapSkinCfg = ConfigTable.GetData("DormRoleSkin", nSkinId)
+      if mapSkinCfg ~= nil then
+        local nGroupId = mapSkinCfg.GroupId
+        local nSkinIdOther = self.FBossId * 100 + nGroupId
+        self.mapCharSkin[self.FBossId] = nSkinIdOther
+      end
+    end
+    if callback ~= nil then
+      callback()
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.dorm_role_skin_wear_req, msg, nil, netCallback)
+end
+
+function PlayerDormData:GetDormFurnitureCount(nId, callback)
+  if self.bHasBagData == true then
+    local nCount = self.mapFurnitureBag[nId] or 0
+    if type(callback) == "function" then
+      callback(nCount)
+    end
+  elseif self.mapTempFurnitureCount[nId] == nil then
+    local function netCallback(_, msgData)
+      self.mapTempFurnitureCount[nId] = msgData.Qty
+      
+      if type(callback) == "function" then
+        callback(self.mapTempFurnitureCount[nId])
+      end
+    end
+    
+    local mapMsg = {Value = nId}
+    HttpNetHandler.SendMsg(NetMsgId.Id.dorm_get_furniture_num_req, mapMsg, nil, netCallback)
+  else
+    local nCount = self.mapTempFurnitureCount[nId]
+    if type(callback) == "function" then
+      callback(nCount)
+    end
+  end
+end
+
 function PlayerDormData:RefreshRedDotReward()
   if not self.bHasRoomData then
     return
@@ -1084,7 +1278,8 @@ function PlayerDormData:RefreshRedDotFurnitureReward()
     local nCount = mapRewardCfg.FurnitureCount
     local nTempCount = {}
     for i = 1, nCount do
-      local mapLayoutCfgData = ConfigTable.GetData("DormRoomLayout", nLayoutId * 100 + i)
+      local nRoomLayoutId = 100 <= i and nLayoutId * 1000 + i or nLayoutId * 100 + i
+      local mapLayoutCfgData = ConfigTable.GetData("DormRoomLayout", nRoomLayoutId)
       if mapLayoutCfgData ~= nil then
         if nTempCount[mapLayoutCfgData.FurnitureId] == nil then
           nTempCount[mapLayoutCfgData.FurnitureId] = 0

@@ -88,7 +88,7 @@ function LoginRewardCtrl:RefreshRewardList()
       local mapReward = tbRewardList[k]
       v.gameObject:SetActive(mapReward ~= nil)
       if mapReward ~= nil then
-        v:SetRewardItem(k, mapReward, k == nMaxDay, nReceiveDay == nActual and k == nActual + 1)
+        v:SetRewardItem(k, mapReward, k == nMaxDay, nReceiveDay == nActual and k == nActual + 1, self.dayNumSprite)
         for i = 1, 3 do
           local nTid = mapReward["RewardId" .. i]
           local nCount = mapReward["Qty" .. i]
@@ -99,6 +99,10 @@ function LoginRewardCtrl:RefreshRewardList()
       end
     end
   end
+end
+
+function LoginRewardCtrl:SetDayNumSprite(dayNumSprite)
+  self.dayNumSprite = dayNumSprite
 end
 
 function LoginRewardCtrl:RefreshDetail()

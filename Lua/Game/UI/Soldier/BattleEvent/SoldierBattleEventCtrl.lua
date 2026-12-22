@@ -53,6 +53,7 @@ SoldierBattleEventCtrl._mapEventConfig = {
   SoldierSelectEventBattle = "OnEvent_SoldierSelectEventBattle",
   SoldierShowBattleEventPanel = "OnEvent_ShowBattleEventPanel",
   SoldierStrategySelect = "OnEvent_SoldierStrategySelect",
+  SoldierStrategyReRoll = "OnEvent_SoldierStrategyReRoll",
   SoldierRecommendPanel_Open = "HidePanel",
   SoldierRecommendPanel_Close = "ShowPanel",
   SoldierHandbookPanel_Open = "HidePanel",
@@ -61,7 +62,7 @@ SoldierBattleEventCtrl._mapEventConfig = {
 SoldierBattleEventCtrl._mapRedDotConfig = {}
 
 function SoldierBattleEventCtrl:Awake()
-  self.tbStrategyCardData = nil
+  self.mapSelectCardData = nil
   self.bSkipEvent = false
   local tbParams = self:GetPanelParam()
   if tbParams ~= nil and 0 < #tbParams then
@@ -79,7 +80,7 @@ function SoldierBattleEventCtrl:OnEnable()
 end
 
 function SoldierBattleEventCtrl:OnDisable()
-  self.tbStrategyCardData = nil
+  self.mapSelectCardData = nil
 end
 
 function SoldierBattleEventCtrl:GetAddBattleEventList()
@@ -118,15 +119,22 @@ function SoldierBattleEventCtrl:RefreshBattleEventList()
 end
 
 function SoldierBattleEventCtrl:RefreshStrategyCard()
-  if self.tbStrategyCardData == nil then
+  if self.mapSelectCardData == nil then
     return
   end
+  local tbStrategyCardData = self.mapSelectCardData.tbCards
+  local tbReRoll = self.mapSelectCardData.tbReRoll or {}
   self._mapNode.goSelectBattle.gameObject:SetActive(false)
   self._mapNode.goSelectCard.gameObject:SetActive(true)
   for k, v in ipairs(self._mapNode.StrategyItem) do
+    local bReRoll = tbReRoll[k]
+    if bReRoll == nil then
+      bReRoll = false
+    end
     local tbItem = {
-      id = self.tbStrategyCardData[k],
-      index = k
+      id = tbStrategyCardData[k],
+      index = k,
+      bReRoll = bReRoll
     }
     v:SetCharTipsRoot(v.gameObject.transform)
     v:SetItemData(tbItem)
@@ -203,7 +211,7 @@ function SoldierBattleEventCtrl:OnBtnClick_Guide()
 end
 
 function SoldierBattleEventCtrl:OnSoldierEnterCardSelect()
-  self.tbStrategyCardData = PlayerData.SoldierData:GetCurLevelData():GetSelectCardData()
+  self.mapSelectCardData = PlayerData.SoldierData:GetCurLevelData():GetSelectCardData()
   self:RefreshStrategyCard()
 end
 
@@ -222,6 +230,11 @@ end
 
 function SoldierBattleEventCtrl:OnEvent_SoldierStrategySelect(nIndex, nCardId)
   self:OnItemSelected(nIndex, nCardId)
+end
+
+function SoldierBattleEventCtrl:OnEvent_SoldierStrategyReRoll()
+  self._nSelectedIndex = 0
+  self._nSelectedCardId = -1
 end
 
 return SoldierBattleEventCtrl

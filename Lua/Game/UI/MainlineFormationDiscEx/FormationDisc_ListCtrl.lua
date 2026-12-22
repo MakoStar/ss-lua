@@ -62,6 +62,7 @@ function FormationDisc_ListCtrl:Awake()
   self.tbDiscIdMain = {}
   self.tbDiscIdSub = {}
   self.tbGridCtrl = {}
+  self.mapPresetDisc = {}
   self.bOpen = false
 end
 
@@ -117,8 +118,18 @@ function FormationDisc_ListCtrl:SortDisc()
   UTILS.SortByPriority(self.tbSortedDisc, {
     AllEnum.DiscSortField[self.tbSortCfg.nSortType]
   }, PlayerData.Disc:GetDiscSortField(), self.tbSortCfg.bOrder)
-  local tbMoveToFront = self._panel.nListType == 2 and self.selectSubDiscIdList or self.selectMainDiscIdList
+  local tbSelectFront = self._panel.nListType == 2 and self.selectSubDiscIdList or self.selectMainDiscIdList
   local tbMoveToBack = self._panel.nListType == 2 and self.selectMainDiscIdList or self.selectSubDiscIdList
+  local tbMoveToFront = {}
+  for _, v in ipairs(tbSelectFront) do
+    table.insert(tbMoveToFront, v)
+  end
+  for _, v in ipairs(self.tbSortedDisc) do
+    local bSelected = table.indexof(self.tbMainDisc, v.nId) > 0 or table.indexof(self.tbSubDisc, v.nId) > 0
+    if not bSelected and self:IsPresetDisc(v.nId) then
+      table.insert(tbMoveToFront, v)
+    end
+  end
   self.tbSortedDisc = self:MoveElementsToFront(self.tbSortedDisc, tbMoveToFront)
   self.tbSortedDisc = self:MoveElementsToBack(self.tbSortedDisc, tbMoveToBack)
   for i = 1, #self.tbSortedDisc do
@@ -219,6 +230,7 @@ function FormationDisc_ListCtrl:OpenList(nType, tbMainDisc, tbSubDisc, nSubCount
   self.tbBeforeMain = tbMainDisc
   self.tbBeforeSub = tbSubDisc
   self.nSubCount = nSubCount
+  self:InitPresetDisc()
   self._panel.nListType = nType
   local sKey = self._panel.nListType == 1 and "DiscFormation_SwitchSub" or "DiscFormation_SwitchMain"
   NovaAPI.SetTMPText(self._mapNode.txtSwitchSub, ConfigTable.GetUIText(sKey))
@@ -249,6 +261,28 @@ function FormationDisc_ListCtrl:OpenList(nType, tbMainDisc, tbSubDisc, nSubCount
     end
   end
   self:Refresh()
+end
+
+function FormationDisc_ListCtrl:InitPresetDisc()
+  self.mapPresetDisc = {}
+  local nPreselectionId = PlayerData.Team:GetTeamPreselectionId(self._panel.nTeamIndex)
+  if nPreselectionId == nil or nPreselectionId == 0 then
+    return
+  end
+  local mapPreselection = PlayerData.PotentialPreselection:GetPreselectionById(nPreselectionId)
+  if mapPreselection == nil or mapPreselection.tbDisc == nil then
+    return
+  end
+  for i = 1, 6 do
+    local nDiscId = mapPreselection.tbDisc[i]
+    if nDiscId ~= nil and nDiscId ~= 0 then
+      self.mapPresetDisc[nDiscId] = i <= 3 and 1 or 2
+    end
+  end
+end
+
+function FormationDisc_ListCtrl:IsPresetDisc(nDiscId)
+  return self.mapPresetDisc[nDiscId] == self._panel.nListType
 end
 
 function FormationDisc_ListCtrl:SyncFormation()
@@ -369,7 +403,7 @@ function FormationDisc_ListCtrl:OnGridRefresh(goGrid, nIdx)
   if mapDisc == nil then
     return
   end
-  self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId))
+  self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId), self:IsPresetDisc(mapDisc.nId))
 end
 
 function FormationDisc_ListCtrl:OnGridBtnClick(goGrid, nIdx)
@@ -411,7 +445,7 @@ function FormationDisc_ListCtrl:OnGridBtnClick(goGrid, nIdx)
           end
         end
         local nInstanceId = goGrid:GetInstanceID()
-        self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId))
+        self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId), self:IsPresetDisc(mapDisc.nId))
         EventManager.Hit("DiscFormation_GridClick", self.tbMainDisc, self.tbSubDisc)
       end
       
@@ -460,7 +494,7 @@ function FormationDisc_ListCtrl:OnGridBtnClick(goGrid, nIdx)
           end
         end
         local nInstanceId = goGrid:GetInstanceID()
-        self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId))
+        self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId), self:IsPresetDisc(mapDisc.nId))
         EventManager.Hit("DiscFormation_GridClick", self.tbMainDisc, self.tbSubDisc)
       end
       
@@ -500,7 +534,7 @@ function FormationDisc_ListCtrl:OnGridBtnClick(goGrid, nIdx)
     end
   end
   local nInstanceId = goGrid:GetInstanceID()
-  self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId))
+  self.tbGridCtrl[nInstanceId]:OnGridRefresh(mapDisc, self.mapNoteNeed, self.mapNoteCur, self._panel.nListType, table.indexof(self.tbMainDisc, mapDisc.nId), table.indexof(self.tbSubDisc, mapDisc.nId), self:IsPresetDisc(mapDisc.nId))
   EventManager.Hit("DiscFormation_GridClick", self.tbMainDisc, self.tbSubDisc)
 end
 

@@ -10,6 +10,10 @@ GingerbreadHandbookCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Close"
   },
+  btnClose1 = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Close"
+  },
   sv = {
     sNodeName = "srDiscList",
     sComponentName = "LoopScrollView"
@@ -83,7 +87,11 @@ function GingerbreadHandbookCtrl:UpdateDetail()
   local sPath = orderedFormat(assetPath, self.nActId)
   self:SetPngSprite(self._mapNode.det_ImageIcon, sPath .. cfg.Icon)
   self._mapNode.det_ImageUnlock.gameObject:SetActive(nCount == 0)
-  NovaAPI.SetTMPText(self._mapNode.txtTitle, cfg.Name)
+  if nCount == 0 then
+    NovaAPI.SetTMPText(self._mapNode.txtTitle, ConfigTable.GetUIText("Gingerbread_Locked"))
+  else
+    NovaAPI.SetTMPText(self._mapNode.txtTitle, cfg.Name)
+  end
   NovaAPI.SetTMPText(self._mapNode.txtNum, orderedFormat(ConfigTable.GetUIText("GingerbreadHandbook_Get"), nCount))
   self._mapNode.ImageDetails.gameObject:SetActive(0 < nCount)
   self._mapNode.ImgEmpty.gameObject:SetActive(nCount == 0)

@@ -78,7 +78,7 @@ end
 
 function ImportPreselectionCtrl:OnBtnClick_Confirm(btn)
   local sCode = NovaAPI.GetTMPInputFieldText(self._mapNode.input)
-  local tbPotential = PlayerData.PotentialPreselection:UnPackPotentialData(sCode)
+  local tbPotential, mapDiscData = PlayerData.PotentialPreselection:UnPackShareCode(sCode)
   if tbPotential == nil then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Import_Error"))
     return
@@ -92,7 +92,7 @@ function ImportPreselectionCtrl:OnBtnClick_Confirm(btn)
   
   local sName = ConfigTable.GetUIText("Potential_Preselection_Name_Init")
   local bPreference = false
-  PlayerData.PotentialPreselection:SendImportPotential(sName, bPreference, tbPotential, callback)
+  PlayerData.PotentialPreselection:SendImportPotential(sName, bPreference, tbPotential, callback, mapDiscData)
 end
 
 return ImportPreselectionCtrl

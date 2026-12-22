@@ -460,7 +460,7 @@ function DormContactBtnListCtrl:DormContactBtnClick(nEntityId, nType, nDataId)
   if nType == 0 then
     NovaAPI.DispatchEventWithData("DORM_LUA_SELECT_ACTOR_CALLBACK", nil, {nEntityId})
     self:EnterCharActive(nEntityId)
-  elseif nType == 1 then
+  elseif nType == 1 or nType == 3 or nType == 4 then
     NovaAPI.DispatchEventWithData("BUTTON_DORM_INTERACTIVE_HUD", nil, {nEntityId, nType})
   else
     EventManager.Hit("FurnitureFunctionBtnClick", nEntityId, nDataId)

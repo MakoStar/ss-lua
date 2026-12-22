@@ -827,7 +827,9 @@ AllEnum.SideBaner = {
   DictionaryReward = 2,
   DictionaryEntry = 3,
   Favour = 4,
-  Item = 5
+  Item = 5,
+  Clue = 6,
+  Clue_ex = 7
 }
 AllEnum.RMBOrderType = {Mall = 1, BattlePass = 2}
 AllEnum.AvgLogType = {
@@ -1333,7 +1335,8 @@ AllEnum.ChooseOptionCfg = {
 AllEnum.OptionType = {
   Char = 1,
   Disc = 2,
-  Equipment = 3
+  Equipment = 3,
+  BGM = 4
 }
 AllEnum.RewardType = {
   First = 1,
@@ -1362,7 +1365,8 @@ AllEnum.RegionBossFormationType = {
   ActivityStory = 13,
   JointDrill_2 = 14,
   TraceHunt = 15,
-  ScoreBoss_GM = 16
+  ScoreBoss_GM = 16,
+  Training = 17
 }
 AllEnum.EnergyPanelType = {
   Main = 1,
@@ -1649,7 +1653,8 @@ AllEnum.SoldierHandbookType = {
   Partner = 2,
   Boss = 3,
   StrategyCard = 4,
-  End = 5
+  End = 5,
+  Equip = 6
 }
 AllEnum.SoliderNoteTypeCfg = {
   [GameEnum.soldierNodeType.Event] = {
@@ -1787,23 +1792,27 @@ AllEnum.SoldierTechBattleEffect = {
   [GameEnum.SoldierTechBattleEffect.SkillFinalDamageUp] = {
     sIcon = "Icon/SoldierPartnerAttrIcon/Soldier_00_PartnerAttr_SkillDmg",
     sLanguageId = "Soldier_Tech_Node_SkillFinalDamageUp"
+  },
+  [GameEnum.SoldierTechBattleEffect.NormalDamageUp] = {
+    sIcon = "Icon/SoldierPartnerAttrIcon/Soldier_00_PartnerAttr_NormalDmg",
+    sLanguageId = "Soldier_Tech_Node_NormalDamageUp"
   }
 }
 AllEnum.SoldierBossSkillType = {
   [GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_1] = {
-    sIcon = "",
+    sIcon = "zs_soldierplayer_skill_text_1",
     sLanguageId = "Soldier_RoleSkillType_1"
   },
   [GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_2] = {
-    sIcon = "",
+    sIcon = "zs_soldierplayer_skill_text_1",
     sLanguageId = "Soldier_RoleSkillType_2"
   },
   [GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_3] = {
-    sIcon = "",
+    sIcon = "zs_soldierplayer_skill_text_2",
     sLanguageId = "Soldier_RoleSkillType_3"
   },
   [GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_4] = {
-    sIcon = "",
+    sIcon = "zs_soldierplayer_skill_text_2",
     sLanguageId = "Soldier_RoleSkillType_4"
   }
 }
@@ -1831,6 +1840,11 @@ AllEnum.SoldierPersonalityDB = {
   [GameEnum.SoldierRolePersonality.Personality_Intuition] = "UI/Soldier/SpriteAtlas/Event/db_soldier_common_event_3",
   [GameEnum.SoldierRolePersonality.Personality_Chaos] = "UI/Soldier/SpriteAtlas/Event/db_soldier_common_event_4"
 }
+AllEnum.StarTowerNoteRuleMode = {
+  Prefer = 1,
+  Discount = 2,
+  Avoid = 3
+}
 AllEnum.StarTowerAutoDecisionSettings = {
   AutoDecisionEnable = 0,
   PresetFirstSwitch = 10101,
@@ -1838,6 +1852,8 @@ AllEnum.StarTowerAutoDecisionSettings = {
   PotentialSort = 10201,
   PotentialRerollSwitch = 10301,
   PotentialRerollCoinNumSelector = 10302,
+  PotentialLimit = 10303,
+  PotentialNoOverflow = 10304,
   ShopFirstChoose = 20101,
   ShopUpgradeDropdown = 20201,
   ShopSort = 20301,
@@ -1845,8 +1861,10 @@ AllEnum.StarTowerAutoDecisionSettings = {
   ShopCoinNumSelector = 20402,
   ShopFinalRerollSwitch = 20403,
   ShopFinalAllInSwitch = 20404,
+  ConsonantMusicalBuy = 20405,
   EventTendency = 30101,
-  EventSort = 30201
+  EventSort = 30201,
+  MusicalPriority = 40101
 }
 AllEnum.GuideType = {Dorm = 1, Soldier = 2}
 AllEnum.SoldierDiscAddType = {BuffCard = 1, TechNode = 2}
@@ -1858,7 +1876,11 @@ AllEnum.SoldierEventEffectRewardType = {
   Hp = "Hp",
   Card = "Card",
   CardEffect = "CardEffect",
-  LoseAllCoin = "LoseAllCoin"
+  LoseAllCoin = "LoseAllCoin",
+  EventEquipmentReward = "EventEquipmentReward",
+  EventItemReward = "EventItemReward",
+  EventExpReward = "EventExpReward",
+  EventFreeRefreshCountReward = "EventFreeRefreshCountReward"
 }
 AllEnum.PanelId_AnalysisPanel = {
   [21] = "CharList",
@@ -1884,4 +1906,29 @@ AllEnum.GingerbreadState = {
   Cooked = 2,
   AnimPlaying = 3
 }
+AllEnum.SoldierEndCondTextKey = {
+  [GameEnum.EndingCondition.FinalBossDefeated] = "Soldier_EndCond1",
+  [GameEnum.EndingCondition.FinalBossNotDefeated] = "Soldier_EndCond2",
+  [GameEnum.EndingCondition.GainCoin] = "Soldier_EndCond3",
+  [GameEnum.EndingCondition.OwnedSpecialItem] = "Soldier_EndCond4",
+  [GameEnum.EndingCondition.OwnedEquipment] = "Soldier_EndCond5",
+  [GameEnum.EndingCondition.UnlockEnding] = "Soldier_EndCond6"
+}
+AllEnum.SoldierEquipmentRarityIcon = {
+  [GameEnum.SoldierEquipRarity.White] = "Icon/SoldierOtherIcon/SoldierItemQuality_01",
+  [GameEnum.SoldierEquipRarity.Green] = "Icon/SoldierOtherIcon/SoldierItemQuality_02",
+  [GameEnum.SoldierEquipRarity.Blue] = "Icon/SoldierOtherIcon/SoldierItemQuality_03",
+  [GameEnum.SoldierEquipRarity.Purple] = "Icon/SoldierOtherIcon/SoldierItemQuality_04",
+  [GameEnum.SoldierEquipRarity.Gold] = "Icon/SoldierOtherIcon/SoldierItemQuality_05",
+  [GameEnum.SoldierEquipRarity.Color] = "Icon/SoldierOtherIcon/SoldierItemQuality_06"
+}
+AllEnum.SoldierHandbookEquipType = {Equip = 1, Item = 2}
+AllEnum.SoldierEquipTag = {
+  HoldLimit = "Soldier_Tag1",
+  IsRemovable = "Soldier_Tag2",
+  IsRebuildable = "Soldier_Tag3"
+}
+AllEnum.SoldierDragItemType = {Equip = 1, Reforge = 2}
+AllEnum.TrainingTimeType = {Unlimited = 1, Limited = 2}
+AllEnum.SoldierRewardItemId = {Exp = 2701006, FreeRefreshCnt = 2701007}
 return AllEnum

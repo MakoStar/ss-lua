@@ -1,6 +1,7 @@
 local ScoreBossRankingPlayerInfoCtrl = class("ScoreBossRankingPlayerInfoCtrl", BaseCtrl)
 ScoreBossRankingPlayerInfoCtrl._mapNodeConfig = {
   imgHead = {sComponentName = "Image"},
+  imgHeadFrame = {sComponentName = "Image"},
   imgIconRank = {sComponentName = "Image"},
   TMPPlayerLevel = {sComponentName = "TMP_Text"},
   TMPPlayerLevelTitle = {sComponentName = "TMP_Text"},
@@ -46,6 +47,11 @@ function ScoreBossRankingPlayerInfoCtrl:Refresh(mapSelfRanking)
   local nHeadId = PlayerData.Base:GetPlayerHeadId()
   local mapCfg = ConfigTable.GetData("PlayerHead", nHeadId)
   self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  local nHeadFrameId = PlayerData.Base:GetPlayerHeadFrameId()
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgHeadFrame, mapFrameCfg.Icon)
+  end
   local nPre, nSuf = PlayerData.Base:GetPlayerTitle()
   if nPre ~= 0 and nSuf ~= 0 then
     local sTitle = orderedFormat(ConfigTable.GetUIText("FriendPanel_PlayerTitle") or "", ConfigTable.GetData("Title", nPre).Desc, ConfigTable.GetData("Title", nSuf).Desc)

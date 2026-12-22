@@ -9,6 +9,7 @@ local coverScript = {
   [GameEnum.gachaStorageType.CharacterCardPool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_PermanentCharUp",
   [GameEnum.gachaStorageType.DiscCardPool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_PermanentDiscUp",
   [GameEnum.gachaStorageType.CharacterUpCardPool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_CharUp",
+  [GameEnum.gachaStorageType.CharacterUpCardSelectGuaranteePool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_SelectGuarantee",
   [GameEnum.gachaStorageType.DiscUpCardPool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_DiscUp",
   [GameEnum.gachaStorageType.BeginnerCardPool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_NewBie",
   [GameEnum.gachaStorageType.CharacterCardRewardPool] = "Game.UI.GachaEx.GachaCover.GachaCoverCtrl_PermanentCharReward"
@@ -1168,6 +1169,20 @@ function GachaCtrl:GetGachaItem(mapData, nStorageId, bGetFirstTenReward)
     return ret
   end
   
+  local tbExtraRewards = mapData.ExtraRewards or {}
+  local mapToken = tbExtraRewards[1]
+  local nDrawCount = #mapData.Cards
+  local mapTokenPerDraw
+  if mapToken and 0 < nDrawCount then
+    if mapToken.Qty % nDrawCount == 0 then
+      mapTokenPerDraw = {
+        Tid = mapToken.Tid,
+        Qty = mapToken.Qty / nDrawCount
+      }
+    else
+      printError("Gacha ExtraRewards quantity cannot be divided by draw count: " .. mapToken.Qty .. "/" .. nDrawCount)
+    end
+  end
   for nIdx, v in ipairs(mapData.Cards) do
     local tbAcReward = GetRewardItem(nIdx, v.Card.Tid)
     for _, mapReward in ipairs(tbAcReward) do
@@ -1178,7 +1193,8 @@ function GachaCtrl:GetGachaItem(mapData, nStorageId, bGetFirstTenReward)
       count = v.Card.Qty,
       rewardItem = v.Rewards,
       bNew = v.Card.bNew,
-      exItem = tbGiveItems
+      exItem = tbGiveItems,
+      tokenPerDraw = mapTokenPerDraw
     })
     local mapItem = ConfigTable.GetData_Item(v.Card.Tid)
     if mapItem ~= nil then
@@ -1189,7 +1205,7 @@ function GachaCtrl:GetGachaItem(mapData, nStorageId, bGetFirstTenReward)
         PlayerData.Talent:UpdateCharTalentRedDot(v.Card.Tid)
       end
     end
-    if v.Rewards ~= nil and #v.Rewards > 0 then
+    if v.Rewards ~= nil and 0 < #v.Rewards then
       for _, mapItem in ipairs(v.Rewards) do
         if mapRewardItem[mapItem.Tid] == nil then
           mapRewardItem[mapItem.Tid] = 0
@@ -1235,7 +1251,7 @@ function GachaCtrl:GetGachaItem(mapData, nStorageId, bGetFirstTenReward)
         mapItem.Qty = mapItem.Qty * nTimes
       end
     end
-    self._mapNode.GachaShowResult:ShowResult(tbReward, mapRewardItem, tbGiveItems)
+    self._mapNode.GachaShowResult:ShowResult(tbReward, mapRewardItem, tbGiveItems, tbExtraRewards)
   end
   
   EventManager.Add("GachaDragOpenDoor", self, OnGachaDragOpenDoor)
@@ -1246,7 +1262,7 @@ function GachaCtrl:GetGachaItem(mapData, nStorageId, bGetFirstTenReward)
   else
     WwiseManger.Instance:SetState("recruit_rarity", "transition")
     if nStorage == GameEnum.gachaStorageType.DiscCardPool or nStorage == GameEnum.gachaStorageType.DiscUpCardPool then
-      local sup = math.random(0, 2) > 1
+      local sup = 1 < math.random(0, 2)
       NovaAPI.PlayGachaDisc(self._mapNode.GachaOpenDoor, #mapData.Cards, rare, sup)
     else
       local sup = math.random(0, 100)

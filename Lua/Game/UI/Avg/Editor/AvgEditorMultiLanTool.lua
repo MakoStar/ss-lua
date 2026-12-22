@@ -832,7 +832,7 @@ function AvgEditorMultiLanTool:_Export_Text(tbLuaData)
       if v.param[6] == 1 and type(sContent) == "string" and sContent ~= "" then
         if self.nFromLanIdx == 1 then
           table.insert(tbExportData, {
-            "【id:" .. tostring(i) .. "】" .. "[常规选项] 主角沉思 组:%s" .. sGroupId,
+            "【id:" .. tostring(i) .. "】" .. "[常规选项] 主角沉思 组:" .. sGroupId,
             "",
             self:_ProcText(sContent, true),
             "",
@@ -845,7 +845,7 @@ function AvgEditorMultiLanTool:_Export_Text(tbLuaData)
           })
         else
           table.insert(tbExportData, {
-            "【id:" .. tostring(i) .. "】" .. "[常规选项] 主角沉思 组:%s" .. sGroupId,
+            "【id:" .. tostring(i) .. "】" .. "[常规选项] 主角沉思 组:" .. sGroupId,
             "",
             "",
             "",
@@ -1379,6 +1379,7 @@ function AvgEditorMultiLanTool:_Export_Text(tbLuaData)
         ""
       })
     elseif sCmdName == "NewCharIntro" then
+      local sIntro = self:_ProcText(v.param[3] or "", true)
       if self.nFromLanIdx == 1 then
         table.insert(tbExportData, {
           "【id:" .. tostring(i) .. "】" .. "新角登场-名字",
@@ -1395,7 +1396,7 @@ function AvgEditorMultiLanTool:_Export_Text(tbLuaData)
         table.insert(tbExportData, {
           "【id:" .. tostring(i) .. "】" .. "新角登场-介绍",
           "",
-          v.param[3],
+          sIntro,
           "",
           "",
           "",
@@ -1424,7 +1425,7 @@ function AvgEditorMultiLanTool:_Export_Text(tbLuaData)
           "",
           "",
           "",
-          v.param[3],
+          sIntro,
           "",
           "",
           ""
@@ -1459,6 +1460,129 @@ function AvgEditorMultiLanTool:_Export_Text(tbLuaData)
           ""
         })
       end
+    elseif sCmdName == "LoopChoiceBegin" then
+      sGroupId = v.param[1]
+      table.insert(tbExportData, {
+        "【id:" .. tostring(i) .. "】" .. string.format("----[全选选项] 开始 组:%s----", sGroupId),
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      })
+      local tbContent_F, tbContent_M
+      if self.nFromLanIdx == 1 then
+        tbContent_F = v.param[3]
+        tbContent_M = v.param[4]
+      else
+        tbContent_F = v.param[5]
+        tbContent_M = v.param[6]
+      end
+      for j, sContent_F in ipairs(tbContent_F) do
+        if type(sContent_F) == "string" and sContent_F ~= "" then
+          local sContent_M = tbContent_M[j]
+          if self.nFromLanIdx == 1 then
+            table.insert(tbExportData, {
+              "【id:" .. tostring(i) .. "】" .. string.format("[全选选项] 组:%s 选项:%d", sGroupId, j),
+              "",
+              self:_ProcText(sContent_F, true),
+              "",
+              self:_ProcText(sContent_M, true),
+              "",
+              "",
+              "",
+              "",
+              ""
+            })
+          else
+            table.insert(tbExportData, {
+              "【id:" .. tostring(i) .. "】" .. string.format("[全选选项] 组:%s 选项:%d", sGroupId, j),
+              "",
+              "",
+              "",
+              "",
+              "",
+              self:_ProcText(sContent_F, true),
+              "",
+              self:_ProcText(sContent_M, true),
+              ""
+            })
+          end
+        end
+      end
+      local sContentOS = v.param[11]
+      if type(sContentOS) == "string" and sContentOS ~= "" then
+        if self.nFromLanIdx == 1 then
+          table.insert(tbExportData, {
+            "【id:" .. tostring(i) .. "】" .. "[全选选项] 选择提示 组:" .. sGroupId,
+            "",
+            self:_ProcText(sContentOS, true),
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          })
+        else
+          table.insert(tbExportData, {
+            "【id:" .. tostring(i) .. "】" .. "[全选选项] 选择提示 组:" .. sGroupId,
+            "",
+            "",
+            "",
+            "",
+            "",
+            self:_ProcText(sContentOS, true),
+            "",
+            "",
+            ""
+          })
+        end
+      end
+    elseif sCmdName == "LoopChoiceJumpTo" then
+      table.insert(tbExportData, {
+        "【id:" .. tostring(i) .. "】" .. string.format("----[全选选项 跳入] 以下为组:%s 选项:%d 对应的演出----", v.param[1], v.param[2]),
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      })
+    elseif sCmdName == "LoopChoiceRollback" then
+      table.insert(tbExportData, {
+        "【id:" .. tostring(i) .. "】" .. string.format("----[全选选项 跳出] 若所有选项都已选过则跳至选项结束处，否则跳回选项开始处。 组:%s ----", v.param[1]),
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      })
+    elseif sCmdName == "LoopChoiceEnd" then
+      table.insert(tbExportData, {
+        "【id:" .. tostring(i) .. "】" .. string.format("----[全选选项 结束] 组:%s----", v.param[1]),
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+      })
     end
   end
   return tbExportData
@@ -1697,6 +1821,29 @@ function AvgEditorMultiLanTool:_Import_Text(tbTranslatedData, tbLuaData)
     elseif sCmdName == "SetWordTrans" then
       local rowData = func_GetTranslatedData()
       v.param[1] = self:_ProcText(func_GetColumn_H_D(rowData), false)
+    elseif sCmdName == "LoopChoiceBegin" then
+      nTranslatedDataIndex = nTranslatedDataIndex + 1
+      local tbContent = v.param[3]
+      for j, sContent in ipairs(tbContent) do
+        if type(sContent) == "string" and sContent ~= "" then
+          local rowData = func_GetTranslatedData()
+          v.param[3][j] = self:_ProcText(rowData[3], false)
+          v.param[4][j] = self:_ProcText(rowData[5], false)
+          v.param[5][j] = self:_ProcText(rowData[7], false)
+          v.param[6][j] = self:_ProcText(rowData[9], false)
+        end
+      end
+      local sContent = v.param[11]
+      if type(sContent) == "string" and sContent ~= "" then
+        local rowData = func_GetTranslatedData()
+        v.param[11] = self:_ProcText(func_GetColumn_H_D(rowData), false)
+      end
+    elseif sCmdName == "LoopChoiceJumpTo" then
+      nTranslatedDataIndex = nTranslatedDataIndex + 1
+    elseif sCmdName == "LoopChoiceRollback" then
+      nTranslatedDataIndex = nTranslatedDataIndex + 1
+    elseif sCmdName == "LoopChoiceEnd" then
+      nTranslatedDataIndex = nTranslatedDataIndex + 1
     end
   end
   return tbLuaData

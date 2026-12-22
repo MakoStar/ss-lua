@@ -183,7 +183,6 @@ function JointDrillRankingCtrl:OnEnable()
   self:RefreshRankList()
   self:RefreshSelfRank()
   self:SetEndTime()
-  self:InitRankReward()
 end
 
 function JointDrillRankingCtrl:OnDisable()

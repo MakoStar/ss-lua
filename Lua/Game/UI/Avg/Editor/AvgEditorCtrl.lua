@@ -517,7 +517,11 @@ function AvgEditorCtrl:PrepareConstCmdParamOptions()
         "SetPersonalityChoiceEnd",
         "IfTrue",
         "EndIf",
-        "GetEvidence"
+        "GetEvidence",
+        "LoopChoiceBegin",
+        "LoopChoiceJumpTo",
+        "LoopChoiceRollback",
+        "LoopChoiceEnd"
       }
     },
     {

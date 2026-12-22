@@ -1,12 +1,15 @@
 local PlayerSoldierData = class("PlayerSoldierData")
 local PlayerSoldierRecommendData = require("GameCore.Data.DataClass.Soldier.PlayerSoldierRecommendData")
 local PlayerSoldierTechnologyData = require("GameCore.Data.DataClass.Soldier.PlayerSoldierTechnologyData")
+local PlayerSoldierHandbookData = require("GameCore.Data.DataClass.Soldier.PlayerSoldierHandbookData")
 
 function PlayerSoldierData:Init()
   self.recommendData = PlayerSoldierRecommendData.new()
   self.technologyData = PlayerSoldierTechnologyData.new()
+  self.handbookData = PlayerSoldierHandbookData.new()
   self.recommendData:InitData()
   self.technologyData:InitData()
+  self.handbookData:InitData()
   self.nCurSelectSeasonId = 0
   self.nSeasonType = 0
   self.nRewardLv = 0
@@ -81,6 +84,150 @@ function PlayerSoldierData:InitConfig()
   end
   
   ForEachTableLine(ConfigTable.Get("SoldierCheckStageAddScore"), func_ForEach_SoldierCheckStageAddScore)
+  
+  local function func_ForEach_SoldierCharacter_InitRecommendEquip(mapLine)
+    CacheTable.SetData("_SoldierCharRecommendEquip", mapLine.Id, {})
+  end
+  
+  ForEachTableLine(ConfigTable.Get("SoldierCharacter"), func_ForEach_SoldierCharacter_InitRecommendEquip)
+  CacheTable.Set("_SoldierAffinityBadgeTid", {})
+  
+  local function func_ForEach_SoldierEquipment(mapLine)
+    local nPartnerType = mapLine.PartnerType or 0
+    if mapLine.EquipType == GameEnum.SoldierEquipType.AffinityBadge and 0 < nPartnerType then
+      local nBadgeTid = CacheTable.GetData("_SoldierAffinityBadgeTid", nPartnerType)
+      if nBadgeTid == nil or nBadgeTid > mapLine.Id then
+        CacheTable.SetData("_SoldierAffinityBadgeTid", nPartnerType, mapLine.Id)
+      end
+    end
+    if nil == CacheTable.GetData("_SoldierBaseEquipment", mapLine.BaseEquipId) then
+      CacheTable.SetData("_SoldierBaseEquipment", mapLine.BaseEquipId, {})
+    end
+    CacheTable.InsertData("_SoldierBaseEquipment", mapLine.BaseEquipId, mapLine.Id)
+    local tbRecommendCharIds = mapLine.RecommendCharIds
+    if type(tbRecommendCharIds) == "table" then
+      for _, nId in ipairs(tbRecommendCharIds) do
+        if ConfigTable.GetData("SoldierCharacter", nId) == nil then
+          printError("[SoldierCharTipsCtrl] SoldierCharacter 表找不到数据，id：" .. tostring(nId))
+        else
+          CacheTable.InsertData("_SoldierCharRecommendEquip", nId, mapLine.Id)
+        end
+      end
+    end
+  end
+  
+  ForEachTableLine(ConfigTable.Get("SoldierEquipment"), func_ForEach_SoldierEquipment)
+end
+
+function PlayerSoldierData:GetCharRecommendEquipList(nCharId)
+  return CacheTable.GetData("_SoldierCharRecommendEquip", nCharId) or {}
+end
+
+function PlayerSoldierData:IsCommonEquipType(nEquipId)
+  if nEquipId == nil or nEquipId == 0 then
+    printWarn("[PlayerSoldierData:IsCommonEquipType] 非法的 nEquipId：" .. tostring(nEquipId))
+    return nil
+  end
+  local mapCfg = ConfigTable.GetData("SoldierEquipment", nEquipId)
+  if mapCfg == nil then
+    printWarn("[PlayerSoldierData:IsCommonEquipType] SoldierEquipment 表找不到数据，id=" .. tostring(nEquipId))
+    return nil
+  end
+  if mapCfg.EquipType == nil then
+    printWarn("[PlayerSoldierData:IsCommonEquipType] SoldierEquipment 表 EquipType 字段缺失，id=" .. tostring(nEquipId))
+    return nil
+  end
+  return mapCfg.EquipType == GameEnum.SoldierEquipType.Common
+end
+
+function PlayerSoldierData:CheckEquipRecommendForChar(nEquipTid, nCharId)
+  if nEquipTid == nil or nCharId == nil then
+    return false
+  end
+  local cfg = ConfigTable.GetData("SoldierEquipment", nEquipTid)
+  if cfg == nil then
+    return false
+  end
+  if cfg.EquipType == GameEnum.SoldierEquipType.Common then
+    local tbTargets = CacheTable.GetData("_SoldierBaseEquipment", nEquipTid)
+    if tbTargets ~= nil then
+      for _, nTargetId in ipairs(tbTargets) do
+        if self:_IsEquipRecommendCharId(nTargetId, nCharId) then
+          return true
+        end
+      end
+    end
+    return false
+  end
+  return self:_IsEquipRecommendCharId(nEquipTid, nCharId)
+end
+
+function PlayerSoldierData:_IsEquipRecommendCharId(nEquipTid, nCharId)
+  local cfg = ConfigTable.GetData("SoldierEquipment", nEquipTid)
+  if cfg == nil or cfg.RecommendCharIds == nil then
+    return false
+  end
+  for _, nId in ipairs(cfg.RecommendCharIds) do
+    if nId == nCharId then
+      return true
+    end
+  end
+  return false
+end
+
+function PlayerSoldierData:GetRecommendDisplayEquipForChar(nEquipTid, nCharId, nChessUid, nEquipUid)
+  if nEquipTid == nil or nCharId == nil or nChessUid == nil or nChessUid == 0 then
+    return nil
+  end
+  local cfg = ConfigTable.GetData("SoldierEquipment", nEquipTid)
+  if cfg == nil then
+    return nil
+  end
+  local levelData = self:GetCurLevelData()
+  local bBaseEquip = cfg.EquipType == GameEnum.SoldierEquipType.Common
+  local nReplacedEquipUid = bBaseEquip and nEquipUid or nil
+  if levelData == nil or levelData:IsChessEquipFull(nChessUid) or not levelData:CanWearEquipTogether(nChessUid, nEquipTid, nReplacedEquipUid) then
+    return nil
+  end
+  local tbCandidates = {}
+  if bBaseEquip then
+    local tbTargets = CacheTable.GetData("_SoldierBaseEquipment", nEquipTid)
+    if tbTargets ~= nil then
+      for _, nTargetId in ipairs(tbTargets) do
+        if self:_IsEquipRecommendCharId(nTargetId, nCharId) and levelData:CanWearEquipTogether(nChessUid, nTargetId, nReplacedEquipUid) then
+          table.insert(tbCandidates, nTargetId)
+        end
+      end
+    end
+  elseif self:_IsEquipRecommendCharId(nEquipTid, nCharId) then
+    table.insert(tbCandidates, nEquipTid)
+  end
+  if #tbCandidates == 0 then
+    return nil
+  end
+  local mapEquipped = {}
+  for _, eq in ipairs(levelData:GetChessEquipDisplayList(nChessUid)) do
+    mapEquipped[eq.nTid] = true
+  end
+  local tbUnequipped = {}
+  local tbEquippedNonExclusive = {}
+  for _, nTid in ipairs(tbCandidates) do
+    if mapEquipped[nTid] then
+      local mapCfg = ConfigTable.GetData("SoldierEquipment", nTid)
+      if mapCfg ~= nil and not mapCfg.IsWearExclusive then
+        table.insert(tbEquippedNonExclusive, nTid)
+      end
+    else
+      table.insert(tbUnequipped, nTid)
+    end
+  end
+  if 0 < #tbUnequipped then
+    return tbUnequipped[math.random(#tbUnequipped)]
+  end
+  if 0 < #tbEquippedNonExclusive then
+    return tbEquippedNonExclusive[math.random(#tbEquippedNonExclusive)]
+  end
+  return nil
 end
 
 function PlayerSoldierData:UpdateSoldierState(mapMsgData)
@@ -120,6 +267,8 @@ function PlayerSoldierData:RequestSoldierSeasonInfo(callback)
     self.nRewardExp = netMsg.RewardExp
     self.nHighestChallengeId = netMsg.CurGradeChallengeId
     self.nGradeChallengeExp = netMsg.CurGradeExp
+    self:ApplyHandbookData(netMsg)
+    self.technologyData:ParseServerData(self.nCurSelectSeasonId, netMsg.TechTree)
     if self.nHighestChallengeId == nil or self.nHighestChallengeId == 0 then
       local nMinId = math.huge
       ForEachTableLine(ConfigTable.Get("SoldierGradeChallenge"), function(mapLine)
@@ -139,6 +288,35 @@ function PlayerSoldierData:RequestSoldierSeasonInfo(callback)
   HttpNetHandler.SendMsg(NetMsgId.Id.soldier_season_info_req, {
     Value = self.nCurSelectSeasonId
   }, nil, cb)
+end
+
+function PlayerSoldierData:GetSeasonTableIdByEnum(nSeasonEnum)
+  local nTableId
+  ForEachTableLine(ConfigTable.Get("SoldierSeason"), function(mapLine)
+    if mapLine.Season == nSeasonEnum then
+      nTableId = mapLine.Id
+    end
+  end)
+  return nTableId
+end
+
+function PlayerSoldierData:ApplyHandbookData(netMsg, nSeasonId)
+  if netMsg == nil then
+    return
+  end
+  self.handbookData:CacheHandbookConfig(nSeasonId)
+  self.handbookData:UpdateHandbookData(1, netMsg.EndingPlanHandbook)
+  self.handbookData:UpdateHandbookData(2, netMsg.EquipmentHandbook)
+  self.handbookData:UpdateHandbookData(3, netMsg.SpecialItemHandbook)
+end
+
+function PlayerSoldierData:OnHandbookDataNotify(mapMsgData)
+  local nSeasonId = self:GetSeasonTableIdByEnum(self.nGMHandbookSeason)
+  if nSeasonId == nil or nSeasonId == 0 then
+    nSeasonId = self:GetCurSelectSeasonId()
+  end
+  self:ApplyHandbookData(mapMsgData, nSeasonId)
+  self.bGMHandbookNotify = true
 end
 
 function PlayerSoldierData:EnterSoldier(nGradeChallengeId, callback)
@@ -231,7 +409,38 @@ function PlayerSoldierData:SendGiveUp(callback)
         nEndingId = netMsg.EndingId,
         nTotalCoinQty = netMsg.TotalCoinQty
       }
+      local mapData = {
+        bFinalBossSuccess = false,
+        tbSettle = tbSettle,
+        tbChess = {},
+        tbDamage = {},
+        nBossTemplateId = 0,
+        nHp = 0,
+        nCoin = 0,
+        tbCard = {},
+        nGradeChallengeId = 0
+      }
+      if 0 < netMsg.EndingId then
+        local function callback()
+          EventManager.Hit(EventId.BlockInput, true)
+          
+          local function wait()
+            coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+            EventManager.Hit(EventId.BlockInput, false)
+            EventManager.Hit(EventId.OpenPanel, PanelId.SoldierBattleResult, AllEnum.SoldierResultType.ChallengeFail, mapData)
+          end
+          
+          cs_coroutine.start(wait)
+        end
+        
+        EventManager.Hit(EventId.OpenPanel, PanelId.SoldierBattleEnding, netMsg.EndingId, callback)
+      else
+        EventManager.Hit(EventId.OpenPanel, PanelId.SoldierBattleResult, AllEnum.SoldierResultType.ChallengeFail, mapData)
+      end
     end
+    self.handbookData:UnlockEnding(netMsg.EndingId)
+    self.handbookData:UnlockEquip(netMsg.EquipmentHandbookIds)
+    self.handbookData:UnlockItem(netMsg.SpecialItemHandbookIds)
     self.technologyData:RefreshRedDot(self.nCurSelectSeasonId)
     if callback then
       callback()
@@ -489,13 +698,6 @@ function PlayerSoldierData:GetActiveNodePreview()
   return self.technologyData:GetActiveNodePreview(self.nCurSelectSeasonId)
 end
 
-function PlayerSoldierData:SendSoldierTechDetailReq(callback)
-  if self.nCurSelectSeasonId == 0 then
-    return
-  end
-  self.technologyData:SendSoldierTechDetailReq(self.nCurSelectSeasonId, callback)
-end
-
 function PlayerSoldierData:SendSoldierTechNodeUnlockReq(nId, callback)
   return self.technologyData:SendSoldierTechNodeUnlockReq(nId, callback)
 end
@@ -607,7 +809,7 @@ function PlayerSoldierData:OnSoldierInfoNotify(mapSoldierInfo)
     return
   end
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierPartnerTips)
-  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharCardTips)
+  EventManager.Hit("SoldierCharTips_RequestClose")
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharSkillDetail)
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharPontentialDetailPanel)
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierShopProbabilityPanel)
@@ -689,6 +891,78 @@ end
 
 function PlayerSoldierData:GetGuideData(nGuideId)
   return self.tbGuideData[nGuideId]
+end
+
+function PlayerSoldierData:CheckEndingUnlock(nEndingId)
+  return self.handbookData:CheckEndingUnlock(nEndingId)
+end
+
+function PlayerSoldierData:GetEndingCondTextList(nEndingId)
+  local cfg = ConfigTable.GetData("SoldierEndingPlan", nEndingId)
+  if cfg == nil then
+    return {}
+  end
+  local tbCondTextList = {}
+  for i = 1, 3 do
+    local cond = cfg["EndingCondition" .. i]
+    if cond == nil or cond == 0 then
+      break
+    end
+    local txtKey = AllEnum.SoldierEndCondTextKey[cond]
+    if txtKey ~= nil then
+      local str = ""
+      if cond == GameEnum.EndingCondition.GainCoin then
+        str = orderedFormat(ConfigTable.GetUIText(txtKey), cfg["EndingParam" .. i][1])
+      elseif cond == GameEnum.EndingCondition.OwnedSpecialItem then
+        local itemCfg = ConfigTable.GetData("SoldierSpecialItem", cfg["EndingParam" .. i][1])
+        if itemCfg ~= nil then
+          str = orderedFormat(ConfigTable.GetUIText(txtKey), itemCfg.Name)
+        end
+      elseif cond == GameEnum.EndingCondition.OwnedEquipment then
+        local equipmentCfg = ConfigTable.GetData("SoldierEquipment", cfg["EndingParam" .. i][1])
+        if equipmentCfg ~= nil then
+          str = orderedFormat(ConfigTable.GetUIText(txtKey), equipmentCfg.Name)
+        end
+      elseif cond == GameEnum.EndingCondition.UnlockEnding then
+        local endingCfg = ConfigTable.GetData("SoldierEndingPlan", cfg["EndingParam" .. i][1])
+        if endingCfg ~= nil then
+          str = orderedFormat(ConfigTable.GetUIText(txtKey), endingCfg.EndingTitle)
+        end
+      else
+        str = ConfigTable.GetUIText(txtKey)
+      end
+      table.insert(tbCondTextList, str)
+    end
+  end
+  return tbCondTextList
+end
+
+function PlayerSoldierData:CheckEquipSystemUnlock()
+  local mapSeason = ConfigTable.GetData("SoldierSeason", self.nCurSelectSeasonId)
+  if mapSeason == nil then
+    return false
+  end
+  return self:CheckTechNodeActiveById(mapSeason.EquipTechId)
+end
+
+function PlayerSoldierData:CheckEquipUnlock(nEquipId)
+  return self.handbookData:CheckEquipUnlock(nEquipId)
+end
+
+function PlayerSoldierData:CheckItemUnlock(nItemId)
+  return self.handbookData:CheckItemUnlock(nItemId)
+end
+
+function PlayerSoldierData:UnlockEnding(nEndingId)
+  self.handbookData:UnlockEnding(nEndingId)
+end
+
+function PlayerSoldierData:UnlockEquip(tbEquipId)
+  self.handbookData:UnlockEquip(tbEquipId)
+end
+
+function PlayerSoldierData:UnlockItem(tbItemId)
+  self.handbookData:UnlockItem(tbItemId)
 end
 
 function PlayerSoldierData:GMEnterSoldier(tbDeploy)

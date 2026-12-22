@@ -181,28 +181,7 @@ function CharacterListCtrl:OnGridBtnClick(goGrid, gridIndex)
   if not bLocked then
     EventManager.Hit(EventId.OpenPanel, PanelId.CharBgPanel, PanelId.CharInfo, self.tbSortedChar[nIndex].nId, self.tbCharId, true)
     self._panel._nFadeInType = 2
-  elseif self.tbSortedChar[nIndex].nFragments >= self.tbSortedChar[nIndex].nNeedFragments then
-    local mapData = ConfigTable.GetData_Character(self.tbSortedChar[nIndex].nId)
-    if mapData ~= nil then
-      local stip = orderedFormat(ConfigTable.GetUIText("Confirm_Recruit_Char"), mapData.Name)
-      
-      local function callBack()
-        self:OnEnable()
-      end
-      
-      local function confirmCallback()
-        PlayerData.Char:ReqCharFragmentRecruit(self.tbSortedChar[nIndex].nId, callBack)
-      end
-      
-      local msg = {
-        nType = AllEnum.MessageBox.Confirm,
-        sContent = stip,
-        callbackConfirm = confirmCallback
-      }
-      EventManager.Hit(EventId.OpenMessageBox, msg)
-    end
   else
-    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("CharShard_Not_Enough"))
   end
 end
 
@@ -261,13 +240,6 @@ function CharacterListCtrl:OnEnable()
     end
     mapChar.SkillLevel = nSkillLevelSum
     table.insert(self.tbAllChar, mapChar)
-  end
-  for k, v in ipairs(fragmentsChar) do
-    if v.nFragments >= v.nNeedFragments then
-      table.insert(self.tbUnlockableChar, v)
-    else
-      table.insert(self.tbFragmentsChar, v)
-    end
   end
   self.tbSortedChar = {}
   self.tbCharId = {}

@@ -22,7 +22,6 @@ end
 function SoldierBossTemplateSelectCtrl:OnEnable()
   local param = self:GetPanelParam()
   self.nSelectedId = nil
-  self.nLastInsId = 0
   self.fnCallback = nil
   if type(param) == "table" then
     self.nSelectedId = param[1]
@@ -77,10 +76,10 @@ function SoldierBossTemplateSelectCtrl:OnRefreshGrid(goGrid, gridIndex)
     self.tbItemCtrl[nInstanceId] = ctrl
   end
   ctrl:SetItemData(mapData)
-  ctrl:SetSelected(false)
+  ctrl:SetSelected(self.nSelectedId == mapData.nId, false)
 end
 
-function SoldierBossTemplateSelectCtrl:OnGridBtnClick(goGrid, gridIndex)
+function SoldierBossTemplateSelectCtrl:OnGridBtnClick(_, gridIndex)
   local nIndex = gridIndex + 1
   local mapData = self.tbTemplateList[nIndex]
   if mapData == nil or mapData.nUnlock == 0 then
@@ -89,17 +88,14 @@ function SoldierBossTemplateSelectCtrl:OnGridBtnClick(goGrid, gridIndex)
   if self.nSelectedId == mapData.nId then
     return
   end
+  local nPreviousId = self.nSelectedId
   self.nSelectedId = mapData.nId
-  local nInstanceId = goGrid:GetInstanceID()
-  local ctrl = self.tbItemCtrl[nInstanceId]
-  if ctrl ~= nil then
-    ctrl:SetSelected(true)
+  for _, ctrl in pairs(self.tbItemCtrl) do
+    local nTemplateId = ctrl.mapData and ctrl.mapData.nId
+    if ctrl.gameObject.activeInHierarchy and nTemplateId ~= nil and (nTemplateId == nPreviousId or nTemplateId == self.nSelectedId) then
+      ctrl:SetSelected(nTemplateId == self.nSelectedId, true)
+    end
   end
-  local lastCtrl = self.tbItemCtrl[self.nLastInsId]
-  if lastCtrl ~= nil then
-    lastCtrl:SetSelected(false)
-  end
-  self.nLastInsId = nInstanceId
 end
 
 function SoldierBossTemplateSelectCtrl:OnBtnClick_Guide()

@@ -42,7 +42,7 @@ function DiscSkillItemCtrl:SetSkillItem(nSkillId, tbChangeNote, tbNoteList, bAct
     self:SetPngSprite(self._mapNode.imgIcon, mapCfg.Icon)
     NovaAPI.SetTMPText(self._mapNode.txtName, mapCfg.Name)
     NovaAPI.SetTMPText(self._mapNode.txtLevel, ConfigTable.GetUIText("Skill_Level") .. mapCfg.Level)
-    local tbActiveNote = decodeJson(mapCfg.NeedSubNoteSkills)
+    local tbActiveNote = UTILS.ParseSortedNeedNotes(mapCfg.NeedSubNoteSkills)
     local tbGroup = CacheTable.GetData("_SecondarySkill", mapCfg.GroupId)
     local maxLevel = #tbGroup
     local bMax = maxLevel <= mapCfg.Level
@@ -50,7 +50,7 @@ function DiscSkillItemCtrl:SetSkillItem(nSkillId, tbChangeNote, tbNoteList, bAct
       local nNextSkillId = nSkillId + 1
       local mapNextCfg = ConfigTable.GetData("SecondarySkill", nNextSkillId)
       if mapNextCfg ~= nil then
-        tbActiveNote = decodeJson(mapNextCfg.NeedSubNoteSkills)
+        tbActiveNote = UTILS.ParseSortedNeedNotes(mapNextCfg.NeedSubNoteSkills)
       end
     elseif not bActive and mapCfg.Level == 1 then
       NovaAPI.SetTMPText(self._mapNode.txtLevel, ConfigTable.GetUIText("StarTower_Depot_DiscSkill_NotActivated"))
@@ -59,9 +59,9 @@ function DiscSkillItemCtrl:SetSkillItem(nSkillId, tbChangeNote, tbNoteList, bAct
       v.gameObject:SetActive(false)
     end
     local nIndex = 1
-    for k, v in pairs(tbActiveNote) do
-      local nNoteId = tonumber(k)
-      local nNoteCount = tonumber(v)
+    for _, mapNeed in ipairs(tbActiveNote) do
+      local nNoteId = mapNeed.nId
+      local nNoteCount = mapNeed.nCount
       self._mapNode.goSkillNote[nIndex].gameObject:SetActive(true)
       local mapNoteCfg = ConfigTable.GetData("SubNoteSkill", nNoteId)
       if mapNoteCfg ~= nil then

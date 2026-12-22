@@ -205,7 +205,7 @@ function DormMusicSelectCtrl:SetDormInfo(mapDormInfo)
     end
   end
   NovaAPI.SetTMPText(self._mapNode.TMPCurMusicName, sMusicTitle)
-  local nRoomScene = mapDormInfo.RoomScene == 0 and mapRoomCfgData.SceneRes
+  local nRoomScene = mapDormInfo.RoomScene == 0 and mapRoomCfgData.SceneRes or mapDormInfo.RoomScene
   local mapSceneConfig = ConfigTable.GetData("DormRoomScene", nRoomScene)
   if mapSceneConfig ~= nil then
     self:SetPngSprite(self._mapNode.imgRoomIcon, mapSceneConfig.IconRes .. "_big")

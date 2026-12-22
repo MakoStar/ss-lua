@@ -19,6 +19,7 @@ function DiscData:ctor(mapDisc)
   self.nAttrExtraGroupId = nil
   self.mapAttrBase = nil
   self.mapAttrExtra = nil
+  self.nCompositeEffectId = nil
   self.nExp = nil
   self.nPhase = nil
   self.nMaxPhase = nil
@@ -108,6 +109,9 @@ function DiscData:ParseConfigData(mapItemCfgData, mapDiscCfgData)
   for nNoteId, nCount in pairs(mapNote) do
     table.insert(self.tbSkillNeedNote, {nId = nNoteId, nCount = nCount})
   end
+  table.sort(self.tbSkillNeedNote, function(a, b)
+    return a.nId < b.nId
+  end)
   self.mapReadReward = {
     nId = mapDiscCfgData.ReadReward[1],
     nCount = mapDiscCfgData.ReadReward[2]
@@ -165,6 +169,7 @@ function DiscData:ParseServerData(mapDisc)
   end
   self:UpdateMaxLv()
   self:UpdateAttr()
+  self:UpdateCompositeEffect()
   if bPhaseChange then
     self:UpdatePromoteGoldCountReq()
     self:UpdatePromoteItemInfoReq()
@@ -233,6 +238,26 @@ function DiscData:UpdateAttr()
       }
     end
   end
+end
+
+function DiscData:UpdateCompositeEffect()
+  self.nCompositeEffectId = self:GetCompositeEffectByLevel(self.nPhase, self.nLevel)
+end
+
+function DiscData:GetCompositeEffectByLevel(nPhase, nLevel)
+  if not self.nAttrBaseGroupId or self.nAttrBaseGroupId <= 0 or nPhase == nil or nLevel == nil then
+    return 0
+  end
+  local tbCompositeCfg = ConfigTable.Get("DiscCompositeAttribute")
+  if not tbCompositeCfg then
+    return 0
+  end
+  local nCompositeId = UTILS.GetDiscAttributeId(self.nAttrBaseGroupId, nPhase, nLevel)
+  local mapCfg = tbCompositeCfg[tostring(nCompositeId)]
+  if type(mapCfg) == "table" and type(mapCfg.EffectId) == "number" and 0 < mapCfg.EffectId then
+    return mapCfg.EffectId
+  end
+  return 0
 end
 
 function DiscData:UpdatePromoteGoldCountReq()
@@ -421,6 +446,19 @@ function DiscData:GetSubSkillLevel(nSubSkillGroupId, tbNote)
     end
   end
   return nCurLayer, nMaxLayer
+end
+
+function DiscData:GetCompositeEffect()
+  return self.nCompositeEffectId or 0
+end
+
+function DiscData:GetCompositeEffectList(tbAppendTo)
+  local tbEffectId = tbAppendTo or {}
+  local nEfId = self:GetCompositeEffect()
+  if 0 < nEfId then
+    table.insert(tbEffectId, {nEfId, 0})
+  end
+  return tbEffectId
 end
 
 function DiscData:GetSkillEffect(tbNote)

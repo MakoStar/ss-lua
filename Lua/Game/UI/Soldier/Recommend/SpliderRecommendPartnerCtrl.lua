@@ -79,7 +79,7 @@ function SpliderRecommendPartnerCtrl:OnPartnerGridBtnClick(goGrid, gridIndex)
   local mapPartner = self.tbPartner[nIndex]
   EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPartnerTips, self.partnerDetailRoot, mapPartner.nType, mapPartner.nActiveLevel, false, self.tbCharList)
   local tr = self.partnerDetailRoot:GetChild(0)
-  EventManager.Hit("OnSetParnterTipsPosition", tr.position, tr:GetChild(0).position, tr:GetChild(1).position)
+  EventManager.Hit("OnSetParnterTipsPosition", tr.position, tr:GetChild(0).position, tr:GetChild(1).position, nil, tr:GetChild(2).position)
   EventManager.Hit("SoldierCharTips_ShowBg")
 end
 

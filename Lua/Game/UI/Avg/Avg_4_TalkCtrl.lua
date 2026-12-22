@@ -55,6 +55,31 @@ Avg_4_TalkCtrl._mapNodeConfig = {
   sv_Talk = {
     sComponentName = "GamepadScroll"
   },
+  canvasGroup_Talk_dark = {
+    sNodeName = "----Talk_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  shake_Talk_dark = {
+    sNodeName = "----Talk_dark----",
+    sComponentName = "GameObject"
+  },
+  imgTalkNameBg_dark = {sComponentName = "Image"},
+  trWaiting_Talk_dark = {
+    sNodeName = "--Waiting_Talk_dark--",
+    sComponentName = "Transform"
+  },
+  rubyTmp_Talk_dark = {
+    sComponentName = "RubyTextMeshProUGUI"
+  },
+  txtName_Talk_dark = {sComponentName = "TMP_Text"},
+  btnSvTalk_dark = {
+    sNodeName = "sv_Talk_dark",
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_GoOn"
+  },
+  sv_Talk_dark = {
+    sComponentName = "GamepadScroll"
+  },
   imgThinkMask = {sComponentName = "Image"},
   canvasGroup_SayThink = {
     sNodeName = "----SayThink----",
@@ -88,6 +113,40 @@ Avg_4_TalkCtrl._mapNodeConfig = {
   },
   canvasGroup_Head = {
     sNodeName = "rtHeadPos",
+    sComponentName = "CanvasGroup"
+  },
+  canvasGroup_SayThink_dark = {
+    sNodeName = "----SayThink_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  shake_SayThink_dark = {
+    sNodeName = "----SayThink_dark----",
+    sComponentName = "GameObject"
+  },
+  animSwitchSayThinkBg_dark = {
+    sNodeName = "----SayThink_dark----",
+    sComponentName = "Animator"
+  },
+  trWaiting_SayThink_dark = {
+    sNodeName = "--Waiting_SayThink_darak--",
+    sComponentName = "Transform"
+  },
+  rubyTmp_SayThink_dark = {
+    sComponentName = "RubyTextMeshProUGUI"
+  },
+  btnSvSayThink_dark = {
+    sNodeName = "sv_SayThink_dark",
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_GoOn"
+  },
+  sv_SayThink_dark = {
+    sComponentName = "GamepadScroll"
+  },
+  rtHeadPos_dark = {
+    sComponentName = "RectTransform"
+  },
+  canvasGroup_Head_dark = {
+    sNodeName = "rtHeadPos_dark",
     sComponentName = "CanvasGroup"
   },
   canvasGroup_Film = {
@@ -354,7 +413,9 @@ end
 
 function Avg_4_TalkCtrl:_SetAutoLineWrap(bEnable)
   NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_Talk, bEnable)
+  NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_Talk_dark, bEnable)
   NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_SayThink, bEnable)
+  NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_SayThink_dark, bEnable)
   NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_1L, bEnable)
   NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_1R, bEnable)
   NovaAPI.SetTMP_AutoLineWrap(self._mapNode.rubyTmp_2L, bEnable)
@@ -557,6 +618,9 @@ function Avg_4_TalkCtrl:_ClearTalk()
   if self.curCanvasGroup == self._mapNode.canvasGroup_SayThink and NovaAPI.GetCanvasGroupAlpha(self._mapNode.canvasGroup_Head) > 0 then
     nDelayTime = self.nHeadInOutAnimDuration - self.nContentBgFadeDuration
   end
+  if self.curCanvasGroup == self._mapNode.canvasGroup_SayThink_dark and 0 < NovaAPI.GetCanvasGroupAlpha(self._mapNode.canvasGroup_Head_dark) then
+    nDelayTime = self.nHeadInOutAnimDuration - self.nContentBgFadeDuration
+  end
   NovaAPI.SetCanvasGroupInteractable(self.curCanvasGroup, false)
   NovaAPI.SetCanvasGroupBlocksRaycasts(self.curCanvasGroup, false)
   local tw = self.curCanvasGroup:DOFade(0, self.nContentBgFadeDuration):SetUpdate(true):SetEase(Ease.InSine)
@@ -572,6 +636,8 @@ function Avg_4_TalkCtrl:_ClearTalk()
   NovaAPI.StopShakeEffect(self._mapNode.shake_Dialog_1R)
   NovaAPI.StopShakeEffect(self._mapNode.shake_Dialog_2L)
   NovaAPI.StopShakeEffect(self._mapNode.shake_Dialog_2R)
+  NovaAPI.StopShakeEffect(self._mapNode.shake_Talk_dark)
+  NovaAPI.StopShakeEffect(self._mapNode.shake_SayThink_dark)
   self:_SetWaitingVisible(false)
 end
 
@@ -656,6 +722,7 @@ function Avg_4_TalkCtrl:OnEvent_AvgSpeedUp(nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.animSwitchSayThinkBg, nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.animWaiting, nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.animWaiting_White, nRate)
+  NovaAPI.SetAnimatorSpeed(self._mapNode.animSwitchSayThinkBg_dark, nRate)
 end
 
 function Avg_4_TalkCtrl:_SwitchSayThink(nType, bReset)
@@ -680,35 +747,83 @@ function Avg_4_TalkCtrl:_SwitchSayThink(nType, bReset)
     self._mapNode.animSwitchSayThinkBg:SetTrigger(sTriggerName)
     self.nCurSayThink = nType
   end
+  if nType == 13 or nType == 14 then
+    if self.nCurSayThink == nType then
+      return
+    end
+    NovaAPI.SetTextColor_RubyTMP(self._mapNode.rubyTmp_SayThink_dark, "#F1F4F6")
+    local sTriggerName
+    if nType == 13 then
+      sTriggerName = "tPlayToSay"
+      if bReset == true then
+        sTriggerName = "tSetToSay"
+      end
+    elseif nType == 14 then
+      sTriggerName = "tPlayToThink"
+      if bReset == true then
+        sTriggerName = "tSetToThink"
+      end
+    end
+    self._mapNode.animSwitchSayThinkBg_dark:SetTrigger(sTriggerName)
+    self.nCurSayThink = nType
+  end
 end
 
 function Avg_4_TalkCtrl:_PlayHeadInOutAnim(nType)
-  if nType == 0 then
+  if nType == 0 or nType == 5 then
     return
   end
   local tbHeadAnimData = {
-    {
+    [1] = {
       0,
       1,
       -78,
       -78,
       "OutSine"
     },
-    {
+    [2] = {
       1,
       1,
       -178,
       -78,
       "OutBack"
     },
-    {
+    [3] = {
       1,
       0,
       -78,
       -78,
       "InSine"
     },
-    {
+    [4] = {
+      1,
+      1,
+      -78,
+      -178,
+      "InBack"
+    },
+    [6] = {
+      0,
+      1,
+      -78,
+      -78,
+      "OutSine"
+    },
+    [7] = {
+      1,
+      1,
+      -178,
+      -78,
+      "OutBack"
+    },
+    [8] = {
+      1,
+      0,
+      -78,
+      -78,
+      "InSine"
+    },
+    [9] = {
       1,
       1,
       -78,
@@ -722,15 +837,28 @@ function Avg_4_TalkCtrl:_PlayHeadInOutAnim(nType)
   local nPosY_From = data[3]
   local nPosY_To = data[4]
   local sEaseType = data[5]
-  self._mapNode.canvasGroup_Head:DOKill()
-  self._mapNode.rtHeadPos:DOKill()
-  NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head, nAlpha_From)
-  self._mapNode.rtHeadPos.anchoredPosition = Vector2(-9, nPosY_From)
-  if nAlpha_From ~= nAlpha_To then
-    self._mapNode.canvasGroup_Head:DOFade(nAlpha_To, self.nHeadInOutAnimDuration):SetUpdate(true):SetEase(Ease[sEaseType])
-  end
-  if nPosY_From ~= nPosY_To then
-    self._mapNode.rtHeadPos:DOAnchorPosY(nPosY_To, self.nHeadInOutAnimDuration):SetUpdate(true):SetEase(Ease[sEaseType])
+  if nType < 5 then
+    self._mapNode.canvasGroup_Head:DOKill()
+    self._mapNode.rtHeadPos:DOKill()
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head, nAlpha_From)
+    self._mapNode.rtHeadPos.anchoredPosition = Vector2(-9, nPosY_From)
+    if nAlpha_From ~= nAlpha_To then
+      self._mapNode.canvasGroup_Head:DOFade(nAlpha_To, self.nHeadInOutAnimDuration):SetUpdate(true):SetEase(Ease[sEaseType])
+    end
+    if nPosY_From ~= nPosY_To then
+      self._mapNode.rtHeadPos:DOAnchorPosY(nPosY_To, self.nHeadInOutAnimDuration):SetUpdate(true):SetEase(Ease[sEaseType])
+    end
+  elseif 5 < nType then
+    self._mapNode.canvasGroup_Head_dark:DOKill()
+    self._mapNode.rtHeadPos_dark:DOKill()
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head_dark, nAlpha_From)
+    self._mapNode.rtHeadPos_dark.anchoredPosition = Vector2(-9, nPosY_From)
+    if nAlpha_From ~= nAlpha_To then
+      self._mapNode.canvasGroup_Head_dark:DOFade(nAlpha_To, self.nHeadInOutAnimDuration):SetUpdate(true):SetEase(Ease[sEaseType])
+    end
+    if nPosY_From ~= nPosY_To then
+      self._mapNode.rtHeadPos_dark:DOAnchorPosY(nPosY_To, self.nHeadInOutAnimDuration):SetUpdate(true):SetEase(Ease[sEaseType])
+    end
   end
 end
 
@@ -1065,12 +1193,28 @@ function Avg_4_TalkCtrl:SetTalk(tbParam)
     self.curTMP = self._mapNode.rubyTmp_Talk
     trWaitingParent = self._mapNode.trWaiting_Talk
     bFixTmpPosY = true
+  elseif nType == 12 then
+    txtName = self._mapNode.txtName_Talk_dark
+    imgNameBg = self._mapNode.imgTalkNameBg_dark
+    canvasGroup = self._mapNode.canvasGroup_Talk_dark
+    self.curTMP = self._mapNode.rubyTmp_Talk_dark
+    trWaitingParent = self._mapNode.trWaiting_Talk_dark
+    bFixTmpPosY = true
   elseif nType == 1 or nType == 2 then
     canvasGroup = self._mapNode.canvasGroup_SayThink
     self.curTMP = self._mapNode.rubyTmp_SayThink
     trWaitingParent = self._mapNode.trWaiting_SayThink
     nDelayTime = self.nContentTextDelay_2
     if nType == 2 then
+      self.tbLogData.nType = AllEnum.AvgLogType.Thought
+    end
+    self.tbLogData.sAvgId = sAvgCharId
+  elseif nType == 13 or nType == 14 then
+    canvasGroup = self._mapNode.canvasGroup_SayThink_dark
+    self.curTMP = self._mapNode.rubyTmp_SayThink_dark
+    trWaitingParent = self._mapNode.trWaiting_SayThink_dark
+    nDelayTime = self.nContentTextDelay_2
+    if nType == 14 then
       self.tbLogData.nType = AllEnum.AvgLogType.Thought
     end
     self.tbLogData.sAvgId = sAvgCharId
@@ -1143,15 +1287,26 @@ function Avg_4_TalkCtrl:SetTalk(tbParam)
     if nType == 1 or nType == 2 then
       self:_SwitchSayThink(nType, true)
     end
+    if nType == 13 or nType == 14 then
+      self:_SwitchSayThink(nType, true)
+    end
     NovaAPI.SetCanvasGroupInteractable(self.curCanvasGroup, true)
     NovaAPI.SetCanvasGroupBlocksRaycasts(self.curCanvasGroup, true)
-  elseif nType == 1 or nType == 2 then
-    self:_SwitchSayThink(nType, false)
+  else
+    if nType == 1 or nType == 2 then
+      self:_SwitchSayThink(nType, false)
+    end
+    if nType == 13 or nType == 14 then
+      self:_SwitchSayThink(nType, false)
+    end
   end
   self:_SwitchWaitingRoot(trWaitingParent)
   self:_SetWaitingVisible(false)
-  if nType == 0 or nType == 3 or nType == 4 or nType == 5 or nType == 6 or nType == 7 or nType == 9 or nType == 11 then
+  if nType == 0 or nType == 3 or nType == 4 or nType == 5 or nType == 6 or nType == 7 or nType == 9 or nType == 11 or nType == 12 then
     local sName, sColor = self._panel:GetAvgCharName(sAvgCharId)
+    if sColor == "#0ABEC5" and nType == 12 then
+      sColor = "#9e2828"
+    end
     local bVisible = true
     if sAvgCharId == "0" then
       bVisible = false
@@ -1283,6 +1438,10 @@ function Avg_4_TalkCtrl:SetTalkShake(tbParam)
     shakeTarget = self._mapNode.shake_Dialog_2L
   elseif nTarget == 5 then
     shakeTarget = self._mapNode.shake_Dialog_2R
+  elseif nTarget == 6 then
+    shakeTarget = self._mapNode.shake_Talk_dark
+  elseif nTarget == 7 then
+    shakeTarget = self._mapNode.shake_SayThink_dark
   end
   if shakeTarget ~= nil and sShakeType ~= nil and sShakeType ~= "none" then
     local tb = self.mapPresetShakeTalk[sShakeType]
@@ -1333,11 +1492,13 @@ function Avg_4_TalkCtrl:SetMainRoleTalk(tbParam)
       tw:SetDelay(self.nHeadInOutAnimDuration - self.nContentBgFadeDuration)
     end
   end
-  if nAnimType == 0 then
+  if nAnimType == 0 or nAnimType == 5 then
     EventManager.Hit(EventId.AvgMainRoleTalk_Switch, sAvgCharId, sBody, sFace)
   elseif nAnimType == 1 or nAnimType == 2 then
     EventManager.Hit(EventId.AvgMainRoleTalk_Set, self._mapNode.rtHeadPos, sAvgCharId, sBody, sFace)
-  elseif nAnimType == 3 or nAnimType == 4 then
+  elseif nAnimType == 6 or nAnimType == 7 then
+    EventManager.Hit(EventId.AvgMainRoleTalk_Set, self._mapNode.rtHeadPos_dark, sAvgCharId, sBody, sFace)
+  elseif nAnimType == 3 or nAnimType == 4 or nAnimType == 8 or nAnimType == 9 then
     EventManager.Hit(EventId.AvgMainRoleTalk_Reset, sAvgCharId, self.nHeadInOutAnimDuration)
   end
   EventManager.Hit(EventId.AvgMainRoleTalk_SetEmoji, sAvgCharId, sEmoji, true)
@@ -1403,18 +1564,28 @@ function Avg_4_TalkCtrl:RestoreAll(bActive, tbHistoryData)
   end
   NovaAPI.SetImageColor(self._mapNode.imgThinkMask, Color(colorMask.r, colorMask.g, colorMask.b, nAlpha))
   if sBody ~= nil and sFace ~= nil and (sAvgCharId == "avg3_100" or sAvgCharId == "avg3_101" or sAvgCharId == "avg4_999") then
-    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head, 1)
-    EventManager.Hit(EventId.AvgMainRoleTalk_Set, self._mapNode.rtHeadPos, sAvgCharId, sBody, sFace)
-    self._mapNode.rtHeadPos.anchoredPosition = Vector2(-9, -78)
+    if nType == 1 or nType == 2 then
+      NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head, 1)
+      EventManager.Hit(EventId.AvgMainRoleTalk_Set, self._mapNode.rtHeadPos, sAvgCharId, sBody, sFace)
+      self._mapNode.rtHeadPos.anchoredPosition = Vector2(-9, -78)
+    elseif nType == 13 or nType == 14 then
+      NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head_dark, 1)
+      EventManager.Hit(EventId.AvgMainRoleTalk_Set, self._mapNode.rtHeadPos_dark, sAvgCharId, sBody, sFace)
+      self._mapNode.rtHeadPos_dark.anchoredPosition = Vector2(-9, -78)
+    end
   else
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head, 0)
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Head_dark, 0)
     EventManager.Hit(EventId.AvgMainRoleTalk_Reset, sAvgCharId, 0)
     self._mapNode.rtHeadPos.anchoredPosition = Vector2(-9, -178)
+    self._mapNode.rtHeadPos_dark.anchoredPosition = Vector2(-9, -178)
   end
   EventManager.Hit(EventId.AvgMainRoleTalk_SetEmoji, sAvgCharId, sEmoji, false)
   if nType == -1 then
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Talk, 0)
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Talk_dark, 0)
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_SayThink, 0)
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_SayThink_dark, 0)
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Film, 0)
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Dialog_1L, 0)
     NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasGroup_Dialog_1R, 0)
@@ -1430,14 +1601,26 @@ function Avg_4_TalkCtrl:RestoreAll(bActive, tbHistoryData)
     sContent = self:_Ignore_PBW(sContent)
     local txtName, imgNameBg
     local sName, sColor = self._panel:GetAvgCharName(sAvgCharId)
+    if sColor == "#0ABEC5" and nType == 12 then
+      sColor = "#9e2828"
+    end
     if nType == 0 then
       self.curCanvasGroup = self._mapNode.canvasGroup_Talk
       self.curTMP = self._mapNode.rubyTmp_Talk
       txtName = self._mapNode.txtName_Talk
       imgNameBg = self._mapNode.imgTalkNameBg
+    elseif nType == 12 then
+      self.curCanvasGroup = self._mapNode.canvasGroup_Talk_dark
+      self.curTMP = self._mapNode.rubyTmp_Talk_dark
+      txtName = self._mapNode.txtName_Talk_dark
+      imgNameBg = self._mapNode.imgTalkNameBg_dark
     elseif nType == 1 or nType == 2 then
       self.curCanvasGroup = self._mapNode.canvasGroup_SayThink
       self.curTMP = self._mapNode.rubyTmp_SayThink
+      self:_SwitchSayThink(nType, true)
+    elseif nType == 13 or nType == 14 then
+      self.curCanvasGroup = self._mapNode.canvasGroup_SayThink_dark
+      self.curTMP = self._mapNode.rubyTmp_SayThink_dark
       self:_SwitchSayThink(nType, true)
     elseif nType == 3 then
       self.curCanvasGroup = self._mapNode.canvasGroup_Film

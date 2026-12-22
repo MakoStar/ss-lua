@@ -83,6 +83,15 @@ LevelMenuCtrl._mapNodeConfig = {
   imgResourceIcon1_ = {nCount = 3, sComponentName = "Image"},
   imgResourceIcon2_ = {nCount = 3, sComponentName = "Image"},
   imgDoubleDrop = {},
+  btnExport = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_BuildGenerator"
+  },
+  txtExport = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "MainView_BuildGenerator"
+  },
+  imgLockExport = {},
   btnInfinity = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Infinity"
@@ -658,6 +667,11 @@ function LevelMenuCtrl:RefreshFuncOpen()
     self._mapNode.UnlockSoldier:SetActive(true)
     NovaAPI.SetTMPText(self._mapNode.TMPSoldiertowerTitle, UTILS.ParseParamDesc(mapLockCfgData.Name, mapLockCfgData))
   end
+  if not PlayerData.Base:CheckFunctionUnlock(GameEnum.OpenFuncType.BuildGenerator) then
+    self._mapNode.imgLockExport:SetActive(true)
+  else
+    self._mapNode.imgLockExport:SetActive(false)
+  end
   self._mapNode.goResource:RefreshFuncOpen()
 end
 
@@ -909,6 +923,22 @@ function LevelMenuCtrl:OnBtnClick_Build(btn)
   end
   
   EventManager.Hit(EventId.SetTransition, 2, func)
+end
+
+function LevelMenuCtrl:OnBtnClick_BuildGenerator(btn)
+  local function openPanel()
+    local function msgCallback()
+      local function func()
+        EventManager.Hit(EventId.OpenPanel, PanelId.BuildGeneratorPanel)
+      end
+      
+      EventManager.Hit(EventId.SetTransition, 2, func)
+    end
+    
+    PlayerData.StarTower:SendTowerGrowthDetailReq(msgCallback)
+  end
+  
+  PlayerData.Base:CheckFunctionBtn(GameEnum.OpenFuncType.BuildGenerator, openPanel, "ui_systerm_locked")
 end
 
 function LevelMenuCtrl:OnBtnClick_Preselection()

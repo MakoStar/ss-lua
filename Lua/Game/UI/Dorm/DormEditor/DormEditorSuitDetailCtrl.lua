@@ -63,7 +63,11 @@ DormEditorSuitDetailCtrl._mapNodeConfig = {
     sNodeName = "---PresetDetail---",
     sComponentName = "Animator"
   },
-  rtBtns = {}
+  rtBtns = {},
+  txtThemeTips = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dorm_ShopSetTips"
+  }
 }
 DormEditorSuitDetailCtrl._mapEventConfig = {}
 DormEditorSuitDetailCtrl._mapRedDotConfig = {}

@@ -19,10 +19,13 @@ SoldierCharSupportCardItemCtrl._mapNodeConfig = {
   imgPosition = {},
   animRoot = {sNodeName = "AnimRoot", sComponentName = "Animator"},
   HeadRoot = {sComponentName = "Animator"},
-  img_icon = {sComponentName = "Image"},
+  imgPartnerActiveIcon = {sComponentName = "Image"},
   img_iconBg = {sComponentName = "Image"},
   img_iconBg_Add = {sComponentName = "Image"},
-  Fx_warrior = {}
+  Fx_warrior = {},
+  goEquipSuc = {
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  }
 }
 SoldierCharSupportCardItemCtrl._mapEventConfig = {
   SoldierCharSupportCardItemClicked = "OnEvent_SoldierCharSupportCardItemClicked",
@@ -91,6 +94,14 @@ function SoldierCharSupportCardItemCtrl:SetItemData(nCharId, nUid)
     if bWarrior ~= nil then
       self._mapNode.Fx_warrior.gameObject:SetActive(true)
     end
+  end
+end
+
+function SoldierCharSupportCardItemCtrl:SetRecommendEquip(nTid)
+  local bShow = nTid ~= nil and nTid ~= 0
+  self._mapNode.goEquipSuc.gameObject:SetActive(bShow)
+  if bShow then
+    self._mapNode.goEquipSuc:SetEquipItem(nTid)
   end
 end
 
@@ -268,7 +279,7 @@ function SoldierCharSupportCardItemCtrl:_PlayNextPartnerActiveAnim()
   local mapPartner = ConfigTable.GetData("SoldierPartner", mapItem.nId)
   if mapGroup ~= nil and mapPartner ~= nil then
     self.bPlayingPartnerActiveAnim = true
-    self:SetPngSprite(self._mapNode.img_icon, "Icon/SoldierPartner/" .. mapGroup.Icon .. AllEnum.SoldierChessIconSurfix.M)
+    self:SetPngSprite(self._mapNode.imgPartnerActiveIcon, "Icon/SoldierPartner/" .. mapGroup.Icon .. AllEnum.SoldierChessIconSurfix.M)
     self:SetPngSprite(self._mapNode.img_iconBg, "Icon/SoldierOtherIcon/PartnerLevelQuality_0" .. mapPartner.PartnerLevelQuality)
     self:SetPngSprite(self._mapNode.img_iconBg_Add, "Icon/SoldierOtherIcon/PartnerLevelQuality_0" .. mapPartner.PartnerLevelQuality)
     self._mapNode.HeadRoot.gameObject:SetActive(true)
@@ -316,7 +327,7 @@ end
 
 function SoldierCharSupportCardItemCtrl:GetAnimator()
   if self._mapNode.animRoot == nil then
-    self._mapNode.animRoot = self.gameObejct.transform:GetChild(0):GetChild(0):GetComponent("Animator")
+    self._mapNode.animRoot = self.gameObject.transform:GetChild(0):GetChild(0):GetComponent("Animator")
     if self._mapNode.animRoot == nil then
       return nil
     end

@@ -61,6 +61,10 @@ function FilterData:IsDirty(optionType)
     dirty = dirty or self:_IsDirty(AllEnum.ChooseOption.Equip_AffiliatedForces)
     dirty = dirty or self:_IsDirty(AllEnum.ChooseOption.Equip_Match)
     return dirty
+  elseif optionType == AllEnum.OptionType.BGM then
+    local dirty = self:_IsDirty(AllEnum.ChooseOption.Star_Element)
+    dirty = dirty or self:_IsDirty(AllEnum.ChooseOption.Star_Rarity)
+    return dirty
   end
   return false
 end
@@ -125,9 +129,9 @@ function FilterData:CheckFilterByCharAndOption(charId, tbOption)
   return isFilter
 end
 
-function FilterData:CheckFilterByDisc(discId)
+function FilterData:CheckFilterByDisc(discId, discData)
   local discCfg = ConfigTable.GetData("Disc", discId)
-  local discData = PlayerData.Disc:GetDiscById(discId)
+  discData = discData or PlayerData.Disc:GetDiscById(discId)
   local isFilter = true
   isFilter = self:_GetFilterByKey(AllEnum.ChooseOption.Star_Element, discData.nEET)
   isFilter = isFilter and self:_GetFilterByKey(AllEnum.ChooseOption.Star_Rarity, discData.nRarity)
@@ -242,6 +246,13 @@ function FilterData:CheckFilerByEquip(equipId, nCharId)
     local nMatchCount = equipmentData:GetTagMatchCount(nCharId)
     isFilter = isFilter and self:_GetFilterByKey(AllEnum.ChooseOption.Equip_Match, nMatchCount)
   end
+  return isFilter
+end
+
+function FilterData:CheckFilterByBGM(nEET, nRarity)
+  local isFilter = true
+  isFilter = self:_GetFilterByKey(AllEnum.ChooseOption.Star_Element, nEET)
+  isFilter = isFilter and self:_GetFilterByKey(AllEnum.ChooseOption.Star_Rarity, nRarity)
   return isFilter
 end
 

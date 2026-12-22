@@ -123,17 +123,70 @@ Avg_7_ChoiceCtrl._mapNodeConfig = {
   goSelect_L = {
     nCount = 4,
     sNodeName = "goSelect_L_"
-  }
+  },
+  cgLoopRole = {
+    sNodeName = "----main_role_choice_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animLoopRole = {
+    sNodeName = "----main_role_choice_dark----",
+    sComponentName = "Animator"
+  },
+  db_avg_big_dark_1 = {sComponentName = "Image"},
+  trOffset = {
+    sNodeName = "Offset_data",
+    sComponentName = "Transform"
+  },
+  imgBody = {sComponentName = "Image"},
+  imgFace = {sComponentName = "Image"},
+  goEmoji = {sNodeName = "Emoji"},
+  cgLoop = {
+    sNodeName = "----root_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animLoopRoot = {
+    sNodeName = "----root_dark----",
+    sComponentName = "Animator"
+  },
+  btnChooseClue = {
+    nCount = 5,
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_LoopChoice"
+  },
+  ImageIcon = {nCount = 5, sComponentName = "Image"},
+  txtLoopChoiceContent = {nCount = 5, sComponentName = "TMP_Text"},
+  txtLoopChoiceContent_ = {nCount = 5, sComponentName = "TMP_Text"},
+  txtChoose = {nCount = 5, sComponentName = "TMP_Text"},
+  goMask = {
+    nCount = 5,
+    sNodeName = "imgOptionMask"
+  },
+  txtTips_Title = {sComponentName = "TMP_Text"},
+  txtTipsHint = {sComponentName = "TMP_Text"},
+  btnOpenClue = {
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_OpenCluePanel"
+  },
+  tmpClueTitle = {sComponentName = "TMP_Text"},
+  redDot_Clue = {}
 }
 Avg_7_ChoiceCtrl._mapEventConfig = {
   GamepadUIChange = "OnEvent_GamepadUIChange",
-  [EventId.AvgSpeedUp] = "OnEvent_AvgSpeedUp"
+  [EventId.AvgSpeedUp] = "OnEvent_AvgSpeedUp",
+  [EventId.AvgOpenClueListBtnEnable] = "OnEvent_AvgOpenClueListBtnEnable"
+}
+Avg_7_ChoiceCtrl._mapRedDotConfig = {
+  [RedDotDefine.AvgClue] = {
+    sNodeName = "redDot_Clue"
+  }
 }
 
 function Avg_7_ChoiceCtrl:Awake()
   self.tbChoiceData = {}
   self.tbTotalChoiceCount = {}
+  self.tbTotalLoopChoiceCount = {}
   self.sCurChoiceGroupId = nil
+  self.sCurLoopChoiceGroupId = nil
   self.nType = nil
   NovaAPI.SetImageColor(self._mapNode.imgMask, Color(0, 0, 0, 0))
   NovaAPI.SetCanvasGroupInteractable(self._mapNode.canvasGroup, false)
@@ -148,11 +201,27 @@ function Avg_7_ChoiceCtrl:Awake()
   self._mapNode.goR:SetActive(false)
   self._mapNode.goL:SetActive(false)
   self.tbLogData = {}
+  self.tbLoopChoiceData = {}
+  NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgLoopRole, false)
+  NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgLoopRole, false)
+  self._mapNode.cgLoopRole.gameObject:SetActive(false)
+  NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgLoop, false)
+  NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgLoop, false)
+  self._mapNode.cgLoop.gameObject:SetActive(false)
+  local nLanguageIndex = self._panel.nCurLanguageIdx
+  local AvgUIText = require(GetAvgLuaRequireRoot(nLanguageIndex) .. "Preset/AvgUIText")
+  NovaAPI.SetTMPText(self._mapNode.txtTipsHint, AvgUIText.LoopChoiceTips)
+  for i, v in ipairs(self._mapNode.txtChoose) do
+    NovaAPI.SetTMPText(v, AvgUIText.LoopChoosed)
+  end
+  NovaAPI.SetTMPText(self._mapNode.tmpClueTitle, AvgUIText.Clue)
 end
 
 function Avg_7_ChoiceCtrl:OnEnable()
   self:AddGamepadUINode()
   self:BindSelect()
+  local bOpenClueListBtnVisible = PlayerData.Avg:IsClueListVisible()
+  self._mapNode.btnOpenClue.gameObject:SetActive(bOpenClueListBtnVisible == true)
 end
 
 function Avg_7_ChoiceCtrl:OnDisable()
@@ -311,6 +380,12 @@ function Avg_7_ChoiceCtrl:OnEvent_AvgSpeedUp(nRate)
   end
   self:OnEvent_AvgSpeedUp_Timer(nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.anim, nRate)
+  NovaAPI.SetAnimatorSpeed(self._mapNode.animLoopRole, nRate)
+  NovaAPI.SetAnimatorSpeed(self._mapNode.animLoopRoot, nRate)
+end
+
+function Avg_7_ChoiceCtrl:OnEvent_AvgOpenClueListBtnEnable()
+  self._mapNode.btnOpenClue.gameObject:SetActive(true)
 end
 
 function Avg_7_ChoiceCtrl:SetChoiceBegin(tbParam)
@@ -318,8 +393,8 @@ function Avg_7_ChoiceCtrl:SetChoiceBegin(tbParam)
   local sChoiceGroupId = tbParam[1]
   local bMaskVisible = tbParam[2] == 0
   local tbVisibleType = tbParam[3]
-  local tbContent_CN_F = tbParam[4]
-  local tbContent_CN_M = tbParam[11]
+  local tbContent_CN_F = tbParam[4] or {}
+  local tbContent_CN_M = tbParam[11] or {}
   local tbContent_JP_F = tbParam[13] or {}
   local tbContent_JP_M = tbParam[14] or {}
   local tbContent = {}
@@ -423,8 +498,8 @@ function Avg_7_ChoiceCtrl:SetChoiceRollback(tbParam)
   local sGroupId = tbParam[1]
   local nRollBackType = tbParam[2]
   if nRollBackType == 1 then
-    local tbData = self.tbChoiceData[sGroupId]
-    if #tbData >= self.tbTotalChoiceCount[sGroupId] then
+    local tbData = self.tbChoiceData[sGroupId] or {}
+    if #tbData >= (self.tbTotalChoiceCount[sGroupId] or 0) then
       self._panel:SetChoiceRollover(sGroupId)
     else
       self._panel:SetChoiceRollback(sGroupId)
@@ -442,6 +517,246 @@ end
 
 function Avg_7_ChoiceCtrl:SetChoiceEnd(tbParam)
   return 0
+end
+
+function Avg_7_ChoiceCtrl:OnBtnClick_LoopChoice(btn, nBtnIndex)
+  if table.indexof(self.tbLoopChoiceData[self.sCurLoopChoiceGroupId], nBtnIndex) <= 0 then
+    table.insert(self.tbLoopChoiceData[self.sCurLoopChoiceGroupId], nBtnIndex)
+  end
+  local nTotalCount = self.tbTotalLoopChoiceCount[self.sCurLoopChoiceGroupId]
+  local sChoosedText = ""
+  for i = 1, nTotalCount do
+    local btn = self._mapNode.btnChooseClue[i]
+    local animBtn = btn.gameObject:GetComponent("Animator")
+    if i == nBtnIndex then
+      sChoosedText = NovaAPI.GetTMPText(self._mapNode.txtLoopChoiceContent[i])
+    else
+    end
+  end
+  self._mapNode.animLoopRole:Play("main_role_choice_dark_out")
+  self._mapNode.animLoopRoot:Play("root_dark_out")
+  EventManager.Hit(EventId.TemporaryBlockInput, 0.3)
+  NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgLoop, false)
+  NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgLoop, false)
+  self:AddTimer(1, 1, "_RunNextCmd_Loop", true, true, true, nBtnIndex)
+  WwiseAudioMgr:PlaySound("ui_choice_click")
+  self.tbLogData.nType = AllEnum.AvgLogType.Choice
+  self.tbLogData.sAvgId = nil
+  self.tbLogData.sContent = sChoosedText
+  self.tbLogData.sVoice = nil
+  EventManager.Hit(EventId.AvgMarkLog, self.tbLogData)
+end
+
+function Avg_7_ChoiceCtrl:_RunNextCmd_Loop(timer, nIndex)
+  if self:GetPanelId() == PanelId.AvgST then
+    self._mapNode.cgLoop.gameObject:SetActive(false)
+    self._mapNode.cgLoopRole.gameObject:SetActive(false)
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgLoop, 0)
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgLoopRole, 0)
+    GamepadUIManager.SetVirtualMouseEnabled("AVG", false)
+    self._panel:LoopChoiceJumpTo(self.sCurLoopChoiceGroupId, nIndex)
+  end
+end
+
+function Avg_7_ChoiceCtrl:_SetLoopChoiceRole(sAvgCharId, sBody, sFace, sEmoji)
+  sAvgCharId = AdjustMainRoleAvgCharId(sAvgCharId)
+  local sResAvgCharId = self._panel:GetAvgCharReuseRes(sAvgCharId)
+  local spBody, spFace, v3OffsetPos, v3OffsetScale, spBlackBody = self:GetAvgPortrait(sResAvgCharId, sBody, sFace)
+  self._mapNode.trOffset.localPosition = Vector3(v3OffsetPos.x, v3OffsetPos.y - Settings.DESIGN_SCREEN_RESOLUTION_HEIGHT * 0.5, 0)
+  self._mapNode.trOffset.localScale = v3OffsetScale
+  NovaAPI.SetImageSpriteAsset(self._mapNode.imgBody, spBody)
+  NovaAPI.SetImageSpriteAsset(self._mapNode.imgFace, spFace)
+  delChildren(self._mapNode.goEmoji)
+  if type(sEmoji) == "string" and sEmoji ~= "" and sEmoji ~= "close" and sEmoji ~= "none" then
+    local trEmoji = self._mapNode.goEmoji.transform
+    local rtEmoji = self._mapNode.goEmoji:GetComponent("RectTransform")
+    local sFullPath = string.format("UI/Avg/AnimEmoji/%s.prefab", sEmoji)
+    local goEmojiIns = self:CreatePrefabInstance(sFullPath, trEmoji)
+    local animator = goEmojiIns:GetComponent("Animator")
+    if animator ~= nil then
+      animator:SetTrigger("tIn")
+      NovaAPI.SetAnimatorSpeed(animator, self._panel.nSpeedRate or 1)
+    end
+    local v3OffSetPosEmoji, v3OffsetScaleEmoji = self:GetAvgPortraitEmojiOffsetData(sResAvgCharId, sBody, self._panel:GetCharEmojiIndex(sEmoji))
+    rtEmoji.anchoredPosition3D = Vector3(v3OffSetPosEmoji.x, v3OffSetPosEmoji.y - Settings.DESIGN_SCREEN_RESOLUTION_HEIGHT * 0.5, 0)
+    rtEmoji.localScale = v3OffsetScaleEmoji
+    self._panel:PlayCharEmojiSound(sEmoji)
+  end
+end
+
+function Avg_7_ChoiceCtrl:Avg_ProcRes_Personality(sResName)
+  local sName = sResName
+  if AVG_EDITOR == true then
+    return sName
+  end
+  local mapFallback = {
+    [1] = {
+      "AAA",
+      "AA",
+      "A"
+    },
+    [2] = {
+      "BBB",
+      "BB",
+      "B"
+    },
+    [0] = {
+      "CCC",
+      "CC",
+      "C"
+    }
+  }
+  local mapResNameSurfix = {
+    "AAA",
+    "BBB",
+    "CCC",
+    "AA",
+    "BB",
+    "CC",
+    "A",
+    "B",
+    "C",
+    "N"
+  }
+  if self.nPersonalityIdx == nil then
+    local _, _, _, _, _, _, n = PlayerData.Avg:CalcPersonality(1)
+    self.nPersonalityIdx = n
+  end
+  if type(self.nPersonalityIdx) == "number" then
+    local sResult = mapResNameSurfix[self.nPersonalityIdx]
+    if type(sResult) == "string" and sResult ~= "" and sResult ~= "N" then
+      local nFallbackIdx = self.nPersonalityIdx % 3
+      local tbFallback = mapFallback[nFallbackIdx]
+      local nStartIdx = table.indexof(tbFallback, sResult)
+      local nCount = #tbFallback
+      if 0 < nStartIdx then
+        for i = nStartIdx, nCount do
+          local s = sName .. "_" .. tbFallback[i]
+          if 0 < table.indexof(self._panel.tbAvgPreset.CgResName, s) then
+            sName = s
+            break
+          end
+        end
+      end
+    end
+  end
+  return sName
+end
+
+function Avg_7_ChoiceCtrl:LoopChoiceBegin(tbParam)
+  local bOpenClueListBtnVisible = PlayerData.Avg:IsClueListVisible()
+  self._mapNode.btnOpenClue.gameObject:SetActive(bOpenClueListBtnVisible == true)
+  EventManager.Hit(EventId.AvgAllMenuBtnEnable, false)
+  local sGroupId = tbParam[1]
+  local tbIcon = tbParam[2] or {}
+  local tbContent_CN_F = tbParam[3] or {}
+  local tbContent_CN_M = tbParam[4] or {}
+  local tbContent_JP_F = tbParam[5] or {}
+  local tbContent_JP_M = tbParam[6] or {}
+  local tbContent = {}
+  for i = 1, 5 do
+    local _sContent
+    if self._panel.sTxtLan == AllEnum.Language.CN then
+      _sContent = tbContent_CN_F[i]
+      if self._panel.sVoLan == AllEnum.Language.JP and type(tbContent_JP_F[i]) == "string" and tbContent_JP_F[i] ~= "" then
+        _sContent = tbContent_JP_F[i]
+      end
+      table.insert(tbContent, _sContent)
+    else
+      _sContent = tbContent_JP_F[i]
+      if self._panel.bIsPlayerMale == true and type(tbContent_JP_M[i]) == "string" and tbContent_JP_M[i] ~= "" then
+        _sContent = tbContent_JP_M[i]
+      end
+      if self._panel.sVoLan == AllEnum.Language.CN then
+        if type(tbContent_CN_F[i]) == "string" and tbContent_CN_F[i] ~= "" then
+          _sContent = tbContent_CN_F[i]
+        end
+        if self._panel.bIsPlayerMale == true and type(tbContent_CN_M[i]) == "string" and tbContent_CN_M[i] ~= "" then
+          _sContent = tbContent_CN_M[i]
+        end
+      end
+      table.insert(tbContent, _sContent)
+    end
+  end
+  local sAvgCharId = tbParam[7]
+  local sBody = tbParam[8]
+  local sFace = tbParam[9]
+  local sEmoji = tbParam[10]
+  local sContentOS = tbParam[11]
+  local sBgResName = tbParam[12]
+  self.sCurLoopChoiceGroupId = sGroupId
+  self._mapNode.cgLoop.gameObject:SetActive(true)
+  self._mapNode.cgLoopRole.gameObject:SetActive(true)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgLoop, 1)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgLoopRole, 1)
+  NovaAPI.SetCanvasGroupInteractable(self._mapNode.cgLoop, true)
+  NovaAPI.SetCanvasGroupBlocksRaycasts(self._mapNode.cgLoop, true)
+  if self.tbLoopChoiceData[sGroupId] == nil then
+    self.tbLoopChoiceData[sGroupId] = {}
+  end
+  local tbData = self.tbLoopChoiceData[sGroupId]
+  local nLoopChoiceCount = 0
+  for i = 1, 5 do
+    local sIcon = tbIcon[i]
+    local sContent = tbContent[i]
+    if type(sIcon) == "string" and sIcon ~= "" then
+      local bHasChoosed = 0 < table.indexof(tbData, i)
+      if bHasChoosed ~= true then
+        sIcon = "AvgChoice_item_01_01_FP"
+      end
+      self:SetPngSprite(self._mapNode.ImageIcon[i], Avg_ProcRes_M_F("Icon/AvgChoice/" .. sIcon))
+      NovaAPI.SetTMPText(self._mapNode.txtLoopChoiceContent[i], sContent)
+      NovaAPI.SetTMPText(self._mapNode.txtLoopChoiceContent_[i], sContent)
+      self._mapNode.txtLoopChoiceContent_[i].gameObject:SetActive(bHasChoosed)
+      self._mapNode.txtChoose[i].gameObject:SetActive(bHasChoosed)
+      self._mapNode.goMask[i]:SetActive(bHasChoosed)
+      self._mapNode.btnChooseClue[i].gameObject:SetActive(true)
+      nLoopChoiceCount = nLoopChoiceCount + 1
+    else
+      self._mapNode.btnChooseClue[i].gameObject:SetActive(false)
+    end
+  end
+  GamepadUIManager.SetVirtualMouseEnabled("AVG", 0 < nLoopChoiceCount)
+  self.tbTotalLoopChoiceCount[sGroupId] = nLoopChoiceCount
+  sContentOS = ProcAvgTextContent(sContentOS, self._panel.nCurLanguageIdx)
+  NovaAPI.SetTMPText(self._mapNode.txtTips_Title, sContentOS)
+  self:_SetLoopChoiceRole(sAvgCharId, sBody, sFace, sEmoji)
+  sBgResName = Avg_ProcRes_M_F(sBgResName)
+  sBgResName = self:Avg_ProcRes_Personality(sBgResName)
+  local sFullPath = self._panel:GetBgCgFgResFullPath(sBgResName)
+  self:SetPngSprite(self._mapNode.db_avg_big_dark_1, sFullPath)
+  NovaAPI.SetImageNativeSize(self._mapNode.db_avg_big_dark_1)
+  self._mapNode.animLoopRole:Play("main_role_choice_dark_in")
+  self._mapNode.animLoopRoot:Play("root_dark_in")
+  EventManager.Hit(EventId.TemporaryBlockInput, 1.5)
+  NovaAPI.SetScreenSleepTimeout(false)
+  WwiseAudioMgr:PlaySound("Mode_20105_story_inter_5pick2")
+  return -1
+end
+
+function Avg_7_ChoiceCtrl:LoopChoiceJumpTo(tbParam)
+  EventManager.Hit(EventId.AvgAllMenuBtnEnable, true)
+  EventManager.Hit("AvgCheckAutoOnOff")
+  return 0
+end
+
+function Avg_7_ChoiceCtrl:LoopChoiceRollback(tbParam)
+  local sGroupId = tbParam[1]
+  local tbData = self.tbLoopChoiceData[sGroupId] or {}
+  if #tbData >= (self.tbTotalLoopChoiceCount[sGroupId] or 0) then
+    self._panel:LoopChoiceRollover(sGroupId)
+  else
+    self._panel:LoopChoiceRollback(sGroupId)
+  end
+  return 0
+end
+
+function Avg_7_ChoiceCtrl:LoopChoiceEnd(tbParam)
+  return 0
+end
+
+function Avg_7_ChoiceCtrl:OnBtnClick_OpenCluePanel(btn)
+  EventManager.Hit(EventId.AvgOpenClueListUI)
 end
 
 function Avg_7_ChoiceCtrl:RestoreAll(bActive)

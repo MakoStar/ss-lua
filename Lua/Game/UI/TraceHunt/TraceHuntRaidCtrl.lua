@@ -28,12 +28,24 @@ TraceHuntRaidCtrl._mapNodeConfig = {
     sLanguageId = "TraceHunt_Btn_Raid"
   },
   imgRaidIcon = {sComponentName = "Image"},
-  txtRaidCount = {sComponentName = "TMP_Text"}
+  txtRaidCount = {sComponentName = "TMP_Text"},
+  btnAgain = {
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_Again"
+  },
+  againSelect = {},
+  texAgainTip = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "MessageBox_LoginWarning"
+  }
 }
 TraceHuntRaidCtrl._mapEventConfig = {}
 
 function TraceHuntRaidCtrl:Open(mapData)
   self.mapData = mapData
+  self.bFullStar = PlayerData.TraceHunt:CheckRaidFullStar(mapData.nBossId)
+  self.bClickAgain = not PlayerData.TraceHunt:GetRaidWarning(self.bFullStar)
+  self._mapNode.againSelect:SetActive(self.bClickAgain)
   self:Refresh()
   self:PlayInAni()
 end
@@ -106,6 +118,7 @@ end
 function TraceHuntRaidCtrl:Awake()
   self.ani = self.gameObject.transform:GetComponent("Animator")
   self.mapData = nil
+  self.bClickAgain = false
 end
 
 function TraceHuntRaidCtrl:OnEnable()
@@ -126,6 +139,12 @@ function TraceHuntRaidCtrl:OnBtnClick_Confirm(btn)
     return
   end
   EventManager.Hit("TraceHuntRaidConfirm", self.mapData)
+end
+
+function TraceHuntRaidCtrl:OnBtnClick_Again()
+  self.bClickAgain = not self.bClickAgain
+  self._mapNode.againSelect:SetActive(self.bClickAgain)
+  PlayerData.TraceHunt:SetRaidWarning(self.bFullStar, not self.bClickAgain)
 end
 
 return TraceHuntRaidCtrl

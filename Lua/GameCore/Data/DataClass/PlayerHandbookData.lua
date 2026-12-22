@@ -8,7 +8,9 @@ local HandbookPlotData = require("GameCore.Data.DataClass.HandBookData.HandbookP
 local HandbookStorySetData = require("GameCore.Data.DataClass.HandBookData.HandbookStorySetData")
 local HandbookDormFurnitureData = require("GameCore.Data.DataClass.HandBookData.HandbookDormFurnitureData")
 local HandbookDormSkinData = require("GameCore.Data.DataClass.HandBookData.HandbookDormSkinData")
+local HandbookDormSceneData = require("GameCore.Data.DataClass.HandBookData.HandbookDormSceneData")
 local HandbookStoryReviewData = require("GameCore.Data.DataClass.HandBookData.HandbookStoryReviewData")
+local HandbookBGMPlayerData = require("GameCore.Data.DataClass.HandBookData.HandbookBGMPlayerData")
 
 function PlayerHandbookData:ParseBitMapData(bitMap)
   local bitMapData = {}
@@ -49,14 +51,19 @@ function PlayerHandbookData:CreateHandbook(type, id, unlock)
     handbookData = HandbookDiscData.new(id, unlock)
   elseif type == GameEnum.handbookType.PLOT then
     handbookData = HandbookPlotData.new(id, unlock)
+  elseif type == GameEnum.handbookType.CG then
   elseif type == GameEnum.handbookType.StorySet then
     handbookData = HandbookStorySetData.new(id, unlock)
   elseif type == GameEnum.handbookType.DormFurniture then
     handbookData = HandbookDormFurnitureData.new(id, unlock)
   elseif type == GameEnum.handbookType.DormSkin then
     handbookData = HandbookDormSkinData.new(id, unlock)
+  elseif type == GameEnum.handbookType.DormScene then
+    handbookData = HandbookDormSceneData.new(id, unlock)
   elseif type == GameEnum.handbookType.StoryReview then
     handbookData = HandbookStoryReviewData.new(id, unlock)
+  elseif type == GameEnum.handbookType.BGMPlayer then
+    handbookData = HandbookBGMPlayerData.new(id, unlock)
   end
   return handbookData
 end
@@ -64,6 +71,7 @@ end
 function PlayerHandbookData:UpdateHandbook(msgData)
   local tbLastData = self.tbHandbookMsgData[msgData.Type] or {}
   local tbData = UTILS.ParseByteString(msgData.Data)
+  local tbUpdateType = {}
   local nByteTableLength = #tbData
   local n64Count = math.ceil(nByteTableLength / 8)
   for j = 1, n64Count do
@@ -74,6 +82,7 @@ function PlayerHandbookData:UpdateHandbook(msgData)
       if lastResult ~= curResult and nil ~= self.tbHandbookCfgData[msgData.Type] then
         local id = self.tbHandbookCfgData[msgData.Type][nIndex]
         if id ~= nil then
+          table.insert(tbUpdateType, msgData.Type)
           if nil == self.tbHandbookData[id] then
             local handbookData = self:CreateHandbook(msgData.Type, id, 1)
             self.tbHandbookData[id] = handbookData
@@ -85,6 +94,7 @@ function PlayerHandbookData:UpdateHandbook(msgData)
     end
   end
   self.tbHandbookMsgData[msgData.Type] = tbData
+  return tbUpdateType
 end
 
 function PlayerHandbookData:CacheHandbookData(mapMsgData)
@@ -92,11 +102,19 @@ function PlayerHandbookData:CacheHandbookData(mapMsgData)
     self:UpdateHandbook(v)
   end
   self:UpdateSkinData()
+  self:UpdateDormSkinData()
+  self:UpdateDormSceneData()
 end
 
 function PlayerHandbookData:UpdateHandbookData(msgData)
-  self:UpdateHandbook(msgData)
+  local tbUpdateType = self:UpdateHandbook(msgData)
   self:UpdateSkinData()
+  if table.indexof(tbUpdateType, GameEnum.handbookType.DormSkin) > 0 then
+    self:UpdateDormSkinData()
+  end
+  if 0 < table.indexof(tbUpdateType, GameEnum.handbookType.DormScene) then
+    self:UpdateDormSceneData()
+  end
 end
 
 function PlayerHandbookData:UpdateSkinData()
@@ -107,6 +125,30 @@ function PlayerHandbookData:UpdateSkinData()
       local cfgData = ConfigTable.GetData("Handbook", id)
       local nUnlock = nil ~= tbSkinHandbook[id] and 1 or 0
       PlayerData.CharSkin:UpdateSkinData(cfgData.SkinId, id, nUnlock)
+    end
+  end
+end
+
+function PlayerHandbookData:UpdateDormSkinData()
+  local tbSkinHandbook = self:GetUnlockHandbookByType(GameEnum.handbookType.DormSkin)
+  local tbSkinCfgData = self.tbHandbookCfgData[GameEnum.handbookType.DormSkin]
+  if nil ~= tbSkinCfgData then
+    for idx, id in pairs(tbSkinCfgData) do
+      local cfgData = ConfigTable.GetData("Handbook", id)
+      local nUnlock = nil ~= tbSkinHandbook[id] and 1 or 0
+      PlayerData.PlayerDormData:UpdateSkinData(cfgData.SkinId, nUnlock)
+    end
+  end
+end
+
+function PlayerHandbookData:UpdateDormSceneData()
+  local tbSkinHandbook = self:GetUnlockHandbookByType(GameEnum.handbookType.DormScene)
+  local tbSkinCfgData = self.tbHandbookCfgData[GameEnum.handbookType.DormScene]
+  if nil ~= tbSkinCfgData then
+    for idx, id in pairs(tbSkinCfgData) do
+      local cfgData = ConfigTable.GetData("Handbook", id)
+      local nUnlock = nil ~= tbSkinHandbook[id] and tbSkinHandbook[id].nUnlock or 0
+      PlayerData.PlayerDormData:UpdateSceneData(cfgData.Id, nUnlock)
     end
   end
 end
@@ -191,6 +233,21 @@ function PlayerHandbookData:GetPlotResourcePath(nId)
     Icon = mapCfg.Icon .. sSurfix
   }
   return tbResourcePath
+end
+
+function PlayerHandbookData:GetBGM()
+  local mapData = {}
+  local nHandbookType = GameEnum.handbookType.BGMPlayer
+  local map_Index_Id = self.tbHandbookCfgData[nHandbookType]
+  if type(map_Index_Id) == "table" then
+    for nIndex, nId in pairs(map_Index_Id) do
+      local handbookData = self.tbHandbookData[nId]
+      if type(handbookData) == "table" then
+        mapData[nId] = handbookData
+      end
+    end
+  end
+  return mapData
 end
 
 return PlayerHandbookData

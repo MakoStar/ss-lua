@@ -1,6 +1,7 @@
 local DormFriendRootCtrl = class("DormFriendRootCtrl", BaseCtrl)
 DormFriendRootCtrl._mapNodeConfig = {
   imgHead = {sComponentName = "Image"},
+  imgFrame = {sComponentName = "Image"},
   txtName = {sComponentName = "TMP_Text"},
   txtNameDorm = {sComponentName = "TMP_Text"},
   goHonor = {
@@ -87,6 +88,10 @@ function DormFriendRootCtrl:Refresh(mapFriendDormDetail, mapFriendDetail)
   local mapCfg = ConfigTable.GetData("PlayerHead", mapFriendDetail.nHeadIconId)
   if mapCfg then
     self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  end
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", mapFriendDetail.nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgFrame, mapFrameCfg.Icon)
   end
   NovaAPI.SetTMPText(self._mapNode.txtName, mapFriendDetail.sName)
   local nLevel = PlayerData.PlayerDormData:GetHonorTitleLevel(self.mapFriendDormDetail.CollectionValue)

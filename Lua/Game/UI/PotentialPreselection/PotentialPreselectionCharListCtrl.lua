@@ -49,8 +49,7 @@ PotentialPreselectionCharListCtrl._mapEventConfig = {
 PotentialPreselectionCharListCtrl._mapRedDotConfig = {}
 
 function PotentialPreselectionCharListCtrl:ShowList(tbCurSelectChar)
-  local isDirty = PlayerData.Filter:IsDirty(AllEnum.OptionType.Char)
-  self._mapNode.imgFilterChoose:SetActive(isDirty)
+  self.bOpen = false
   self.tbOriginChar = clone(tbCurSelectChar)
   self.gameObject:SetActive(true)
   if self.tbAllChar == nil then
@@ -73,6 +72,7 @@ function PotentialPreselectionCharListCtrl:ShowList(tbCurSelectChar)
           nAffinityLevel = mapData ~= nil and mapData.Level or 0
         end
         mapChar.nId = nCharId
+        mapChar.bOwned = mapCharData ~= nil
         mapChar.Name = mapLineData.Name
         mapChar.Rare = mapLineData.Grade
         mapChar.Class = mapLineData.Class
@@ -100,21 +100,19 @@ function PotentialPreselectionCharListCtrl:ShowList(tbCurSelectChar)
     end
   end
   self._mapNode.goSortDropdown:SetList(PlayerData.Char:GetCharSortNameTextCfg(), curSortIdx - 1)
+  self.bOpen = true
   self.tbFilterCfg = {}
-  self:RefreshOrderState()
-  self:FilterChar()
-  self:SortChar()
   for nInstanceId, mapCtrl in pairs(self.mapGridCtrl) do
     self:UnbindCtrlByNode(mapCtrl)
     self.mapGridCtrl[nInstanceId] = nil
   end
-  self._mapNode.sv:Init(#self.tbSortedChar, self, self.OnGridRefresh, self.OnGridBtnClick)
+  self:Refresh()
   self._mapNode.btnConfirm.gameObject:SetActive(true)
   self._mapNode.btnCloseList.gameObject:SetActive(true)
 end
 
 function PotentialPreselectionCharListCtrl:Refresh()
-  local isDirty = PlayerData.Filter:IsDirty(AllEnum.OptionType.Char)
+  local isDirty = self._panel._objFilter:IsDirty(AllEnum.OptionType.Char)
   self._mapNode.imgFilterChoose:SetActive(isDirty)
   self:FilterChar()
   self:SortChar()
@@ -131,6 +129,7 @@ function PotentialPreselectionCharListCtrl:Refresh()
 end
 
 function PotentialPreselectionCharListCtrl:CloseList()
+  self.bOpen = false
   self.tbFilterCfg = {}
   for nInstanceId, mapCtrl in pairs(self.mapGridCtrl) do
     self:UnbindCtrlByNode(mapCtrl)
@@ -186,7 +185,7 @@ end
 function PotentialPreselectionCharListCtrl:FilterChar()
   self.tbSortedChar = {}
   for nId, data in pairs(self.tbAllChar) do
-    local isFilter = PlayerData.Filter:CheckFilterByChar(data.nId)
+    local isFilter = self._panel._objFilter:CheckFilterByChar(data.nId)
     local bCur = table.indexof(self.curChar, data.nId) > 0
     if isFilter or bCur then
       local mapSkill = PlayerData.Char:GetCharSkillUpgradeData(data.nId)
@@ -205,7 +204,14 @@ function PotentialPreselectionCharListCtrl:SortChar()
   UTILS.SortByPriority(self.tbSortedChar, {
     AllEnum.CharSortField[self.tbSortCfg.nSortType]
   }, PlayerData.Char:GetCharSortField(), self.tbSortCfg.bOrder)
-  self.tbSortedChar = self:MoveElementsToFront(self.tbSortedChar, self.curChar)
+  local tbOwned, tbNotOwned = {}, {}
+  for _, mapChar in ipairs(self.tbSortedChar) do
+    table.insert(mapChar.bOwned and tbOwned or tbNotOwned, mapChar)
+  end
+  for _, mapChar in ipairs(tbNotOwned) do
+    table.insert(tbOwned, mapChar)
+  end
+  self.tbSortedChar = self:MoveElementsToFront(tbOwned, self.curChar)
   for _, mapCharId in ipairs(self.tbSortedChar) do
     table.insert(tbCharId, mapCharId.nId)
   end
@@ -239,13 +245,14 @@ function PotentialPreselectionCharListCtrl:RefreshOrderState()
 end
 
 function PotentialPreselectionCharListCtrl:RefreshByFilter()
+  if not self.gameObject.activeSelf then
+    return
+  end
   self:Refresh()
 end
 
 function PotentialPreselectionCharListCtrl:Awake()
   self.mapGridCtrl = {}
-  local isDirty = PlayerData.Filter:IsDirty(AllEnum.OptionType.Char)
-  self._mapNode.imgFilterChoose:SetActive(isDirty)
 end
 
 function PotentialPreselectionCharListCtrl:OnEnable()
@@ -274,6 +281,9 @@ function PotentialPreselectionCharListCtrl:OnEvent_ForamtionDown(nIdx)
 end
 
 function PotentialPreselectionCharListCtrl:OnEvent_SortRuleChange(nValue)
+  if not self.bOpen then
+    return
+  end
   local nV = nValue + 1
   self.tbSortCfg.nSortType = PlayerData.Char:GetCharSortType()[nV]
   self.tbSortCfg.bOrder = false
@@ -319,7 +329,7 @@ function PotentialPreselectionCharListCtrl:OnBtnClick_Filter()
     AllEnum.ChooseOption.Char_TacticalStyle,
     AllEnum.ChooseOption.Char_AffiliatedForces
   }
-  EventManager.Hit(EventId.OpenPanel, PanelId.FilterPopupPanel, tbOption)
+  EventManager.Hit(EventId.OpenPanel, PanelId.FilterPopupPanel, tbOption, self._panel._objFilter)
 end
 
 return PotentialPreselectionCharListCtrl

@@ -237,9 +237,24 @@ function BattlePassCtrl:Refresh()
         table.insert(self.tbDisc, mapDisc)
       end
     end
+    local tbCYOSort = {}
+    for _, mapDisc in ipairs(self.tbDisc) do
+      local mapDiscCfg = ConfigTable.GetData("Disc", mapDisc.nId)
+      tbCYOSort[mapDisc.nId] = mapDiscCfg and mapDiscCfg.CYOSort or 0
+    end
     
     local function sort(a, b)
-      return a.nRarity < b.nRarity or a.nRarity == b.nRarity and a.nEET < b.nEET or a.nRarity == b.nRarity and a.nEET == b.nEET and a.nId < b.nId
+      if a.nRarity ~= b.nRarity then
+        return a.nRarity < b.nRarity
+      end
+      if a.nEET ~= b.nEET then
+        return a.nEET < b.nEET
+      end
+      local nSortA, nSortB = tbCYOSort[a.nId], tbCYOSort[b.nId]
+      if nSortA ~= nSortB then
+        return nSortA > nSortB
+      end
+      return a.nId < b.nId
     end
     
     table.sort(self.tbDisc, sort)

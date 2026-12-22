@@ -28,12 +28,24 @@ AvgEditorQuickPreview._mapNodeConfig = {
     sNodeName = "----Talk----",
     sComponentName = "CanvasGroup"
   },
+  cgTalk_dark = {
+    sNodeName = "----Talk_dark----",
+    sComponentName = "CanvasGroup"
+  },
   cgSayThink = {
     sNodeName = "----SayThink----",
     sComponentName = "CanvasGroup"
   },
+  cgSayThink_dark = {
+    sNodeName = "----SayThink_dark----",
+    sComponentName = "CanvasGroup"
+  },
   animSwitchSayThinkBg = {
     sNodeName = "----SayThink----",
+    sComponentName = "Animator"
+  },
+  animSwitchSayThinkBg_dark = {
+    sNodeName = "----SayThink_dark----",
     sComponentName = "Animator"
   },
   cgDialog_1L = {
@@ -70,11 +82,13 @@ AvgEditorQuickPreview._mapNodeConfig = {
     sComponentName = "CanvasGroup"
   },
   imgTalkNameBg = {sComponentName = "Image"},
+  imgTalkNameBg_dark = {sComponentName = "Image"},
   imgTalkNameBg_1L = {sComponentName = "Image"},
   imgTalkNameBg_1R = {sComponentName = "Image"},
   imgTalkNameBg_2L = {sComponentName = "Image"},
   imgTalkNameBg_2R = {sComponentName = "Image"},
   txtName_Talk = {sComponentName = "TMP_Text"},
+  txtName_Talk_dark = {sComponentName = "TMP_Text"},
   txtName_Dialog_1L = {sComponentName = "TMP_Text"},
   txtName_Dialog_1R = {sComponentName = "TMP_Text"},
   txtName_Dialog_2L = {sComponentName = "TMP_Text"},
@@ -83,7 +97,13 @@ AvgEditorQuickPreview._mapNodeConfig = {
   rubyTmp_Talk = {
     sComponentName = "RubyTextMeshProUGUI"
   },
+  rubyTmp_Talk_dark = {
+    sComponentName = "RubyTextMeshProUGUI"
+  },
   rubyTmp_SayThink = {
+    sComponentName = "RubyTextMeshProUGUI"
+  },
+  rubyTmp_SayThink_dark = {
     sComponentName = "RubyTextMeshProUGUI"
   },
   rubyTmp_1L = {
@@ -211,6 +231,34 @@ AvgEditorQuickPreview._mapNodeConfig = {
     nCount = 4,
     sNodeName = "goSelect_L_"
   },
+  cgLoopRole = {
+    sNodeName = "----main_role_choice_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animLoopRole = {
+    sNodeName = "----main_role_choice_dark----",
+    sComponentName = "Animator"
+  },
+  db_avg_big_dark_1 = {sComponentName = "Image"},
+  trOffset = {sNodeName = "Offset", sComponentName = "Transform"},
+  imgBody = {sComponentName = "Image"},
+  imgFace = {sComponentName = "Image"},
+  goEmoji = {sNodeName = "Emoji"},
+  cgLoop = {
+    sNodeName = "----root_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animLoopRoot = {
+    sNodeName = "----root_dark----",
+    sComponentName = "Animator"
+  },
+  goBtnChooseClue = {
+    nCount = 5,
+    sNodeName = "btnChooseClue"
+  },
+  ImageIcon = {nCount = 5, sComponentName = "Image"},
+  txtLoopChoiceContent = {nCount = 5, sComponentName = "TMP_Text"},
+  txtTips_Title = {sComponentName = "TMP_Text"},
   AvgBubbleUI = {},
   cg1 = {
     sNodeName = "--Style_1--",
@@ -295,7 +343,10 @@ function AvgEditorQuickPreview:Awake()
     [8] = n.cgCenter,
     [9] = n.cgCGTalk,
     [10] = n.cgFullScreen,
-    [11] = n.cgCGTalk
+    [11] = n.cgCGTalk,
+    [12] = n.cgTalk_dark,
+    [13] = n.cgSayThink_dark,
+    [14] = n.cgSayThink_dark
   }
   self.tbTalk_NameBG = {
     [0] = n.imgTalkNameBg,
@@ -309,7 +360,10 @@ function AvgEditorQuickPreview:Awake()
     [8] = nil,
     [9] = nil,
     [10] = nil,
-    [11] = nil
+    [11] = nil,
+    [12] = n.imgTalkNameBg_dark,
+    [13] = nil,
+    [14] = nil
   }
   self.tbTalk_TMP_Name = {
     [0] = n.txtName_Talk,
@@ -323,7 +377,10 @@ function AvgEditorQuickPreview:Awake()
     [8] = nil,
     [9] = n.txtName_CGTalk,
     [10] = nil,
-    [11] = n.txtName_CGTalk
+    [11] = n.txtName_CGTalk,
+    [12] = n.txtName_Talk_dark,
+    [13] = nil,
+    [14] = nil
   }
   self.tbTalk_TMP_Content = {
     [0] = n.rubyTmp_Talk,
@@ -337,7 +394,10 @@ function AvgEditorQuickPreview:Awake()
     [8] = n.rubyTmp_Center,
     [9] = n.rubyTmp_CGTalk,
     [10] = n.rubyTmp_FS,
-    [11] = n.rubyTmp_CGTalk
+    [11] = n.rubyTmp_CGTalk,
+    [12] = n.rubyTmp_Talk_dark,
+    [13] = n.rubyTmp_SayThink_dark,
+    [14] = n.rubyTmp_SayThink_dark
   }
   self._mapNode.goFixedHead.gameObject:SetActive(false)
   self._mapNode.Viewport_SV.gameObject:SetActive(false)
@@ -439,6 +499,9 @@ function AvgEditorQuickPreview:QP_SetTalk(tbParam)
   local sAvgCharId = tbParam[2]
   sAvgCharId = AdjustMainRoleAvgCharId(sAvgCharId)
   local sName, sColor = self._panel:GetAvgCharName(sAvgCharId)
+  if sColor == "#0ABEC5" and nType == 12 then
+    sColor = "#9e2828"
+  end
   if sAvgCharId == "0" then
     sName = ""
   else
@@ -479,6 +542,11 @@ function AvgEditorQuickPreview:QP_SetTalk(tbParam)
     local sAnimTriggerName = nType == 1 and "tSetToSay" or "tSetToThink"
     NovaAPI.SetTextColor_RubyTMP(self._mapNode.rubyTmp_SayThink, sColor)
     self._mapNode.animSwitchSayThinkBg:SetTrigger(sAnimTriggerName)
+  end
+  if nType == 13 or nType == 14 then
+    local sAnimTriggerName = nType == 13 and "tSetToSay" or "tSetToThink"
+    NovaAPI.SetTextColor_RubyTMP(self._mapNode.rubyTmp_SayThink_dark, "#F1F4F6")
+    self._mapNode.animSwitchSayThinkBg_dark:SetTrigger(sAnimTriggerName)
   end
 end
 
@@ -558,7 +626,7 @@ function AvgEditorQuickPreview:OnRefreshCommonGrid(goGrid, tbParam)
         imgSize[2] = nImgType == 1 and CONST_WIDTH / sprite.rect.width * sprite.rect.height or sprite.rect.height
         nH = imgSize[2]
         rtMsg.sizeDelta = Vector2(imgSize[1], imgSize[2])
-        NovaAPI.SetImageRaycastTarget(imgImgMsg, imgType == 1)
+        NovaAPI.SetImageRaycastTarget(imgImgMsg, nImgType == 1)
         if nImgType == 1 then
           sMsgContent = "Icon/AvgPhoneImageMsg/" .. sMsgContent
         else
@@ -758,6 +826,9 @@ end
 
 function AvgEditorQuickPreview:QP_SetChoiceBegin(tbParam)
   self._mapNode.Avg_7_Choice:SetActive(true)
+  self._mapNode.cgLoopRole.gameObject:SetActive(false)
+  self._mapNode.cgLoop.gameObject:SetActive(false)
+  self._mapNode.cgMainRoleChoice.gameObject:SetActive(true)
   local nLMR = tbParam[5]
   for k, v in pairs(self.tbChoiceRoot) do
     v:SetActive(k == nLMR)
@@ -777,6 +848,94 @@ function AvgEditorQuickPreview:QP_SetChoiceBegin(tbParam)
   end
   NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgMainRoleChoice, tbParam[6] == 1 and 1 or 0)
   NovaAPI.SetText_RubyTMP(self._mapNode.rubyTmp_Choice_OS, self:PreviewContent(tbParam[10] or ""))
+end
+
+function AvgEditorQuickPreview:QP_LoopChoiceBegin(tbParam)
+  self._mapNode.Avg_7_Choice:SetActive(true)
+  self._mapNode.cgMainRoleChoice.gameObject:SetActive(false)
+  for k, v in pairs(self.tbChoiceRoot) do
+    v:SetActive(false)
+  end
+  self._mapNode.cgLoopRole.gameObject:SetActive(true)
+  self._mapNode.cgLoop.gameObject:SetActive(true)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgLoopRole, 1)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgLoop, 1)
+  local tbIcon = tbParam[2]
+  local tbContent_CN_F = tbParam[3]
+  local tbContent_CN_M = tbParam[4]
+  local tbContent_JP_F = tbParam[5]
+  local tbContent_JP_M = tbParam[6]
+  local tbContent = {}
+  for i = 1, 5 do
+    local _sContent
+    if self._panel.sTxtLan == AllEnum.Language.CN then
+      _sContent = tbContent_CN_F[i]
+      if self._panel.sVoLan == AllEnum.Language.JP and type(tbContent_JP_F[i]) == "string" and tbContent_JP_F[i] ~= "" then
+        _sContent = tbContent_JP_F[i]
+      end
+      table.insert(tbContent, _sContent)
+    else
+      _sContent = tbContent_JP_F[i]
+      if self._panel.bIsPlayerMale == true and type(tbContent_JP_M[i]) == "string" and tbContent_JP_M[i] ~= "" then
+        _sContent = tbContent_JP_M[i]
+      end
+      if self._panel.sVoLan == AllEnum.Language.CN then
+        if type(tbContent_CN_F[i]) == "string" and tbContent_CN_F[i] ~= "" then
+          _sContent = tbContent_CN_F[i]
+        end
+        if self._panel.bIsPlayerMale == true and type(tbContent_CN_M[i]) == "string" and tbContent_CN_M[i] ~= "" then
+          _sContent = tbContent_CN_M[i]
+        end
+      end
+      table.insert(tbContent, _sContent)
+    end
+  end
+  local sAvgCharId = tbParam[7]
+  local sBody = tbParam[8]
+  local sFace = tbParam[9]
+  local sEmoji = tbParam[10]
+  local sContentOS = tbParam[11]
+  local sBgResName = tbParam[12]
+  for i = 1, 5 do
+    local sIcon = tbIcon[i]
+    local sContent = tbContent[i]
+    if type(sIcon) == "string" and sIcon ~= "" then
+      self:SetPngSprite(self._mapNode.ImageIcon[i], Avg_ProcRes_M_F("Icon/AvgChoice/" .. sIcon))
+      NovaAPI.SetTMPText(self._mapNode.txtLoopChoiceContent[i], sContent)
+      self._mapNode.goBtnChooseClue[i]:SetActive(true)
+    else
+      self._mapNode.goBtnChooseClue[i]:SetActive(false)
+    end
+  end
+  sContentOS = ProcAvgTextContent(sContentOS, self._panel.nCurLanguageIdx)
+  NovaAPI.SetTMPText(self._mapNode.txtTips_Title, sContentOS)
+  self._mapNode.animLoopRole:Play("main_role_choice_dark_in")
+  self._mapNode.animLoopRoot:Play("root_dark_in")
+  sBgResName = Avg_ProcRes_M_F(sBgResName)
+  local sFullPath = self._panel:GetBgCgFgResFullPath(sBgResName)
+  self:SetPngSprite(self._mapNode.db_avg_big_dark_1, sFullPath)
+  NovaAPI.SetImageNativeSize(self._mapNode.db_avg_big_dark_1)
+  sAvgCharId = AdjustMainRoleAvgCharId(sAvgCharId)
+  local sResAvgCharId = self._panel:GetAvgCharReuseRes(sAvgCharId)
+  local spBody, spFace, v3OffsetPos, v3OffsetScale, spBlackBody = self:GetAvgPortrait(sResAvgCharId, sBody, sFace)
+  self._mapNode.trOffset.localPosition = Vector3(v3OffsetPos.x, v3OffsetPos.y - 540.0, 0)
+  self._mapNode.trOffset.localScale = v3OffsetScale
+  NovaAPI.SetImageSpriteAsset(self._mapNode.imgBody, spBody)
+  NovaAPI.SetImageSpriteAsset(self._mapNode.imgFace, spFace)
+  delChildren(self._mapNode.goEmoji)
+  if type(sEmoji) == "string" and sEmoji ~= "" and sEmoji ~= "close" and sEmoji ~= "none" then
+    local trEmoji = self._mapNode.goEmoji.transform
+    local rtEmoji = self._mapNode.goEmoji:GetComponent("RectTransform")
+    local sFullPath = string.format("UI/Avg/AnimEmoji/%s.prefab", sEmoji)
+    local goEmojiIns = self:CreatePrefabInstance(sFullPath, trEmoji)
+    local animator = goEmojiIns:GetComponent("Animator")
+    if animator ~= nil then
+      animator:SetTrigger("tIn")
+    end
+    local v3OffSetPosEmoji, v3OffsetScaleEmoji = self:GetAvgPortraitEmojiOffsetData(sResAvgCharId, sBody, self._panel:GetCharEmojiIndex(sEmoji))
+    rtEmoji.anchoredPosition3D = Vector3(v3OffSetPosEmoji.x, v3OffSetPosEmoji.y - 540.0, 0)
+    rtEmoji.localScale = v3OffsetScaleEmoji
+  end
 end
 
 function AvgEditorQuickPreview:QP_SetBubble(tbParam)

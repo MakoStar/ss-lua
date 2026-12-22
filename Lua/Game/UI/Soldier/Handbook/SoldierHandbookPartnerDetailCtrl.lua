@@ -81,14 +81,18 @@ end
 
 function SoldierHandbookPartnerDetailCtrl:OnDestroy()
   if self.tbCharItemCtrl ~= nil then
-    for _, v in ipairs(self.tbCharItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbCharItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbCharItemCtrl = nil
   end
   if self.tbPartnerItemCtrl ~= nil then
-    for _, v in ipairs(self.tbPartnerItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbPartnerItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbPartnerItemCtrl = nil
   end
@@ -194,6 +198,7 @@ function SoldierHandbookPartnerDetailCtrl:InitDetail()
       local handler = ui_handler(self, function(_, goLink, sWordId)
         UTILS.ClickWordLink(goLink, sWordId)
       end, link)
+      link.onClick:RemoveAllListeners()
       link.onClick:AddListener(handler)
       self._mapNode.partner_desc[i]:SetActive(true)
     end
@@ -251,7 +256,7 @@ function SoldierHandbookPartnerDetailCtrl:OnCharBtnClick(goGrid, gridIndex)
   local chessData = {nId = charId, nStar = 1}
   EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self._mapNode.charDetialRoot, chessData)
   local tr = self._mapNode.charDetialRoot
-  EventManager.Hit("OnSetTipsPosition", tr:GetChild(0).position, tr:GetChild(1).position, tr:GetChild(2).position)
+  EventManager.Hit("OnSetTipsPosition", tr:GetChild(0).position, tr:GetChild(1).position, tr:GetChild(2).position, tr:GetChild(3).position)
   EventManager.Hit("SoldierCharTips_ShowBg")
 end
 

@@ -40,8 +40,10 @@ end
 
 function SoldierHandbookCharCtrl:Clear()
   if self.tbItemCtrl ~= nil then
-    for _, v in ipairs(self.tbItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbItemCtrl = {}
   end
@@ -64,7 +66,7 @@ function SoldierHandbookCharCtrl:InitCharList()
   end
   
   local function func_ForEach_Char(mapCharData)
-    if mapCharData.BoardChess and seasonConfig.ChessGroupId == mapCharData.GroupId then
+    if seasonConfig.ChessGroupId == mapCharData.GroupId and mapCharData.IsBookHide == false then
       table.insert(self.tbAllChar, mapCharData)
       if self.mapCharByRarity[mapCharData.Rarity] == nil then
         self.mapCharByRarity[mapCharData.Rarity] = {}
@@ -88,13 +90,7 @@ function SoldierHandbookCharCtrl:InitCharList()
 end
 
 function SoldierHandbookCharCtrl:RefreshCharList()
-  if self.tbItemCtrl ~= nil then
-    for _, v in ipairs(self.tbItemCtrl) do
-      self:UnbindCtrlByNode(v)
-    end
-    self.tbItemCtrl = nil
-  end
-  self.tbItemCtrl = {}
+  self:Clear()
   self.tbCurCharList = {}
   self.nSelectIndex = 1
   if self.nCurTab == tabType.All then

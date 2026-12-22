@@ -25,7 +25,12 @@ FormationDisc_ListGridMainCtrl._mapNodeConfig = {
   Select_bg = {},
   Select_Mask = {},
   imgNumber = {nCount = 3},
-  imgNoteBg = {}
+  imgNoteBg = {},
+  imgPresetDisc = {},
+  txtPresetDisc = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "DiscFormation_Preset"
+  }
 }
 FormationDisc_ListGridMainCtrl._mapEventConfig = {}
 FormationDisc_ListGridMainCtrl._mapRedDotConfig = {}
@@ -51,13 +56,14 @@ end
 function FormationDisc_ListGridMainCtrl:OnRelease()
 end
 
-function FormationDisc_ListGridMainCtrl:Refresh(mapDisc, mapNote, nIdx, bSubUse)
+function FormationDisc_ListGridMainCtrl:Refresh(mapDisc, mapNote, nIdx, bSubUse, bPresetDisc)
   self.mapDisc = mapDisc
   if mapDisc == nil then
     self.gameObject:SetActive(false)
     return
   end
   self.gameObject:SetActive(true)
+  self._mapNode.imgPresetDisc:SetActive(bPresetDisc == true)
   self:SetPngSprite(self._mapNode.imgIcon, mapDisc.sIcon .. AllEnum.OutfitIconSurfix.OutInfo)
   NovaAPI.SetTMPText(self._mapNode.txtLevel, mapDisc.nLevel)
   self._mapNode.imgNoteBg:SetActive(#mapDisc.tbSkillNeedNote > 0)

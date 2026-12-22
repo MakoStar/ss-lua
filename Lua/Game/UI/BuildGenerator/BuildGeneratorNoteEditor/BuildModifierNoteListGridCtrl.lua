@@ -54,8 +54,9 @@ end
 function BuildModifierNoteListGridCtrl:OnRelease()
 end
 
-function BuildModifierNoteListGridCtrl:Refresh(nNoteId, nOriginCount, nCurCount)
+function BuildModifierNoteListGridCtrl:Refresh(nNoteId, nOriginCount, nCurCount, nSubCount)
   self.nNoteId = nNoteId
+  self.nSubCount = nSubCount or 0
   self.nCurCount = nCurCount
   self.nOriginCount = nOriginCount
   local mapNote = ConfigTable.GetData("SubNoteSkill", nNoteId)
@@ -91,7 +92,7 @@ end
 
 function BuildModifierNoteListGridCtrl:OnEvent_GridRangeChange(nTotalCount)
   local nMax = self.nCount + (self._panel.nNoteTotalLimit - nTotalCount)
-  local nMin = 0
+  local nMin = self.nSubCount or 0
   self:SetRange(math.min(nMax, 99), math.max(0, nMin))
 end
 
@@ -150,7 +151,7 @@ end
 
 function BuildModifierNoteListGridCtrl:OnBtnClick_Reduce(btn)
   if self.nCount <= self.nMinCount then
-    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("QuantitySelector_Min"))
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_NoteCountTips1"))
     return
   end
   self.nCount = math.floor(self.nCount - 2 ^ btn.CurrentGear)
@@ -164,9 +165,9 @@ end
 function BuildModifierNoteListGridCtrl:OnBtnClick_GrayReduce()
   local sTips
   if self.nCount <= 0 then
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips1")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips1")
   else
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips2")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips1")
   end
   EventManager.Hit(EventId.OpenMessageBox, sTips)
 end
@@ -174,9 +175,9 @@ end
 function BuildModifierNoteListGridCtrl:OnBtnClick_GrayAdd()
   local sTips
   if self.nCount >= 99 then
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips3")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips2")
   else
-    sTips = ConfigTable.GetUIText("BuildModifier_NoteCountTips4")
+    sTips = ConfigTable.GetUIText("BuildGenerator_NoteCountTips3")
   end
   EventManager.Hit(EventId.OpenMessageBox, sTips)
 end

@@ -27,14 +27,18 @@ LoginRewardItemCtrl._mapNodeConfig = {
 LoginRewardItemCtrl._mapEventConfig = {}
 LoginRewardItemCtrl._mapRedDotConfig = {}
 
-function LoginRewardItemCtrl:SetRewardItem(nDay, mapReward, bFinalDay, bNextDay, sNumName)
+function LoginRewardItemCtrl:SetRewardItem(nDay, mapReward, bFinalDay, bNextDay, numSprite)
   self.mapReward = mapReward
+  local sSpriteName
+  if type(numSprite) == "function" then
+    sSpriteName = numSprite(nDay, mapReward)
+  elseif numSprite then
+    sSpriteName = numSprite .. nDay
+  else
+    sSpriteName = "zs_activity_02_num_" .. nDay
+  end
   for _, v in ipairs(self._mapNode.imgDay) do
-    if sNumName then
-      self:SetAtlasSprite(v, "05_number", sNumName .. nDay)
-    else
-      self:SetAtlasSprite(v, "05_number", "zs_activity_02_num_" .. nDay)
-    end
+    self:SetAtlasSprite(v, "05_number", sSpriteName)
   end
   self:SetPngSprite(self._mapNode.imgIcon, mapReward.RewardIcon or "")
   NovaAPI.SetTMPText(self._mapNode.txtItemCount, orderedFormat(ConfigTable.GetUIText("LoginReward_Reward_Count"), mapReward.RewardCount))

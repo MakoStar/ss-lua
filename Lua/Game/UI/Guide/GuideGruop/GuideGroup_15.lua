@@ -1,5 +1,6 @@
 local GuideGroup_15 = class("GuideGroup_15")
 local mapEventConfig = {}
+local resourceListPath = "LevelMenuPanel/----SafeAreaRoot----/---Resource---/svResource"
 local groupId = 15
 local totalStep = 3
 local current = 1
@@ -42,7 +43,15 @@ function GuideGroup_15:SendGuideStep(step)
   self.parent:SendGuideStep(groupId, step)
 end
 
+function GuideGroup_15:RestoreResourceScroll()
+  if not IsNull(self.lockedResourceScroll) then
+    self.lockedResourceScroll.enabled = true
+  end
+  self.lockedResourceScroll = nil
+end
+
 function GuideGroup_15:Clear()
+  self:RestoreResourceScroll()
   self.runGuide = false
   self:UnBindEvent()
   self.parent = nil
@@ -78,8 +87,14 @@ function GuideGroup_15:Step_1()
 end
 
 function GuideGroup_15:Step_2()
+  local list = GameObject.Find("---- UI ----").transform:Find(resourceListPath)
+  local scroll = list and list:GetComponent("ScrollRect")
+  if scroll and scroll.enabled then
+    self.lockedResourceScroll = scroll
+    scroll.enabled = false
+  end
   self.msg = {
-    BindIcon = "LevelMenuPanel/----SafeAreaRoot----/---Resource---/svResource/Viewport/Content/btnRegion",
+    BindIcon = resourceListPath .. "/Viewport/Content/btnRegion",
     Deviation = {0, 0},
     Head = "Icon/Head/head_11101",
     Desc = "Guide_15_2",
@@ -109,6 +124,9 @@ function GuideGroup_15:Step_3()
 end
 
 function GuideGroup_15:FinishCurrentStep()
+  if current == 2 then
+    self:RestoreResourceScroll()
+  end
   self.msg = nil
   self.openPanelId = nil
   self.waitAinEnd = nil
@@ -125,10 +143,13 @@ function GuideGroup_15:FinishCurrentStep()
   local func = handler(self, self[funName])
   func()
   if self.openPanelId == nil and self.waitAnimTime ~= 0 then
+    local msg = self.msg
+    
     local function wait()
       coroutine.yield(CS.UnityEngine.WaitForSeconds(self.waitAnimTime + 0.2))
-      
-      self.parent:PlayTypeMask(self.msg)
+      if self.parent and self.msg == msg then
+        self.parent:PlayTypeMask(msg)
+      end
     end
     
     cs_coroutine.start(wait)

@@ -8,6 +8,10 @@ MallFurnitureSetCtrl._mapNodeConfig = {
   imgTag = {},
   goFurniture = {},
   txtFurnitureValue = {sComponentName = "TMP_Text"},
+  txtThemeTips = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Dorm_ShopSetTips"
+  },
   txtName = {sComponentName = "TMP_Text"},
   goCurrency = {},
   imgCurrency = {sComponentName = "Image"},
@@ -332,7 +336,7 @@ function MallFurnitureSetCtrl:OnGridClick(goGrid, nIdx)
   EventManager.Hit(EventId.BlockInput, true)
   self:AddTimer(1, 0.1, function()
     EventManager.Hit(EventId.BlockInput, false)
-    UTILS.ClickItemGridWithTips(mapItem.nId, goGrid.transform:Find("btnGrid"), false, false, false)
+    UTILS.ClickItemGridWithTips(mapItem.nId, goGrid.transform:Find("btnGrid"), false, true, false)
   end, true, true, true)
 end
 

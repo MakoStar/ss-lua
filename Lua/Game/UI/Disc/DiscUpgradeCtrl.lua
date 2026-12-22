@@ -107,6 +107,13 @@ function DiscUpgradeCtrl:RefreshMax(mapDisc)
       ctrlItem:SetItemProperty(mapAttr.Key, mapAttr.Value, nil, true)
     end
   end
+  local nCompositeEftId = mapDisc:GetCompositeEffect()
+  if 0 < nCompositeEftId then
+    local goItemObj = instantiate(self._mapNode.goProperty, self._mapNode.trMaxProperty)
+    goItemObj:SetActive(true)
+    local ctrlItem = self:BindCtrlByNode(goItemObj, "Game.UI.TemplateEx.TemplatePropertyCtrl")
+    ctrlItem:SetEffectProperty(nCompositeEftId)
+  end
   for _, v in pairs(mapDisc.tbSubNoteSkills) do
     local goItemObj = instantiate(self._mapNode.goProperty, self._mapNode.trMaxProperty)
     goItemObj:SetActive(true)
@@ -158,6 +165,19 @@ function DiscUpgradeCtrl:RefreshAttr(mapDisc)
       else
         ctrlItem:SetItemProperty(mapAttr.Key, mapAttr.Value, nil, true)
       end
+    end
+  end
+  local nEftBefore = mapDisc:GetCompositeEffect()
+  local nEftAfter = mapDisc:GetCompositeEffectByLevel(mapDisc.nPhase, self.mapAfterLevel.nLevel)
+  self.nCompositeEftBefore, self.nCompositeEftAfter = nEftBefore, nEftAfter
+  if 0 < nEftBefore or 0 < nEftAfter then
+    local goItemObj = instantiate(self._mapNode.goPropertyLong, self._mapNode.trProperty)
+    goItemObj:SetActive(true)
+    local ctrlItem = self:BindCtrlByNode(goItemObj, "Game.UI.TemplateEx.TemplatePropertyCtrl")
+    if bExpChanged and nEftBefore ~= nEftAfter then
+      ctrlItem:SetEffectProperty(nEftBefore, nEftAfter)
+    else
+      ctrlItem:SetEffectProperty(nEftBefore)
     end
   end
 end
@@ -262,7 +282,9 @@ function DiscUpgradeCtrl:OnBtnClick_Upgrade()
       local mapData = {
         nLevel = self.mapAfterLevel.nLevel,
         mapAttrBefore = self.mapAttrBefore,
-        mapAttrAfter = self.mapAttrAfter
+        mapAttrAfter = self.mapAttrAfter,
+        nCompositeEftBefore = self.nCompositeEftBefore,
+        nCompositeEftAfter = self.nCompositeEftAfter
       }
       if self.mapAfterLevel.nLevel > self.mapBeforeLevel.nLevel then
         EventManager.Hit(EventId.OpenPanel, PanelId.DiscSucBar, mapData, AllEnum.DiscSucBar.Upgrade)

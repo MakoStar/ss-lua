@@ -19,10 +19,7 @@ MallShopItemCtrl._mapNodeConfig = {
   txtPrice = {sComponentName = "TMP_Text"},
   imgMask = {},
   goRestock = {},
-  txtRestock = {
-    sComponentName = "TMP_Text",
-    sLanguageId = "Shop_Restock"
-  },
+  txtRestock = {sComponentName = "TMP_Text"},
   goCondition = {},
   txtCondition = {sComponentName = "TMP_Text"}
 }
@@ -81,6 +78,8 @@ function MallShopItemCtrl:RefreshLimit(mapCfg, mapData)
   local bPurchaseAble = PlayerData.Shop:CheckShopCond(mapCfg.OrderCondType, tbCond)
   self._mapNode.imgMask:SetActive(mapData.nCurStock == 0 or not bPurchaseAble)
   if mapData.nCurStock == 0 then
+    local sTextId = mapCfg.RefreshType == 0 and "Shop_Cond_SoldOutShort" or "Shop_Restock"
+    NovaAPI.SetTMPText(self._mapNode.txtRestock, ConfigTable.GetUIText(sTextId))
     self._mapNode.goRestock:SetActive(true)
     self._mapNode.goCondition:SetActive(false)
     return

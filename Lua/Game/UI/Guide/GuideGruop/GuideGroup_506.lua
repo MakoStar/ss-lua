@@ -148,7 +148,7 @@ end
 
 function GuideGroup_506:Step_7()
   self.msg = {
-    BindIcon = "SoldierCharCardTipsPanel/----SafeAreaRoot----/rtContent/rtTipsPoint/imgTipsBg",
+    BindIcon = "SoldierCharCardTipsPanel/----CharTipsSafeArea----/rtContent/rtTipsPoint/imgTipsBg",
     Size = {630, 920},
     Deviation = {0, 460},
     Desc = "Guide_506_7",
@@ -178,7 +178,7 @@ function GuideGroup_506:FinishCurrentStep()
     self:SendGuideStep(-1)
     CS.AdventureModuleHelper.SetGuideLogicTimeScale(1)
     self.parent:ClearCurGuide(true)
-    EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharCardTips)
+    EventManager.Hit("SoldierCharTips_RequestClose")
     return
   end
   local funName = "Step_" .. current + 1

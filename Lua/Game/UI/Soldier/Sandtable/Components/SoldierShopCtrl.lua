@@ -16,6 +16,14 @@ SoldierShopCtrl._mapNodeConfig = {
   },
   txtBtnRefreshShop = {nCount = 4, sComponentName = "TMP_Text"},
   imgBtnRefreshShopMask = {},
+  btnRefreshShopLimit = {
+    sComponentName = "NaviButton",
+    sAction = "SoldierRefreshShop",
+    callback = "OnBtnClick_RefreshShop"
+  },
+  txtBtnRefreshShopLimit = {nCount = 4, sComponentName = "TMP_Text"},
+  imgBtnRefreshShopLimitMask = {},
+  txtRefreshFreeLimitCount = {sComponentName = "TMP_Text"},
   goCoinRaidUnlock = {},
   txtRefreshCount = {sComponentName = "TMP_Text"},
   goCoinRaidFree = {},
@@ -42,7 +50,7 @@ SoldierShopCtrl._mapNodeConfig = {
   imgShopSellIcon = {sComponentName = "Image"}
 }
 SoldierShopCtrl._mapEventConfig = {
-  SoldierItemChange = "OnEvent_SoldierItemChange"
+  SoldierResChange = "OnEvent_SoldierResChange"
 }
 SoldierShopCtrl._mapRedDotConfig = {}
 
@@ -52,9 +60,11 @@ end
 function SoldierShopCtrl:OnEnable()
   self._panel:AddGamepadUINode(self:GetGamepadUINode())
   self.nFreeCount = 0
+  self.nLimitFreeCount = 0
   self.nReRollPrice = 0
   self.levelData = PlayerData.SoldierData:GetCurLevelData()
   self.timer = nil
+  self.animator = self.gameObject:GetComponent("Animator")
   self._mapNode.btn_CloseShop.gameObject:SetActive(false)
 end
 
@@ -63,12 +73,14 @@ function SoldierShopCtrl:OnDisable()
     self.timer:_Stop()
     self.timer = nil
   end
+  self:_StopCloseTimer()
 end
 
 function SoldierShopCtrl:ShowShopPanel()
   if self.levelData == nil then
     self.levelData = PlayerData.SoldierData:GetCurLevelData()
   end
+  self:_StopCloseTimer()
   self:RefreshShopData()
   self._mapNode.goSell:SetActive(false)
   self.gameObject:SetActive(true)
@@ -98,9 +110,10 @@ function SoldierShopCtrl:RefreshShopData()
     return
   end
   self.tbChessData = shopData.tbGoods
-  self.tbProbability = shopData.tbWeightList
+  self.tbProbability = shopData.tbRarityProp
   self.bLock = shopData.bLock
   self.nFreeCount = shopData.nFreeCount
+  self.nLimitFreeCount = shopData.nLimitFreeCount
   self.nReRollPrice = shopData.nReRollPrice
   self.bDisablePurchase = shopData.bDisablePurchase
   self.bDisableRefresh = shopData.bDisableRefresh
@@ -113,23 +126,69 @@ function SoldierShopCtrl:RefreshShopData()
   EventManager.Hit("RefreshPurchaseExpPrice")
 end
 
-function SoldierShopCtrl:HideShopPanel()
-  self.gameObject:SetActive(false)
+function SoldierShopCtrl:GetCloseAnimTime()
+  if self.animator == nil then
+    return 0
+  end
+  return NovaAPI.GetAnimClipLength(self.animator, {
+    "SoldierShopComponent_out"
+  })
+end
+
+function SoldierShopCtrl:HideShopPanel(bImmediate)
+  self:_StopCloseTimer()
+  if not self.gameObject.activeSelf then
+    return
+  end
+  if bImmediate then
+    self.gameObject:SetActive(false)
+    return
+  end
+  local fOutTime = 0
+  if self.animator ~= nil then
+    fOutTime = NovaAPI.GetAnimClipLength(self.animator, {
+      "SoldierShopComponent_out"
+    })
+    self.animator:Play("SoldierShopComponent_out")
+    EventManager.Hit(EventId.TemporaryBlockInput, fOutTime)
+  end
+  self.closeTimer = self:AddTimer(1, fOutTime, function()
+    self.closeTimer = nil
+    self.gameObject:SetActive(false)
+  end)
+end
+
+function SoldierShopCtrl:_StopCloseTimer()
+  if self.closeTimer ~= nil then
+    self.closeTimer:_Stop()
+    self.closeTimer = nil
+  end
 end
 
 function SoldierShopCtrl:RefreshRefreshBtnState()
+  self._mapNode.imgBtnRefreshShopMask.gameObject:SetActive(falsse)
+  self._mapNode.imgBtnRefreshShopLimitMask.gameObject:SetActive(false)
   self._mapNode.imgBtnRefreshShopMask.gameObject:SetActive(self.bDisableRefresh)
+  self._mapNode.imgBtnRefreshShopLimitMask.gameObject:SetActive(self.bDisableRefresh)
   self._mapNode.goCoinRaidUnlock.gameObject:SetActive(self.nFreeCount <= 0 and not self.bDisableRefresh)
   self._mapNode.goCoinRaidFree.gameObject:SetActive(self.nFreeCount > 0 and not self.bDisableRefresh)
   NovaAPI.SetTMPText(self._mapNode.txtRefreshFreeCount, self.nFreeCount)
+  NovaAPI.SetTMPText(self._mapNode.txtRefreshFreeLimitCount, self.nLimitFreeCount)
+  self._mapNode.btnRefreshShop.gameObject:SetActive(self.nLimitFreeCount == 0)
+  self._mapNode.btnRefreshShopLimit.gameObject:SetActive(0 < self.nLimitFreeCount)
   local sBtn = ConfigTable.GetUIText("Soldier_Shop_Refresh")
+  local sBtnLimit = ConfigTable.GetUIText("Soldier_Shop_Refresh_Limit")
   if self.bDisableRefresh then
     sBtn = ConfigTable.GetUIText("Soldier_Shop_Refresh_Disable")
+    sBtnLimit = ConfigTable.GetUIText("Soldier_Shop_Refresh_Disable")
   elseif self.nFreeCount > 0 then
     sBtn = ConfigTable.GetUIText("Soldier_Shop_Refresh_Free")
   end
   for _, v in ipairs(self._mapNode.txtBtnRefreshShop) do
     NovaAPI.SetTMPText(v, sBtn)
+  end
+  for _, v in ipairs(self._mapNode.txtBtnRefreshShopLimit) do
+    NovaAPI.SetTMPText(v, sBtnLimit)
   end
 end
 
@@ -149,6 +208,7 @@ function SoldierShopCtrl:RefreshGoodsData()
     if self.tbChessData[i] ~= nil then
       local bCombine = false
       local nNextStar = 0
+      local nHigherStar = 0
       if self.tbChessData[i].Id ~= 0 then
         bCombine, nNextStar = self.levelData:CheckSoldierCombine(self.tbChessData[i].Id, self.tbChessData[i].Star)
         if not bGuide and 3 <= nNodeIndex then
@@ -167,18 +227,19 @@ function SoldierShopCtrl:RefreshGoodsData()
           end
         end
       end
-      if nNextStar == 0 and 1 < self.tbChessData[i].Star then
-        nNextStar = self.tbChessData[i].Star
+      if 1 < self.tbChessData[i].Star then
+        nHigherStar = self.tbChessData[i].Star
       end
       tbGoodsData[i] = {
         nCharId = self.tbChessData[i].Id,
         nStar = nNextStar,
+        nHigherStar = nHigherStar,
         nCost = self.tbChessData[i].Price
       }
     end
   end
   for i = 1, 5 do
-    self._mapNode.SoldierCharCardShopItem[i]:SetData(tbGoodsData[i].nCharId, tbGoodsData[i].nCost, tbGoodsData[i].nStar, self.bDisablePurchase)
+    self._mapNode.SoldierCharCardShopItem[i]:SetData(tbGoodsData[i].nCharId, tbGoodsData[i].nCost, tbGoodsData[i].nStar, tbGoodsData[i].nHigherStar, self.bDisablePurchase)
     self._mapNode.SoldierCharCardShopItem[i]:SetClickCallback(_, function()
       self:OnBtnClick_Char(i)
     end)
@@ -220,7 +281,7 @@ function SoldierShopCtrl:RefreshTicketsData()
   else
     NovaAPI.SetTMPText(self._mapNode.txtRefreshCount, tostring(self.nReRollPrice))
   end
-  local coinCount = self.levelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
+  local coinCount = self.levelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
   if coinCount < self.nReRollPrice then
     NovaAPI.SetTMPColor(self._mapNode.txtRefreshCount, Color(0.8431372549019608, 0.3568627450980392, 0.4392156862745098, 1))
   else
@@ -245,8 +306,8 @@ function SoldierShopCtrl:OnBtnClick_RefreshShop()
   if self.bDisableRefresh then
     return
   end
-  local coinCount = self.levelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
-  if coinCount < self.nReRollPrice and self.nFreeCount <= 0 then
+  local coinCount = self.levelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
+  if coinCount < self.nReRollPrice and self.nFreeCount <= 0 and 0 >= self.nLimitFreeCount then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_BuyExp_Tips2"))
     CS.WwiseAudioManager.Instance:PostEvent("mode_900001_chess_shop_refresh_poor")
     return
@@ -277,7 +338,7 @@ function SoldierShopCtrl:OnBtnClick_Char(nIndex)
   if chessData.Id == 0 then
     return
   end
-  local coinCount = self.levelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
+  local coinCount = self.levelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
   if coinCount < chessData.Price then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_InsufficientCoin_Tips"))
     CS.WwiseAudioManager.Instance:PostEvent("mode_900001_chess_shop_buy_poor")
@@ -307,7 +368,7 @@ function SoldierShopCtrl:OnBtnClick_Probability()
   EventManager.Hit(EventId.OpenPanel, PanelId.SoldierShopProbabilityPanel)
 end
 
-function SoldierShopCtrl:OnEvent_SoldierItemChange()
+function SoldierShopCtrl:OnEvent_SoldierResChange()
   self:RefreshTicketsData()
 end
 

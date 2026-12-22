@@ -27,6 +27,7 @@ FriendIdCardCtrl._mapNodeConfig = {
   txtTitleCard = {sComponentName = "TMP_Text"},
   txtProfileCard = {sComponentName = "TMP_Text"},
   imgPlayerHeadCard = {sComponentName = "Image"},
+  imgFrame = {sComponentName = "Image"},
   txtRankCard = {
     sComponentName = "TMP_Text",
     sLanguageId = "MainView_RANK"
@@ -131,6 +132,11 @@ function FriendIdCardCtrl:RefreshHead()
   local mapCfg = ConfigTable.GetData("PlayerHead", nHeadId)
   if mapCfg ~= nil then
     self:SetPngSprite(self._mapNode.imgPlayerHeadCard, mapCfg.Icon)
+  end
+  local nHeadFrameId = PlayerData.Base:GetPlayerHeadFrameId()
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgFrame, mapFrameCfg.Icon)
   end
 end
 

@@ -45,6 +45,18 @@ SettingsSoundCtrl._mapNodeConfig = {
   },
   MuteInBackground = {
     sCtrlName = "Game.UI.Settings.OptionSwitchCtrl"
+  },
+  txtBoardBGM = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Settings_Sound_BoardBGM"
+  },
+  btnBoardBGMTurnOn = {
+    sComponentName = "UIButton",
+    callback = "OnBtn_BoardBGMTurnOn"
+  },
+  btnBoardBGMTurnOff = {
+    sComponentName = "UIButton",
+    callback = "OnBtn_BoardBGMTurnOff"
   }
 }
 SettingsSoundCtrl._mapEventConfig = {}
@@ -125,6 +137,9 @@ function SettingsSoundCtrl:Awake()
 end
 
 function SettingsSoundCtrl:OnEnable()
+  local bApply = PlayerData.Board:Get_BGMApplyToAll()
+  self._mapNode.btnBoardBGMTurnOn.gameObject:SetActive(bApply == false)
+  self._mapNode.btnBoardBGMTurnOff.gameObject:SetActive(bApply == true)
 end
 
 function SettingsSoundCtrl:OnDisable()
@@ -177,6 +192,18 @@ function SettingsSoundCtrl:OnVoiceSliderValueChange(_, value)
   self.voiceValue = curValue
   NovaAPI.SetTMPText(self._mapNode.Voice_Value, self.voiceValue)
   WwiseManger.Instance.VoiceVolume = curValue / 10
+end
+
+function SettingsSoundCtrl:OnBtn_BoardBGMTurnOn(btn)
+  self._mapNode.btnBoardBGMTurnOn.gameObject:SetActive(false)
+  self._mapNode.btnBoardBGMTurnOff.gameObject:SetActive(true)
+  PlayerData.Board:Set_BGMApplyToAll(true)
+end
+
+function SettingsSoundCtrl:OnBtn_BoardBGMTurnOff(btn)
+  self._mapNode.btnBoardBGMTurnOn.gameObject:SetActive(true)
+  self._mapNode.btnBoardBGMTurnOff.gameObject:SetActive(false)
+  PlayerData.Board:Set_BGMApplyToAll(false)
 end
 
 return SettingsSoundCtrl

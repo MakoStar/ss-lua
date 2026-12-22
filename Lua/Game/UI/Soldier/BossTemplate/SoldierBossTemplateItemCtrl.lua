@@ -1,4 +1,5 @@
 local SoldierBossTemplateItemCtrl = class("SoldierBossTemplateItemCtrl", BaseCtrl)
+local sBossSkillIconRoot = "UI/Soldier/SpriteAtlas/Common/"
 SoldierBossTemplateItemCtrl._mapNodeConfig = {
   animRoot = {
     sNodeName = "AnimRootMain",
@@ -25,12 +26,12 @@ SoldierBossTemplateItemCtrl._mapNodeConfig = {
     sLanguageId = "Soldier_Boss_Template_Skill_Title"
   },
   imgSkill = {sComponentName = "Image"},
-  imgSkillInitiative = {},
+  imgSkillInitiative = {sComponentName = "Image"},
   txtSkillInitiative = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Active"
   },
-  imgSkillPassive = {},
+  imgSkillPassive = {sComponentName = "Image"},
   txtSkillPassive = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Passive"
@@ -66,12 +67,17 @@ function SoldierBossTemplateItemCtrl:SetItemData(mapData)
     NovaAPI.SetTMPText(self._mapNode.txt_bossSkillName, mapCfg.Title or "")
     NovaAPI.SetTMPText(self._mapNode.txt_Desc, mapCfg.Desc or "")
     local nSkillType = mapCfg.SoldierRoleSkillType
-    self._mapNode.imgSkillPassive.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_1 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_3)
-    self._mapNode.imgSkillInitiative.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_2 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_4)
+    local skillTypes = GameEnum.SoldierRoleSkillType
+    local bPassive = nSkillType == skillTypes.SoldierRoleSkillType_1 or nSkillType == skillTypes.SoldierRoleSkillType_3
+    local bInitiative = nSkillType == skillTypes.SoldierRoleSkillType_2 or nSkillType == skillTypes.SoldierRoleSkillType_4
     local showCfg = AllEnum.SoldierBossSkillType[nSkillType]
     if showCfg ~= nil then
+      local imgBackground = bPassive and self._mapNode.imgSkillPassive or self._mapNode.imgSkillInitiative
+      self:SetPngSprite(imgBackground, sBossSkillIconRoot .. showCfg.sIcon)
       NovaAPI.SetTMPText(self._mapNode.txt_bossSkillType, ConfigTable.GetUIText(showCfg.sLanguageId))
     end
+    self._mapNode.imgSkillPassive.gameObject:SetActive(bPassive)
+    self._mapNode.imgSkillInitiative.gameObject:SetActive(bInitiative)
     for i = 1, 3 do
       local nType = 0
       if i == 1 then
@@ -99,16 +105,17 @@ function SoldierBossTemplateItemCtrl:SetItemData(mapData)
   self._mapNode.btnConfirm.gameObject:SetActive(false)
 end
 
-function SoldierBossTemplateItemCtrl:SetSelected(bSel)
-  if self.mapData == nil or self.mapData.nUnlock == 0 then
+function SoldierBossTemplateItemCtrl:SetSelected(bSel, bPlayAnim)
+  if self.mapData == nil then
     return
   end
-  self._mapNode.btnConfirm.gameObject:SetActive(bSel)
-  if bSel then
-    self._mapNode.animRoot:Play("BossTemplateItem_up", 0, 0)
-  else
-    self._mapNode.animRoot:Play("BossTemplateItem_down", 0, 0)
-  end
+  local bUnlocked = self.mapData.nUnlock ~= 0
+  local bSelected = bSel == true and bUnlocked
+  local bPlayTransition = bPlayAnim == true and bUnlocked
+  self._mapNode.btnConfirm.gameObject:SetActive(bSelected)
+  local animator = self._mapNode.animRoot
+  local sAnim = bSelected and "BossTemplateItem_up" or "BossTemplateItem_down"
+  animator:Play(sAnim, 0, bPlayTransition and 0 or 1)
 end
 
 function SoldierBossTemplateItemCtrl:OnBtnClick_Confirm()

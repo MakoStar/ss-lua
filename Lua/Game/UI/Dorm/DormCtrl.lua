@@ -16,6 +16,9 @@ DormCtrl._mapNodeConfig = {
   CharListRoot = {
     sCtrlName = "Game.UI.Dorm.DormCharSelect.DormSelectCharCtrl"
   },
+  SkinRoot = {
+    sCtrlName = "Game.UI.Dorm.DormSelectSkin.CharacterSkinCtrl"
+  },
   btnHomeMain = {
     sComponentName = "UIButton",
     callback = "BtnClick_Home"
@@ -27,6 +30,10 @@ DormCtrl._mapNodeConfig = {
   btnShowMenu = {
     sComponentName = "UIButton",
     callback = "BtnClick_ShowMenu"
+  },
+  ShowMenuAnim = {
+    sNodeName = "btnShowMenu",
+    sComponentName = "Animator"
   },
   btnHideAllUI2 = {
     sComponentName = "UIButton",
@@ -55,6 +62,7 @@ DormCtrl._mapEventConfig = {
   DORM_LEVEL_FINISH = "OnEvent_DormLevelFinish",
   DORM_CS2LUA_SHOW_SELECT_ROME_UI = "OnEvent_SelectRoom",
   DORM_CS2LUA_SWITCH_NEW_ROOM = "OnEvent_SwitchRoom",
+  DORM_CS2LUA_SWITCH_ROOM_THEME_DONE = "OnEvent_DormChangeDormThemeDone",
   DormRoomSelect_ChangeRoomResult = "OnEvent_ChangeRoomResult",
   DormCharSelectResult = "OnEvent_DormCharSelectResult",
   DormPanel_OpenSelectChar = "OnEvent_OpenSelectChar",
@@ -66,6 +74,9 @@ DormCtrl._mapEventConfig = {
   DormNewRoomUnlock = "OnEvent_DormNewRoomUnlock",
   DormElevatorHideUI = "OnEvent_DormElevatorHideUI",
   DormShowInteractiveBtns = "OnEvent_DormShowInteractiveBtns",
+  ChangeDormTheme = "OnEvent_DormChangeDormTheme",
+  Dorm_OpenCharSkinSelect = "OnEvent_OpenCharSkinSelect",
+  Dorm_ColseCharSkinSelect = "OnEvent_CloseSkinSelect",
   [EventId.OpenPanel] = "OnEvent_DormGlobalOpenPanel",
   [EventId.ClosePanel] = "OnEvent_DormGlobalClosePanel"
 }
@@ -74,11 +85,13 @@ function DormCtrl:Awake()
   self.animator = self.gameObject:GetComponent("Animator")
   self.bNeedWaitElevator = false
   self._nDormPopupCount = 0
+  self.FBossId = ConfigTable.GetConfigNumber("DormWomenMoWangId")
+  self.MBossId = ConfigTable.GetConfigNumber("DormMenMoWangId")
 end
 
 function DormCtrl:RefreshVirtualMouseStick()
   local bPlayerControlMode = self._panel.nCurMode == 0 or self._panel.nCurMode == 3
-  local bEnable = not bPlayerControlMode or not (0 >= self._nDormPopupCount)
+  local bEnable = self._bSkinSelectOpen == true or not bPlayerControlMode or not (0 >= self._nDormPopupCount)
   GamepadUIManager.SetVirtualMouseStickEnable(bEnable)
 end
 
@@ -105,14 +118,14 @@ end
 
 function DormCtrl:OnEnable()
   self._nDormPopupCount = 0
+  self._bSkinSelectOpen = false
   self.gameObject:SetActive(false)
   local bGetRoomInfo = false
   local bGetBagInfo = false
   
   local function ReopenWaitFrame()
     coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-    EventManager.Hit("OnEvent_DormLevelLoadComplete")
-    self._panel:SetDormBGM()
+    EventManager.Hit("OnEvent_DormLevelLoadComplete", true)
   end
   
   local function SetDormData(nRoomId)
@@ -127,15 +140,17 @@ function DormCtrl:OnEnable()
       local tbRole = {}
       local bIsMale = PlayerData.Base:GetPlayerSex() == true
       if bIsMale then
+        local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.MBossId)
         table.insert(tbRole, {
-          9101,
-          910101,
+          self.MBossId,
+          nSkinId,
           true
         })
       else
+        local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.FBossId)
         table.insert(tbRole, {
-          9100,
-          910001,
+          self.FBossId,
+          nSkinId,
           true
         })
       end
@@ -150,7 +165,7 @@ function DormCtrl:OnEnable()
           value.IsVisit = false
         end
       end
-      local nSceneId = 0
+      local nSceneId = self._panel.mapDormRoomInfo[nCurRoom].RoomScene
       local bIsGuide = PlayerData.PlayerDormData:GetGuideState()
       table.insert(roomData, {
         1,
@@ -178,12 +193,15 @@ function DormCtrl:OnEnable()
   
   local function GetRoomInfoCallback(mapDormRoomInfo, mapDormBaseInfo)
     bGetRoomInfo = true
-    local roomId = 0
-    for nRoomId, _ in pairs(mapDormRoomInfo) do
-      if roomId == 0 or roomId == nil then
-        roomId = nRoomId
-      else
-        roomId = math.min(roomId, nRoomId)
+    local roomId = PlayerData.PlayerDormData:GetDefaultRoomId()
+    if mapDormRoomInfo[roomId] == nil then
+      roomId = 0
+      for nRoomId, _ in pairs(mapDormRoomInfo) do
+        if roomId == 0 or roomId == nil then
+          roomId = nRoomId
+        else
+          roomId = math.min(roomId, nRoomId)
+        end
       end
     end
     self._panel.nCurRoom = self._panel.nCurRoom == 0 and roomId or self._panel.nCurRoom
@@ -273,15 +291,17 @@ function DormCtrl:SwitchRoom(nRoomId)
   local tbRole = {}
   local bIsMale = PlayerData.Base:GetPlayerSex() == true
   if bIsMale then
+    local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.MBossId)
     table.insert(tbRole, {
-      9101,
-      910101,
+      self.MBossId,
+      nSkinId,
       true
     })
   else
+    local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.FBossId)
     table.insert(tbRole, {
-      9100,
-      910001,
+      self.FBossId,
+      nSkinId,
       true
     })
   end
@@ -300,12 +320,13 @@ function DormCtrl:SwitchRoom(nRoomId)
     local mapData = self._panel.mapDormRoomInfo[nNextRoom]
     nFurnitureLen = #mapData.FurnitureList
   end
+  local nSceneId = self._panel.mapDormRoomInfo[self._panel.nCurRoom].RoomScene
   table.insert(roomData, {
     1,
     self._panel.nCurRoom,
     nFurnitureLen,
     tbRole,
-    0
+    nSceneId
   })
   for _, mapFurnitur in ipairs(self._panel.mapDormRoomInfo[self._panel.nCurRoom].FurnitureList) do
     table.insert(roomData, {
@@ -331,14 +352,14 @@ function DormCtrl:SwitchRoom(nRoomId)
   EventManager.Hit(EventId.SetTransition, nStyle, TransitionCallback)
 end
 
-function DormCtrl:VisitFriendRoom(nUid, nRoomId)
+function DormCtrl:VisitFriendRoom(nUid)
   local function GetDataCallback(mapFriendInfo)
-    local mapFriendDormInfo = mapFriendInfo.mapDormDetail[nRoomId]
+    local mapFriendDormInfo = mapFriendInfo.mapDormDetail[mapFriendInfo.DefaultRoomId]
     
     if mapFriendDormInfo == nil then
       return
     end
-    self._panel.nCurRoom = nRoomId
+    self._panel.nCurRoom = mapFriendInfo.DefaultRoomId
     self._panel.nCurVisitFriendUid = nUid
     self._panel.nCustomBgm = mapFriendDormInfo.DiscId
     local tbRoleData = mapFriendDormInfo.RoleList
@@ -347,15 +368,17 @@ function DormCtrl:VisitFriendRoom(nUid, nRoomId)
     local tbRole = {}
     local bIsMale = PlayerData.Base:GetPlayerSex() == true
     if bIsMale then
+      local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.MBossId)
       table.insert(tbRole, {
-        9101,
-        910101,
+        self.MBossId,
+        nSkinId,
         true
       })
     else
+      local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.FBossId)
       table.insert(tbRole, {
-        9100,
-        910001,
+        self.FBossId,
+        nSkinId,
         true
       })
     end
@@ -371,12 +394,13 @@ function DormCtrl:VisitFriendRoom(nUid, nRoomId)
       end
     end
     nFurnitureLen = #mapFriendDormInfo.FurnitureList
+    local nSceneId = mapFriendDormInfo.RoomScene
     table.insert(roomData, {
       1,
-      nRoomId,
+      mapFriendInfo.DefaultRoomId,
       nFurnitureLen,
       tbRole,
-      0
+      nSceneId
     })
     for _, mapFurnitur in ipairs(mapFriendDormInfo.FurnitureList) do
       table.insert(roomData, {
@@ -418,7 +442,7 @@ function DormCtrl:VisitFriendRoom(nUid, nRoomId)
       self._panel.nModeBeforeVisitFriend = self._panel.nCurMode
     end
   end
-  PlayerData.PlayerDormData:DormGetFriendVisitData(nUid, nRoomId, GetDataCallback)
+  PlayerData.PlayerDormData:DormGetFriendVisitData(nUid, GetDataCallback)
 end
 
 function DormCtrl:ChangeVisitFriendRoom(nUid, nRoomId)
@@ -436,15 +460,17 @@ function DormCtrl:ChangeVisitFriendRoom(nUid, nRoomId)
   local tbRole = {}
   local bIsMale = PlayerData.Base:GetPlayerSex() == true
   if bIsMale then
+    local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.MBossId)
     table.insert(tbRole, {
-      9101,
-      910101,
+      self.MBossId,
+      nSkinId,
       true
     })
   else
+    local nSkinId = PlayerData.PlayerDormData:GetDormCharSkin(self.FBossId)
     table.insert(tbRole, {
-      9100,
-      910001,
+      self.FBossId,
+      nSkinId,
       true
     })
   end
@@ -460,12 +486,13 @@ function DormCtrl:ChangeVisitFriendRoom(nUid, nRoomId)
     end
   end
   nFurnitureLen = #mapFriendDormInfo.FurnitureList
+  local nSceneId = mapFriendDormInfo.RoomScene
   table.insert(roomData, {
     1,
     nRoomId,
     nFurnitureLen,
     tbRole,
-    0
+    nSceneId
   })
   for _, mapFurnitur in ipairs(mapFriendDormInfo.FurnitureList) do
     table.insert(roomData, {
@@ -571,6 +598,7 @@ end
 
 function DormCtrl:BtnClick_ShowMenu()
   self._mapNode.btnHideAllUI2.gameObject:SetActive(true)
+  self._mapNode.ShowMenuAnim:Play("ShowMenu_in")
 end
 
 function DormCtrl:BtnClick_HideAllUI2()
@@ -670,10 +698,11 @@ function DormCtrl:OnEvent_BackHome()
   self._panel.nCurVisitFriendUid = 0
   self.bNeedSwitchModeAfterLoad = true
   self._panel.nCustomBgm = 0
-  self:SwitchRoom(701001)
+  local roomId = PlayerData.PlayerDormData:GetDefaultRoomId()
+  self:SwitchRoom(roomId)
 end
 
-function DormCtrl:OnEvent_DormLevelLoadComplete()
+function DormCtrl:OnEvent_DormLevelLoadComplete(bReopenPanel)
   self._mapNode.rtEditorRoot.gameObject:SetActive(self._panel.nCurMode == 2)
   self._mapNode.rtInteractiveRoot.gameObject:SetActive(self._panel.nCurMode == 0 or self._panel.nCurMode == 1)
   local sAnim = "DormPanel_in"
@@ -689,7 +718,8 @@ function DormCtrl:OnEvent_DormLevelLoadComplete()
   end
   if self.bNeedSwitchModeAfterLoad then
     NovaAPI.DispatchEventWithData("DormSwicthMode", nil, {
-      self._panel.nCurMode
+      self._panel.nCurMode,
+      bReopenPanel == true
     })
     self.bNeedSwitchModeAfterLoad = false
   end
@@ -903,6 +933,48 @@ function DormCtrl:OnEvent_DormCharSelectResult(tbCurChar, bConfirm)
   end
 end
 
+function DormCtrl:OnEvent_OpenCharSkinSelect(nCharId)
+  self._mapNode.SkinRoot:OpenPanel(nCharId)
+  self._bSkinSelectOpen = true
+  self:RefreshVirtualMouseStick()
+  self._mapNode.rtInteractiveRoot:SetShowBtns(false)
+  self._mapNode.rtMenu:SetActive(false)
+  if nCharId == 0 then
+    local FBossId = ConfigTable.GetConfigNumber("DormWomenMoWangId")
+    local MBossId = ConfigTable.GetConfigNumber("DormMenMoWangId")
+    local bIsMale = PlayerData.Base:GetPlayerSex() == true
+    if bIsMale then
+      nCharId = MBossId
+    else
+      nCharId = FBossId
+    end
+  end
+  NovaAPI.DispatchEventWithData("DORM_LUA_ENTER_SWITCH_SKIN", nil, {nCharId})
+end
+
+function DormCtrl:OnEvent_CloseSkinSelect(nCharId, nSkinId, bConfirm)
+  local function netCallback()
+    self._mapNode.SkinRoot:ClosePanel()
+    
+    self._bSkinSelectOpen = false
+    self:RefreshVirtualMouseStick()
+    self._mapNode.rtInteractiveRoot:SetShowBtns(true)
+    self._mapNode.rtMenu:SetActive(true)
+    NovaAPI.DispatchEventWithData("DORM_LUA_CONFIRM_SKIN", nil, {nCharId, nSkinId})
+    NovaAPI.DispatchEventWithData("DormSwicthMode", nil, {
+      self._panel.nCurInteractiveMode
+    })
+  end
+  
+  if bConfirm then
+    PlayerData.PlayerDormData:SetCharSkin(nCharId, nSkinId, netCallback)
+  else
+    local nCurSkin = PlayerData.PlayerDormData:GetDormCharSkin(nCharId)
+    nSkinId = nCurSkin
+    netCallback()
+  end
+end
+
 function DormCtrl:OnEvent_DormUpdatePresetNameSuc(nBuildId, sName)
   self._panel.mapPresetInfo[nBuildId].BuildName = sName
 end
@@ -950,6 +1022,53 @@ end
 
 function DormCtrl:OnEvent_DormElevatorHideUI(bHide)
   self.gameObject:SetActive(bHide)
+end
+
+function DormCtrl:OnEvent_DormChangeDormTheme(nSceneId, nRoom)
+  local function callback()
+    self._panel.mapDormRoomInfo[nRoom].RoomScene = nSceneId
+    
+    if nRoom == self._panel.nCurRoom then
+      local function transitionCallback()
+        NovaAPI.DispatchEventWithData("DORM_LUA_SWITCH_ROOM_THEME", nil, {nSceneId})
+        
+        EventManager.Hit(EventId.ClosePanel, PanelId.DormSceneChangePanel)
+      end
+      
+      local nStyle = 55
+      local mapRoomConfigData = ConfigTable.GetData("DormRoom", self._panel.nCurRoom)
+      if mapRoomConfigData ~= nil then
+        nStyle = mapRoomConfigData.TransUIStyle
+      end
+      EventManager.Hit(EventId.SetTransition, nStyle, transitionCallback)
+    else
+      local sDormName = PlayerData.PlayerDormData:GetRoomName(nRoom)
+      EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("Dorm_SceneChange_Hint2"), sDormName))
+      EventManager.Hit("DormSwitchSceneSuccess")
+    end
+  end
+  
+  local function confirmCallback()
+    PlayerData.PlayerDormData:DormSetRoomScene(nSceneId, nRoom, callback)
+  end
+  
+  local sDormName = PlayerData.PlayerDormData:GetRoomName(nRoom)
+  local sSceneName = ""
+  local mapSceneCfgData = ConfigTable.GetData("DormRoomScene", nSceneId)
+  if mapSceneCfgData ~= nil then
+    sSceneName = mapSceneCfgData.Desc
+  end
+  local sHint = orderedFormat(ConfigTable.GetUIText("Dorm_SceneChange_Hint1"), sDormName, sSceneName)
+  local msg = {
+    nType = AllEnum.MessageBox.Confirm,
+    sContent = sHint,
+    callbackConfirm = confirmCallback
+  }
+  EventManager.Hit(EventId.OpenMessageBox, msg)
+end
+
+function DormCtrl:OnEvent_DormChangeDormThemeDone()
+  EventManager.Hit(EventId.SetTransition)
 end
 
 return DormCtrl

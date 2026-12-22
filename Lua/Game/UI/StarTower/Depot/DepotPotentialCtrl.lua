@@ -286,6 +286,7 @@ function DepotPotentialCtrl:OnBtnClick_SwitchRecom()
 end
 
 function DepotPotentialCtrl:RefreshRecommendPotentialList()
+  self.recommendList = nil
   local nTowerId = self._panel.nStarTowerId
   local ispreSelect = PlayerData.StarTower:IsPreselectionData(nTowerId)
   if not ispreSelect then
@@ -333,31 +334,18 @@ function DepotPotentialCtrl:OnEvent_SelectDepotPotential(nPotentialId)
 end
 
 function DepotPotentialCtrl:OnSetPotentialRecommend(nPotentialId)
-  local nLevel = self:GetRecommendPotentialLevel(nPotentialId)
-  local bEnable = false
-  if self.bPotentialRecommend and -1 < nLevel then
-    bEnable = true
+  if not self.bPotentialRecommend then
+    self._mapNode.PotentialCard:SetRecommend(false)
+    return
+  end
+  if not self.recommendList then
+    self:RefreshRecommendPotentialList()
   end
   local nCurLevel = 0
   if self.mapPotential[nPotentialId] ~= nil then
     nCurLevel = self.mapPotential[nPotentialId].nLevel or 0
   end
-  self._mapNode.PotentialCard:SetRecommend(bEnable, bEnable and nLevel or nil, nCurLevel)
-end
-
-function DepotPotentialCtrl:GetRecommendPotentialLevel(nId)
-  if not self.recommendList then
-    self:RefreshRecommendPotentialList()
-  end
-  if not self.recommendList then
-    return -1
-  end
-  for _, tb in ipairs(self.recommendList) do
-    if tb.nId == nId then
-      return tb.nLevel
-    end
-  end
-  return -1
+  self._mapNode.PotentialCard:SetRecommendFromList(self.recommendList or {}, nCurLevel)
 end
 
 return DepotPotentialCtrl

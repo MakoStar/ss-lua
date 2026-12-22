@@ -128,7 +128,9 @@ DormInteractiveCtrl._mapEventConfig = {
   FurnitureFunctionBtnClick = "OnEvent_FurnitureFunctionBtnClick",
   [EventId.QuestDataRefresh] = "OnEvent_QuestRefresh",
   DormNameUpdate = "OnEvent_DormNameUpdate",
-  DormRoleInteraction = "OnEvent_DormRoleInteraction"
+  DormRoleInteraction = "OnEvent_DormRoleInteraction",
+  Dorm_OpenCharSkinSelect = "OnEvent_OpenCharSkinSelect",
+  Dorm_ColseCharSkinSelect = "OnEvent_CloseSkinSelect"
 }
 DormInteractiveCtrl._mapRedDotConfig = {
   [RedDotDefine.DormElevator] = {
@@ -213,8 +215,37 @@ function DormInteractiveCtrl:SetRoom(nRoomId)
   self:SetFastInteractiveBtn()
 end
 
+function DormInteractiveCtrl:RefreshFurnitureRewardEffects()
+  local mapData = self._panel.mapDormRoomInfo[self._panel.nCurRoom]
+  if mapData == nil or mapData.FurnitureList == nil then
+    return
+  end
+  local mapChecked = {}
+  for _, mapFurniture in ipairs(mapData.FurnitureList) do
+    local nFurId = mapFurniture.FurnitureId
+    local mapFurnitureCfgData = ConfigTable.GetData("DormFurniture", nFurId)
+    if mapFurnitureCfgData ~= nil and mapChecked[nFurId] == nil and #mapFurnitureCfgData.ProduceItemId > 0 then
+      mapChecked[nFurId] = true
+      local bHasReward = false
+      for _, nRewardId in ipairs(mapFurnitureCfgData.ProduceItemId) do
+        if PlayerData.PlayerDormData:CheckHasRewardById(nRewardId) then
+          bHasReward = true
+          break
+        end
+      end
+      local tbEntityId, tbTransform = safe_call_cs_func2(CS.DormModuleHelper_HotFix.GetFur_EntityId_RootBubbleTrans, nFurId)
+      if tbEntityId ~= nil and tbTransform ~= nil then
+        for i = 0, tbTransform.Length - 1 do
+          safe_call_cs_func(CS.DormModuleHelper_HotFix.SetFurnitureRewardEffectAllowed, tbTransform[i].gameObject, bHasReward)
+        end
+      end
+    end
+  end
+end
+
 function DormInteractiveCtrl:SetMode(nState)
   self.nCurState = nState
+  self:RefreshFurnitureRewardEffects()
   self._mapNode.rtObserve:SetActive(nState == 1)
   self._mapNode.rtOperate:SetActive(nState == 0)
   self._mapNode.btnOperate.gameObject:SetActive(nState == 1)
@@ -302,12 +333,11 @@ function DormInteractiveCtrl:InitFurnitureBtns()
           for i = 0, nCount - 1 do
             local nUid = tbEntityId[i]
             local rtItemTransform = tbTransform[i]
-            if self.mapHudCtrls[nUid] ~= nil then
-              return
+            if self.mapHudCtrls[nUid] == nil then
+              local mapCtrl = self:GetInteractiveHudCtrl()
+              self.mapHudCtrls[nUid] = mapCtrl
+              mapCtrl:Show(nUid, rtItemTransform, mapFurniture.FurnitureId, mapFurnitureCfgData.BubbleIcon)
             end
-            local mapCtrl = self:GetInteractiveHudCtrl()
-            self.mapHudCtrls[nUid] = mapCtrl
-            mapCtrl:Show(nUid, rtItemTransform, mapFurniture.FurnitureId, mapFurnitureCfgData.BubbleIcon)
           end
           mapAddedFurniture[mapFurniture.FurnitureId] = nCount
         end
@@ -539,6 +569,7 @@ function DormInteractiveCtrl:OnEvent_FurnitureFunctionBtnClick(nUid, nFurId)
         self._mapNode.rtGiftHint:SetActive(0 < #afterIds)
         self._mapNode.rtContact:RemoveRewardHud(nUid, nFurId)
         self:CheckRewardFurnitureHuds()
+        self:RefreshFurnitureRewardEffects()
         UTILS.OpenReceiveByChangeInfo(changeInfo)
       end
       
@@ -600,6 +631,14 @@ function DormInteractiveCtrl:OnEvent_DormRoleInteraction()
   self:SetFastInteractiveBtn()
 end
 
+function DormInteractiveCtrl:OnEvent_CloseSkinSelect()
+  self._mapNode.rtDormName.gameObject:SetActive(true)
+end
+
+function DormInteractiveCtrl:OnEvent_OpenCharSkinSelect()
+  self._mapNode.rtDormName.gameObject:SetActive(false)
+end
+
 function DormInteractiveCtrl:OnBtnClick_Operate()
   WwiseAudioMgr:PostEvent("ui_home_swicthMode_setstate_mowang")
   EventManager.Hit("DormPanel_BtnClickOperate")
@@ -643,6 +682,7 @@ function DormInteractiveCtrl:OnBtnClick_ReceiveDormReward()
     local afterIds = self._panel:GetDormRewardId()
     self._mapNode.rtGiftHint:SetActive(0 < #afterIds)
     self:CheckRewardFurnitureHuds()
+    self:RefreshFurnitureRewardEffects()
     self._mapNode.rtContact:RemoveAllRewardHud()
     UTILS.OpenReceiveByChangeInfo(changeInfo)
     DormGuideAdapter.NoteQuest(nil, true)

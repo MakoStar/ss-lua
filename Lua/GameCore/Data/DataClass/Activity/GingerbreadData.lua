@@ -20,7 +20,29 @@ function GingerbreadData:RefreshGingerbreadActData(actId, msgData)
   end
   self.config = ConfigTable.GetData("GingerbreadControl", self.nActId)
   self.nItemId = self.config.ItemId
-  self.nScore = 0
+  self.nScore = msgData.Score
+  self.tbReceivedQuest = msgData.RewardReceived
+  self.tbQuestList = {}
+  
+  local function foreachTableLine(line)
+    if line.ActivityId == self.nActId then
+      local data = {
+        nId = line.Id,
+        nTargetScore = tonumber(decodeJson(line.CompleteCondParams)[2]),
+        nState = AllEnum.ActQuestStatus.UnComplete
+      }
+      if self.nScore >= data.nTargetScore then
+        data.nState = AllEnum.ActQuestStatus.Complete
+      end
+      if table.indexof(self.tbReceivedQuest, line.Id) > 0 then
+        data.nState = AllEnum.ActQuestStatus.Received
+      end
+      table.insert(self.tbQuestList, data)
+    end
+  end
+  
+  ForEachTableLine(DataTable.GingerbreadQuest, foreachTableLine)
+  self:RefreshQuestReddot()
 end
 
 function GingerbreadData:UpdateGingerbreadData(nPos, nState, nCookieId)
@@ -44,6 +66,12 @@ end
 function GingerbreadData:AddScore(addValue)
   self.nScore = self.nScore + addValue
   self:UpdateTargetScore()
+  for _, v in ipairs(self.tbQuestList) do
+    if v.nState == AllEnum.ActQuestStatus.UnComplete and self.nScore >= v.nTargetScore then
+      v.nState = AllEnum.ActQuestStatus.Complete
+    end
+  end
+  self:RefreshQuestReddot()
   EventManager.Hit("GingerbreadUpdateScore", self.nScore)
 end
 
@@ -105,6 +133,40 @@ function GingerbreadData:GetCookieCount(nId)
   return self.tbHandbookCookie[nId]
 end
 
+function GingerbreadData:GetQuestData()
+  return self.tbQuestList
+end
+
+function GingerbreadData:RefreshRedDot()
+  self:RefreshQuestReddot()
+end
+
+function GingerbreadData:RefreshQuestReddot()
+  if self.tbQuestList == nil then
+    return
+  end
+  local bOpen = self:CheckActivityOpen() and CS.ClientManager.Instance.serverTimeStamp >= self.nOpenTime
+  for _, v in ipairs(self.tbQuestList) do
+    local bCanReceive = bOpen and v.nState == AllEnum.ActQuestStatus.Complete
+    RedDotManager.SetValid(RedDotDefine.Activity_Gingerbread_Quest, {
+      self.nActId,
+      v.nId
+    }, bCanReceive)
+  end
+  local bInGroup, nGroupId = PlayerData.Activity:IsActivityInActivityGroup(self.nActId)
+  if not bInGroup then
+    return
+  end
+  local objGroup = PlayerData.Activity:GetActivityGroupDataById(nGroupId)
+  local bValid = bOpen and objGroup ~= nil and objGroup:IsUnlock() and RedDotManager.GetValid(RedDotDefine.Activity_Gingerbread, {
+    self.nActId
+  })
+  RedDotManager.SetValid(RedDotDefine.Activity_Group_Gingerbread, {
+    nGroupId,
+    self.nActId
+  }, bValid)
+end
+
 function GingerbreadData:EnterGame(callback)
   local function msgCb(_, msgData)
     self.nScore = msgData.Score
@@ -121,8 +183,14 @@ function GingerbreadData:EnterGame(callback)
     for _, v in ipairs(msgData.Book) do
       self.tbHandbookCookie[v.Id] = v.Count
     end
-    callback()
+    if callback ~= nil then
+      callback()
+    end
   end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.activity_ginger_bread_info_req, {
+    ActivityId = self.nActId
+  }, nil, msgCb)
 end
 
 function GingerbreadData:RequestUseItem(nDataIndex)
@@ -143,6 +211,12 @@ function GingerbreadData:RequestUseItem(nDataIndex)
     self:UpdateGingerbreadData(nDataIndex, AllEnum.GingerbreadState.Cooked, nCookieId)
     EventManager.Hit("Gingerbread_UseItemSuccess", nDataIndex, nCookieId)
   end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.activity_ginger_bread_make_req, {
+    ActivityId = self.nActId,
+    Plate = nIndex,
+    Idx = nIndexInPlate
+  }, nil, callback)
 end
 
 function GingerbreadData:GetCookie(nDataIndex, tbList)
@@ -175,6 +249,32 @@ function GingerbreadData:RequestGetCookie(nDataIndex, tbList)
     EventManager.Hit("Gingerbread_GetCookieSuccess", nBaseScore, sFac, tbList)
     self:AddScore(msgData.TotalScore)
   end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.activity_ginger_bread_take_req, {
+    ActivityId = self.nActId,
+    Plate = nIndex,
+    PosIdx = tbIndexInPlate
+  }, nil, callback)
+end
+
+function GingerbreadData:RequestQuestReceive(nQuestId, callback)
+  local callback = function(_, msgData)
+    UTILS.OpenReceiveByChangeInfo(msgData.ChangeInfo, nil)
+    self.tbReceivedQuest = msgData.RewardReceived
+    for _, v in ipairs(self.tbQuestList) do
+      if (v.nState == AllEnum.ActQuestStatus.Complete or v.nState == AllEnum.ActQuestStatus.UnComplete) and table.indexof(msgData.RewardReceived, v.nId) > 0 then
+        v.nState = AllEnum.ActQuestStatus.Received
+      end
+    end
+    self:RefreshQuestReddot()
+    if callback ~= nil then
+      callback()
+    end
+  end
+  HttpNetHandler.SendMsg(NetMsgId.Id.activity_ginger_bread_quest_reward_receive_req, {
+    ActivityId = self.nActId,
+    QuestId = nQuestId
+  }, nil, callback)
 end
 
 return GingerbreadData

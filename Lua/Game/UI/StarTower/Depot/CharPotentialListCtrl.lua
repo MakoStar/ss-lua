@@ -47,15 +47,15 @@ function CharPotentialListCtrl:RefreshPotential(nCharId, mapPotential, bShowAll,
   local function createPotentialItem(tbPotential, rtContent)
     if 0 < #tbPotential then
       for k, v in ipairs(tbPotential) do
-        if nil == self.tbPotentialItemCtrl[nPotentialCount] then
+        local itemCtrl = self.tbPotentialItemCtrl[nPotentialCount]
+        if itemCtrl == nil then
           local itemObj = instantiate(goPotentialItem, rtContent)
           itemObj.gameObject:SetActive(true)
-          local itemCtrl = self:BindCtrlByNode(itemObj, "Game.UI.StarTower.Depot.DepotPotentialItemCtrl")
-          itemCtrl:InitItem(v.nId, v.nLevel, v.nPotentialAdd, true, nil, self:GetRecommendPotentialLevel(v.nId))
+          itemCtrl = self:BindCtrlByNode(itemObj, "Game.UI.StarTower.Depot.DepotPotentialItemCtrl")
           table.insert(self.tbPotentialItemCtrl, itemCtrl)
-        else
-          self.tbPotentialItemCtrl[nPotentialCount]:InitItem(v.nId, v.nLevel, v.nPotentialAdd, true, nil, self:GetRecommendPotentialLevel(v.nId))
         end
+        local nRecommendLv, bPrefer = self:GetRecommendPotential(v.nId)
+        itemCtrl:InitItem(v.nId, v.nLevel, v.nPotentialAdd, true, nil, nRecommendLv, bPrefer)
         self.nHasCount = self.nHasCount + v.nUnlock
         nPotentialCount = nPotentialCount + 1
       end
@@ -71,25 +71,25 @@ function CharPotentialListCtrl:RefreshPotential(nCharId, mapPotential, bShowAll,
 end
 
 function CharPotentialListCtrl:OnSwitchPotentialRecommendChange(showRecomm)
+  if showRecomm then
+    self:RefreshRecommendPotential()
+  end
   for _, listItem in ipairs(self.tbPotentialItemCtrl) do
     if showRecomm then
-      listItem:RefreshRecommend(self:GetRecommendPotentialLevel(listItem:GetPotentialID()))
+      listItem:RefreshRecommend(self:GetRecommendPotential(listItem:GetPotentialID()))
     else
       listItem:RefreshRecommend(-1)
     end
   end
 end
 
-function CharPotentialListCtrl:GetRecommendPotentialLevel(nId)
-  if not self.recommendList then
-    self:RefreshRecommendPotential()
-  end
+function CharPotentialListCtrl:GetRecommendPotential(nId)
   if not self.recommendList then
     return -1
   end
   for _, tb in ipairs(self.recommendList) do
     if tb.nId == nId then
-      return tb.nLevel
+      return tb.nLevel, tb.bPrefer
     end
   end
   return -1

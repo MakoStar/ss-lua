@@ -209,6 +209,10 @@ function AvgPanel:BindCmdProcFunc()
     ctrl = self,
     func = self.IfUnlockEnd
   }
+  self.mapProcFunc.LoopChoiceBegin = self:FindCmdProcFunc("Avg_7_ChoiceCtrl", "LoopChoiceBegin")
+  self.mapProcFunc.LoopChoiceJumpTo = self:FindCmdProcFunc("Avg_7_ChoiceCtrl", "LoopChoiceJumpTo")
+  self.mapProcFunc.LoopChoiceRollback = self:FindCmdProcFunc("Avg_7_ChoiceCtrl", "LoopChoiceRollback")
+  self.mapProcFunc.LoopChoiceEnd = self:FindCmdProcFunc("Avg_7_ChoiceCtrl", "LoopChoiceEnd")
   self.mapProcFunc.SetAudio = {
     ctrl = self,
     func = self.SetAudio
@@ -364,8 +368,18 @@ function AvgPanel:RequireAndPreProcAvgConfig(sAvgConfigPath, sHead, _sGroupId)
       self.tbCheckBETarget[self.sAvgId] = {}
     end
     local tbCheckBE = self.tbCheckBETarget[self.sAvgId]
+    if self.tbEvidence == nil then
+      self.tbEvidence = {}
+    end
     self.END_CMD_ID = nil
     self.BadEndingMarkId = nil
+    if self.tbLoopChoiceTarget == nil then
+      self.tbLoopChoiceTarget = {}
+    end
+    if self.tbLoopChoiceTarget[self.sAvgId] == nil then
+      self.tbLoopChoiceTarget[self.sAvgId] = {}
+    end
+    local tbLoopChoice = self.tbLoopChoiceTarget[self.sAvgId]
     for i, v in ipairs(self.tbAvgCfg) do
       if v.cmd == "SetChoiceBegin" then
         local sGroupId = v.param[1]
@@ -380,23 +394,9 @@ function AvgPanel:RequireAndPreProcAvgConfig(sAvgConfigPath, sHead, _sGroupId)
       elseif v.cmd == "SetChoiceJumpTo" then
         local sGroupId = v.param[1]
         local nIndex = v.param[2]
-        if tb[sGroupId] == nil then
-          tb[sGroupId] = {
-            nBeginCmdId = 0,
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         tb[sGroupId].tbTargetCmdId[nIndex] = i
       elseif v.cmd == "SetChoiceEnd" then
         local sGroupId = v.param[1]
-        if tb[sGroupId] == nil then
-          tb[sGroupId] = {
-            nBeginCmdId = 0,
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         tb[sGroupId].nEndCmdId = i
       elseif v.cmd == "SetPhoneMsgChoiceBegin" then
         local sGroupId = v.param[1]
@@ -411,23 +411,9 @@ function AvgPanel:RequireAndPreProcAvgConfig(sAvgConfigPath, sHead, _sGroupId)
       elseif v.cmd == "SetPhoneMsgChoiceJumpTo" then
         local sGroupId = v.param[1]
         local nIndex = v.param[2]
-        if self.tbPhoneMsgChoiceTarget[sGroupId] == nil then
-          self.tbPhoneMsgChoiceTarget[sGroupId] = {
-            nBeginCmdId = 0,
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         self.tbPhoneMsgChoiceTarget[sGroupId].tbTargetCmdId[nIndex] = i
       elseif v.cmd == "SetPhoneMsgChoiceEnd" then
         local sGroupId = v.param[1]
-        if self.tbPhoneMsgChoiceTarget[sGroupId] == nil then
-          self.tbPhoneMsgChoiceTarget[sGroupId] = {
-            nBeginCmdId = 0,
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         self.tbPhoneMsgChoiceTarget[sGroupId].nEndCmdId = i
       elseif v.cmd == "End" then
         if self.END_CMD_ID == nil then
@@ -445,21 +431,9 @@ function AvgPanel:RequireAndPreProcAvgConfig(sAvgConfigPath, sHead, _sGroupId)
       elseif v.cmd == "SetMajorChoiceJumpTo" then
         local nGroupId = v.param[1]
         local nIndex = v.param[2]
-        if tbMajor[nGroupId] == nil then
-          tbMajor[nGroupId] = {
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         tbMajor[nGroupId].tbTargetCmdId[nIndex] = i
       elseif v.cmd == "SetMajorChoiceEnd" then
         local nGroupId = v.param[1]
-        if tbMajor[nGroupId] == nil then
-          tbMajor[nGroupId] = {
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         tbMajor[nGroupId].nEndCmdId = i
       elseif v.cmd == "SetPersonalityChoice" then
         local nGroupId = v.param[1]
@@ -472,21 +446,9 @@ function AvgPanel:RequireAndPreProcAvgConfig(sAvgConfigPath, sHead, _sGroupId)
       elseif v.cmd == "SetPersonalityChoiceJumpTo" then
         local nGroupId = v.param[1]
         local nIndex = v.param[2]
-        if tbPersonality[nGroupId] == nil then
-          tbPersonality[nGroupId] = {
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         tbPersonality[nGroupId].tbTargetCmdId[nIndex] = i
       elseif v.cmd == "SetPersonalityChoiceEnd" then
         local nGroupId = v.param[1]
-        if tbPersonality[nGroupId] == nil then
-          tbPersonality[nGroupId] = {
-            nEndCmdId = 0,
-            tbTargetCmdId = {}
-          }
-        end
         tbPersonality[nGroupId].nEndCmdId = i
       elseif v.cmd == "IfTrue" or v.cmd == "EndIf" then
         local sGroupId = v.param[1]
@@ -540,6 +502,30 @@ function AvgPanel:RequireAndPreProcAvgConfig(sAvgConfigPath, sHead, _sGroupId)
         if type(tbCheckBE[sGroupId]) == "table" then
           tbCheckBE[sGroupId].CheckBEEnd = i
         end
+      elseif v.cmd == "GetEvidence" then
+        if v.param[2] ~= true then
+          local sEvId = v.param[1]
+          if type(sEvId) == "string" and sEvId ~= "" then
+            table.insert(self.tbEvidence, sEvId)
+          end
+        end
+      elseif v.cmd == "LoopChoiceBegin" then
+        local sGroupId = v.param[1]
+        if tbLoopChoice[sGroupId] == nil then
+          tbLoopChoice[sGroupId] = {
+            nBeginCmdId = 0,
+            nEndCmdId = 0,
+            tbTargetCmdId = {}
+          }
+        end
+        tbLoopChoice[sGroupId].nBeginCmdId = i
+      elseif v.cmd == "LoopChoiceJumpTo" then
+        local sGroupId = v.param[1]
+        local nIndex = v.param[2]
+        tbLoopChoice[sGroupId].tbTargetCmdId[nIndex] = i
+      elseif v.cmd == "LoopChoiceEnd" then
+        local sGroupId = v.param[1]
+        tbLoopChoice[sGroupId].nEndCmdId = i
       end
     end
     AvgData:MarkStoryId(self.sAvgId)
@@ -719,6 +705,11 @@ function AvgPanel:OnEvent_AvgSkip()
   else
     self.nJumpTarget = self.END_CMD_ID
   end
+  if self.tbEvidence ~= nil then
+    for _, sEvId in ipairs(self.tbEvidence) do
+      AvgData:MarkEvId(sEvId)
+    end
+  end
   self:RUN()
 end
 
@@ -863,6 +854,31 @@ end
 function AvgPanel:SetChoiceRollover(nGroupId)
   local tb = self.tbChoiceTarget[self.sAvgId]
   local tbData = tb[nGroupId]
+  if tbData ~= nil then
+    self.nJumpTarget = tbData.nEndCmdId
+  end
+end
+
+function AvgPanel:LoopChoiceJumpTo(sGroupId, nIndex)
+  local tb = self.tbLoopChoiceTarget[self.sAvgId]
+  local tbData = tb[sGroupId]
+  if tbData ~= nil then
+    self.nCurIndex = tbData.tbTargetCmdId[tostring(nIndex)]
+    self:RUN()
+  end
+end
+
+function AvgPanel:LoopChoiceRollback(sGroupId)
+  local tb = self.tbLoopChoiceTarget[self.sAvgId]
+  local tbData = tb[sGroupId]
+  if tbData ~= nil then
+    self.nJumpTarget = tbData.nBeginCmdId
+  end
+end
+
+function AvgPanel:LoopChoiceRollover(sGroupId)
+  local tb = self.tbLoopChoiceTarget[self.sAvgId]
+  local tbData = tb[sGroupId]
   if tbData ~= nil then
     self.nJumpTarget = tbData.nEndCmdId
   end

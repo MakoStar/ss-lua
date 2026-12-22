@@ -85,14 +85,18 @@ end
 
 function SoldierHandbookCharDetailCtrl:Clear()
   if self.tbSkillItemCtrl ~= nil then
-    for _, v in ipairs(self.tbSkillItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbSkillItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbSkillItemCtrl = {}
   end
   if self.tbPotentialItemCtrl ~= nil then
-    for _, v in ipairs(self.tbPotentialItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbPotentialItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbPotentialItemCtrl = {}
   end
@@ -103,18 +107,7 @@ function SoldierHandbookCharDetailCtrl:RefreshDetail(nCharId)
     self.animator = self.gameObject:GetComponent("Animator")
   end
   self.animator:Play("CharDetail_in")
-  if self.tbSkillItemCtrl ~= nil then
-    for _, v in ipairs(self.tbSkillItemCtrl) do
-      self:UnbindCtrlByNode(v)
-    end
-    self.tbSkillItemCtrl = {}
-  end
-  if self.tbPotentialItemCtrl ~= nil then
-    for _, v in ipairs(self.tbPotentialItemCtrl) do
-      self:UnbindCtrlByNode(v)
-    end
-    self.tbPotentialItemCtrl = {}
-  end
+  self:Clear()
   self.nCharId = nCharId
   self.charConfig = ConfigTable.GetData("SoldierCharacter", self.nCharId)
   if self.charConfig == nil then
@@ -281,7 +274,7 @@ function SoldierHandbookCharDetailCtrl:OnBtnClick_Support()
 end
 
 function SoldierHandbookCharDetailCtrl:OnBtnClick_CharDetail()
-  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharAttriTips, self.nCharId)
+  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharAttriTips, self.nCharId, true)
 end
 
 function SoldierHandbookCharDetailCtrl:OnEvent_SoldierHandbookChar_Selected(nCharId)

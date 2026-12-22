@@ -36,16 +36,16 @@ end
 function FormationDisc_ListGridCtrl:OnRelease()
 end
 
-function FormationDisc_ListGridCtrl:OnGridRefresh(mapDisc, mapNote, mapNoteCur, nType, nMainIdx, nSubIdx)
+function FormationDisc_ListGridCtrl:OnGridRefresh(mapDisc, mapNote, mapNoteCur, nType, nMainIdx, nSubIdx, bPresetDisc)
   self.mapDisc = mapDisc
   if nType == 1 then
     self._mapNode.rtMain.gameObject:SetActive(true)
     self._mapNode.rtSub.gameObject:SetActive(false)
-    self._mapNode.rtMain:Refresh(mapDisc, mapNoteCur, nMainIdx, 0 < nSubIdx)
+    self._mapNode.rtMain:Refresh(mapDisc, mapNoteCur, nMainIdx, 0 < nSubIdx, bPresetDisc)
   else
     self._mapNode.rtMain.gameObject:SetActive(false)
     self._mapNode.rtSub.gameObject:SetActive(true)
-    self._mapNode.rtSub:Refresh(mapDisc, mapNote, nSubIdx, 0 < nMainIdx)
+    self._mapNode.rtSub:Refresh(mapDisc, mapNote, nSubIdx, 0 < nMainIdx, bPresetDisc)
   end
 end
 

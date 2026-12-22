@@ -61,11 +61,11 @@ end
 function GuideGroup_18:Step_2()
   self.msg = {
     BindIcon = "InfinityTowerSelectT/----SafeAreaRoot----/towerList/item_1",
-    Size = {820, 200},
-    Deviation = {0, 5},
+    Size = {410, 194},
+    Deviation = {0, 4},
     Head = "Icon/Head/head_917302",
     Desc = "Guide_18_1",
-    DescDeviation = {-100, -320},
+    DescDeviation = {0, -320},
     HandDeviation = {0, -180},
     Type = GameEnum.guidetype.ForcedClick
   }

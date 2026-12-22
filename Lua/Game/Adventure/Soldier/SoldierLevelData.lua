@@ -1,8 +1,10 @@
 local SoldierLevelData = class("SoldierLevelData")
 local SoldierAttrData = require("GameCore.Data.DataClass.Soldier.SoldierAttrData")
+local RapidJson = require("rapidjson")
 local FightPos = GameEnum.SoldierPositionType.FightPosition
 local SupPos = GameEnum.SoldierPositionType.SupportPosition
 local SPT = AllEnum.SoldierPositionType
+local GashaponDataVersion = 1
 
 local function SlotToPosIndex(nSlot)
   if nSlot == nil or nSlot == 0 then
@@ -62,7 +64,8 @@ local CaseEnum = {
   StoryEventOfPersonality = 10,
   StoryEventOfCostly = 11,
   DeployOpt = 14,
-  ClientEvent = 15
+  ClientEvent = 15,
+  EquipSync = 16
 }
 local ClientCase = {
   BattleResult = 1,
@@ -100,10 +103,12 @@ function SoldierLevelData:Clear()
   self.parent = nil
   self.mapCases = {}
   self.mapClientCases = {}
+  self.mapClientData = nil
   self.tbPendingRewards = {}
   self.nLevelId = 0
   self.nHp = 0
   self.nBossTemplateId = 0
+  self.bEquipmentUnlock = false
   self.nGradeChallengeId = 0
   self.nStageId = 0
   self.nNodeId = 0
@@ -116,7 +121,11 @@ function SoldierLevelData:Clear()
   self.mapChessByUid = {}
   self.mapSlotToUid = {}
   self.tbOtherUids = {}
+  self.mapEquipByUid = {}
+  self.tbBackpackEquipUids = {}
+  self.mapRes = {}
   self.mapItems = {}
+  self.mapItemUseOptions = {}
   self.mapAllChess = {}
   self.mapBuffs = {}
   self.mapBuffProgress = {}
@@ -124,6 +133,13 @@ function SoldierLevelData:Clear()
   self.nLevel = 0
   self.nMaxLevel = 0
   self.nExp = 0
+  self.tbShopRarityProp = {
+    0,
+    0,
+    0,
+    0,
+    0
+  }
   self.curBattle = nil
   self.nWiningStreak = 0
   self.nLosingStreak = 0
@@ -138,7 +154,9 @@ function SoldierLevelData:Clear()
     nInterestLimit = 0,
     nCardReRoll = 0
   }
+  self.mapMiscEffect = {}
   self.tbDiscAddEffect = {}
+  self.bDiceGreatSuccessEnabled = false
   self.bOpenSandTable = true
   self.sSandtableSceneName = nil
   self.bSuppressEnterAnim = false
@@ -175,28 +193,78 @@ function SoldierLevelData:_RebuildFromNewDeploy(deploy)
   self.mapChessByUid = {}
   self.mapSlotToUid = {}
   self.tbOtherUids = {}
+  self.mapEquipByUid = {}
+  self.tbBackpackEquipUids = {}
   if deploy == nil then
     self.nDeployVersion = 0
     return
   end
   self.nDeployVersion = deploy.Version or 0
-  if deploy.Chess == nil then
-    return
-  end
-  for _, chess in ipairs(deploy.Chess) do
-    local nUid = chess.UID
-    local nSlot = chess.Slot or 0
-    self.mapChessByUid[nUid] = {
-      nTid = chess.Tid,
-      nStar = chess.Star,
-      nSlot = nSlot
-    }
-    if nSlot == 0 then
-      table.insert(self.tbOtherUids, nUid)
-    else
-      self.mapSlotToUid[nSlot] = nUid
+  if deploy.Chess ~= nil then
+    for _, chess in ipairs(deploy.Chess) do
+      local nUid = chess.UID
+      local nSlot = chess.Slot or 0
+      self.mapChessByUid[nUid] = {
+        nTid = chess.Tid,
+        nStar = chess.Star,
+        nSlot = nSlot,
+        tbEquips = {}
+      }
+      if nSlot == 0 then
+        table.insert(self.tbOtherUids, nUid)
+      else
+        self.mapSlotToUid[nSlot] = nUid
+      end
     end
   end
+  if deploy.Equips ~= nil then
+    for _, equip in ipairs(deploy.Equips) do
+      local nEquipUid = equip.UID
+      local nChessUid = equip.ChessUID or 0
+      local nSlot = equip.Slot or 0
+      self.mapEquipByUid[nEquipUid] = {
+        nTid = equip.Tid,
+        nChessUid = nChessUid,
+        nSlot = nSlot,
+        tbAttrs = equip.Attrs or {},
+        nLayer = self:_CalcEquipLayer(equip.Attrs)
+      }
+      if nChessUid == 0 then
+        table.insert(self.tbBackpackEquipUids, nEquipUid)
+      else
+        local chess = self.mapChessByUid[nChessUid]
+        if chess ~= nil and 1 <= nSlot and nSlot <= 3 then
+          chess.tbEquips[nSlot] = nEquipUid
+        end
+      end
+    end
+  end
+end
+
+function SoldierLevelData:_CalcEquipLayer(tbAttrs)
+  if tbAttrs == nil then
+    return 0
+  end
+  for _, attr in ipairs(tbAttrs) do
+    if attr.Key == 0 then
+      return attr.Value
+    end
+  end
+  return 0
+end
+
+function SoldierLevelData:_DeriveChessEquips(chess)
+  local tbEquips = {}
+  for nSlot, nEquipUid in pairs(chess.tbEquips) do
+    local equip = self.mapEquipByUid[nEquipUid]
+    table.insert(tbEquips, {
+      nUid = nEquipUid,
+      nTid = equip ~= nil and equip.nTid or 0,
+      nLayer = equip ~= nil and equip.nLayer or 0,
+      nSlot = nSlot
+    })
+  end
+  return tbEquips
 end
 
 function SoldierLevelData:_DeriveDeployView()
@@ -209,7 +277,8 @@ function SoldierLevelData:_DeriveDeployView()
       nIndex = nIndex,
       nUid = 0,
       nId = 0,
-      nStar = 0
+      nStar = 0,
+      tbEquips = {}
     }
     if nUid ~= nil then
       local chess = self.mapChessByUid[nUid]
@@ -217,6 +286,7 @@ function SoldierLevelData:_DeriveDeployView()
         entry.nUid = nUid
         entry.nId = chess.nTid
         entry.nStar = chess.nStar
+        entry.tbEquips = self:_DeriveChessEquips(chess)
       end
     end
     table.insert(tbView, entry)
@@ -233,7 +303,8 @@ function SoldierLevelData:_DeriveWaitingView()
       nIndex = nIndex,
       nUid = 0,
       nId = 0,
-      nStar = 0
+      nStar = 0,
+      tbEquips = {}
     }
     if nUid ~= nil then
       local chess = self.mapChessByUid[nUid]
@@ -241,6 +312,7 @@ function SoldierLevelData:_DeriveWaitingView()
         entry.nUid = nUid
         entry.nId = chess.nTid
         entry.nStar = chess.nStar
+        entry.tbEquips = self:_DeriveChessEquips(chess)
       end
     end
     table.insert(tbView, entry)
@@ -313,13 +385,15 @@ function SoldierLevelData:Init(parent, mapSoldierInfo, mapChange, bFreshStart)
     printError("[Soldier] 服务器下发的SoldierInfo为空！！！")
     return
   end
-  self.nLevelId = mapSoldierInfo.Meta.Id
-  self.nHp = mapSoldierInfo.Meta.Hp
-  self.nWiningStreak = mapSoldierInfo.Meta.WinningStreak
-  self.nLosingStreak = mapSoldierInfo.Meta.LosingStreak
-  self.nLevel = mapSoldierInfo.Meta.ShopLevel
-  self.nExp = mapSoldierInfo.Meta.ShopExp
-  self.tbPartnerTrace = mapSoldierInfo.Meta.TracePartnerTypes
+  local meta = mapSoldierInfo.Meta
+  self.nLevelId = meta.Id
+  self.nHp = meta.Hp
+  self.nWiningStreak = meta.WinningStreak
+  self.nLosingStreak = meta.LosingStreak
+  self.nLevel = meta.ShopLevel
+  self.nExp = meta.ShopExp
+  self.tbPartnerTrace = meta.TracePartnerTypes
+  self:LoadClientData(meta)
   self.nBossTemplateId = 0
   if mapSoldierInfo.Node == nil then
     printError("[Soldier] 服务器下发的 SoldierNode 为空！！！")
@@ -350,9 +424,31 @@ function SoldierLevelData:Init(parent, mapSoldierInfo, mapChange, bFreshStart)
     self:UpdateChangeInfo(mapChange, tbChange, nil)
   end
   local tbSteps = tbChange.tbChessChangeStep
-  local nCoin = tbChange.itemChange and tbChange.itemChange[AllEnum.CoinItemId.SoldierCurrency] or nil
+  local nCoin = tbChange.resChange and tbChange.resChange[AllEnum.CoinItemId.SoldierCurrency] or nil
+  local mapItem
+  if tbChange.itemChange ~= nil then
+    for nTid, nQty in pairs(tbChange.itemChange) do
+      if nQty and 0 < nQty then
+        mapItem = mapItem or {}
+        mapItem[nTid] = (mapItem[nTid] or 0) + nQty
+      end
+    end
+  end
+  local tbEquip
+  if tbSteps ~= nil then
+    for _, step in ipairs(tbSteps) do
+      if step.tbEquipObtain ~= nil then
+        for _, eq in ipairs(step.tbEquipObtain) do
+          tbEquip = tbEquip or {}
+          table.insert(tbEquip, eq)
+        end
+      end
+    end
+  end
   local bHasSteps = tbSteps ~= nil and 0 < #tbSteps
   local bHasCoin = nCoin ~= nil and nCoin ~= 0
+  local bHasItem = mapItem ~= nil and next(mapItem) ~= nil
+  local bHasEquip = tbEquip ~= nil and 0 < #tbEquip
   if mapChange == nil and mapSoldierInfo.Node.Data.NodeId == 0 then
     local tbObtain = {}
     local mapBag = mapSoldierInfo.Bag
@@ -390,14 +486,33 @@ function SoldierLevelData:Init(parent, mapSoldierInfo, mapChange, bFreshStart)
         end
       end
     end
+    if mapBag ~= nil and mapBag.Items ~= nil then
+      for _, v in ipairs(mapBag.Items) do
+        if v.Qty ~= nil and 0 < v.Qty then
+          mapItem = mapItem or {}
+          mapItem[v.Tid] = (mapItem[v.Tid] or 0) + v.Qty
+        end
+      end
+      bHasItem = mapItem ~= nil and next(mapItem) ~= nil
+    end
   end
-  if (bHasSteps or bHasCoin) and self.mapCases[CaseEnum.Fight] == nil then
+  if (bHasSteps or bHasCoin or bHasItem or bHasEquip) and self.mapCases[CaseEnum.Fight] == nil then
     if bHasSteps then
       tbSteps = self:_MergeApplyObtainSteps(tbSteps)
     end
+    local data = {}
+    if bHasCoin then
+      data.nCoin = nCoin
+    end
+    if bHasItem then
+      data.mapItem = mapItem
+    end
+    if bHasEquip then
+      data.tbEquip = tbEquip
+    end
     table.insert(self.tbPendingRewards, {
       nType = AllEnum.SoldierRewardSource.Apply,
-      data = bHasCoin and {nCoin = nCoin} or {},
+      data = data,
       tbSteps = bHasSteps and tbSteps or {}
     })
   end
@@ -407,9 +522,15 @@ function SoldierLevelData:Init(parent, mapSoldierInfo, mapChange, bFreshStart)
   self.tbOtherChess = self:_DeriveOtherView()
   self.mapAllChess = self:_DeriveAllChessView()
   self:UpdatePartner(true)
-  self.mapItems = {}
+  self.mapRes = {}
   if mapSoldierInfo.Bag.Res ~= nil then
     for k, v in ipairs(mapSoldierInfo.Bag.Res) do
+      self.mapRes[v.Tid] = v.Qty
+    end
+  end
+  self.mapItems = {}
+  if mapSoldierInfo.Bag.Items ~= nil then
+    for _, v in ipairs(mapSoldierInfo.Bag.Items) do
       self.mapItems[v.Tid] = v.Qty
     end
   end
@@ -423,13 +544,21 @@ function SoldierLevelData:Init(parent, mapSoldierInfo, mapChange, bFreshStart)
     for _, v in ipairs(mapSoldierInfo.Effects) do
       self:EffectPartnerAdditional(v.PartnerAdditional)
       self:EffectPartnerActivateAdditional(v.PartnerActivateAdditional)
-      self:EffectNodeTypeModify(v.NodeTypeModify)
-      self:EffectClientAttr(v.ClientAttr)
       self:EffectClientHarvest(v.ClientHarvest)
       self:EffectInterest(v.Interest)
       self:EffectCardReRoll(v.CardReRoll)
+      self:EffectUnlockEquipmentSystem(v.UnlockEquipmentSystem)
+      self:EffectNodeTypeModify(v.NodeTypeModify)
+      self:EffectClientAttr(v.ClientAttr)
       self:EffectDiceAddPoint(v.DiceAddPoint)
-      self:EffectTempFree(v.TempFree)
+      self:EffectShopRandomRarityPropDouble(v.ShopRandomRarityPropDouble)
+      self:EffectRollDiceGreatSuccessExtraReward(v.RollDiceGreatSuccessExtraReward)
+      self:EffectDisableBaseCoinGain(v.DisableBaseCoinGain)
+      self:EffectDisableBaseExpGain(v.DisableBaseExpGain)
+      self:EffectDisableInterestGain(v.DisableInterestGain)
+      self:EffectDisableWinningStreakGain(v.DisableWinningStreakGain)
+      self:EffectDisableLosingStreakGain(v.DisableLosingStreakGain)
+      self:EffectGainInterestDouble(v.GainInterestDouble)
       if v.NodeTypeModify ~= nil then
         bInitNodeList = true
       end
@@ -441,11 +570,6 @@ function SoldierLevelData:Init(parent, mapSoldierInfo, mapChange, bFreshStart)
   if mapSoldierInfo.Progress ~= nil then
     self:UpdateBuffProgress(mapSoldierInfo.Progress)
   end
-  self.mapClientData = {
-    nLen = mapSoldierInfo.Meta.DataLen,
-    sData = mapSoldierInfo.Meta.ClientData,
-    nVersion = mapSoldierInfo.Meta.DataVersion
-  }
   self:EnterSoldier()
   return tbChange
 end
@@ -564,6 +688,7 @@ function SoldierLevelData:DispatchServerCase(case)
     self.mapCases[CaseEnum.SelectCard].nId = case.Id
     self.mapCases[CaseEnum.SelectCard].tbCards = case.SelectCard.Ids
     self.mapCases[CaseEnum.SelectCard].nRoll = case.SelectCard.ReRoll
+    self.mapCases[CaseEnum.SelectCard].tbReRoll = case.SelectCard.OptionsReRoll
   elseif case.ShopCase then
     self.mapCases[CaseEnum.Shop] = {}
     self.mapCases[CaseEnum.Shop].nId = case.Id
@@ -617,9 +742,15 @@ function SoldierLevelData:DispatchServerCase(case)
   elseif case.DeployOptCase then
     self.mapCases[CaseEnum.DeployOpt] = {}
     self.mapCases[CaseEnum.DeployOpt].nId = case.Id
-  elseif case.ClientEventCase then
+  elseif case.ClientSyncCase ~= nil then
     self.mapCases[CaseEnum.ClientEvent] = {}
     self.mapCases[CaseEnum.ClientEvent].nId = case.Id
+  elseif case.EquipSyncCase then
+    self.mapCases[CaseEnum.EquipSync] = {}
+    self.mapCases[CaseEnum.EquipSync].nId = case.Id
+    for _, itemSelect in ipairs(case.EquipSyncCase.ItemSelects or {}) do
+      self:_CacheItemUseOption(itemSelect)
+    end
   end
 end
 
@@ -729,8 +860,10 @@ end
 
 function SoldierLevelData:GetShopWeight(tbRarityUp)
   local tbWeightList = {}
+  local tbProbability = {}
   local mapShopCfg = ConfigTable.GetData("SoldierShopLevel", self.nLevel)
   if mapShopCfg ~= nil then
+    local nTotal = 0
     for i = 1, 5 do
       local nWeight = mapShopCfg["Rarity" .. i]
       local bDouble = false
@@ -739,9 +872,76 @@ function SoldierLevelData:GetShopWeight(tbRarityUp)
         bDouble = true
       end
       table.insert(tbWeightList, {nWeight = nWeight, bDouble = bDouble})
+      nTotal = nTotal + nWeight
+    end
+    if 0 < nTotal then
+      for i = 1, 5 do
+        table.insert(tbProbability, math.floor(tbWeightList[i].nWeight / nTotal * 100))
+      end
     end
   end
-  return tbWeightList
+  return tbWeightList, tbProbability
+end
+
+function SoldierLevelData:GetShopProbability(tbRarityProp)
+  local tbProbability = {}
+  local mapShopCfg = ConfigTable.GetData("SoldierShopLevel", self.nLevel)
+  if mapShopCfg == nil then
+    return tbProbability
+  end
+  local tbOrigin = {}
+  local nTotal = 0
+  local nTargetSum = 0
+  for i = 1, 5 do
+    local nWeight = mapShopCfg["Rarity" .. i]
+    tbOrigin[i] = nWeight
+    nTotal = nTotal + nWeight
+    if tbRarityProp ~= nil and 0 < tbRarityProp[i] then
+      nTargetSum = nTargetSum + nWeight
+    end
+  end
+  if nTotal <= 0 then
+    return tbProbability
+  end
+  local bCapTarget = nTotal <= 2 * nTargetSum
+  local nOtherSum = nTotal - nTargetSum
+  local nOtherScale = nTotal - 2 * nTargetSum
+  local nDenominator = bCapTarget and nTargetSum or nTotal * nOtherSum
+  local tbRemainders = {}
+  local nSum = 0
+  for i = 1, 5 do
+    local nWeight = tbOrigin[i]
+    local bDouble = tbRarityProp ~= nil and 0 < tbRarityProp[i]
+    local nNumerator
+    if bCapTarget then
+      nNumerator = bDouble and 100 * nWeight or 0
+    elseif bDouble then
+      nNumerator = 200 * nWeight * nOtherSum
+    else
+      nNumerator = 100 * nWeight * nOtherScale
+    end
+    local nRemainder = nNumerator % nDenominator
+    local nBase = math.floor((nNumerator - nRemainder) / nDenominator)
+    tbProbability[i] = nBase
+    nSum = nSum + nBase
+    if 0 < nWeight and bDouble == bCapTarget then
+      table.insert(tbRemainders, {nIdx = i, nRemainder = nRemainder})
+    end
+  end
+  local nRemain = 100 - nSum
+  if 0 < nRemain then
+    table.sort(tbRemainders, function(a, b)
+      if a.nRemainder ~= b.nRemainder then
+        return a.nRemainder > b.nRemainder
+      end
+      return a.nIdx < b.nIdx
+    end)
+    for i = 1, nRemain do
+      local nIdx = tbRemainders[(i - 1) % #tbRemainders + 1].nIdx
+      tbProbability[nIdx] = tbProbability[nIdx] + 1
+    end
+  end
+  return tbProbability
 end
 
 function SoldierLevelData:_UpdateShopCaseData(mapShopData)
@@ -755,13 +955,31 @@ function SoldierLevelData:_UpdateShopCaseData(mapShopData)
     mapShop.tbGoods = mapShopData.Goods
     mapShop.tbWeightList = self:GetShopWeight(mapShopData.RarityUp)
     mapShop.bLock = mapShopData.Lock
-    mapShop.nFreeCount = mapShopData.Free + mapShopData.TempFree
+    mapShop.nFreeCount = mapShopData.Free
+    mapShop.nLimitFreeCount = mapShopData.TempFree
     mapShop.nReRollPrice = mapShopData.ReRollPrice
     mapShop.bDisableRefresh = mapShopData.DisableRefresh
     mapShop.bDisablePurchase = mapShopData.DisablePurchase
     mapShop.nPurchaseExpPrice = mapShopData.PurchaseExpPrice
     self.mapCases[CaseEnum.Shop].mapShop = mapShop
+    self:_RefreshShopRarityProp()
   end
+end
+
+function SoldierLevelData:_RefreshShopRarityProp()
+  local mapShopCase = self.mapCases[CaseEnum.Shop]
+  if mapShopCase == nil or mapShopCase.mapShop == nil then
+    return
+  end
+  local tbProbability = self:GetShopProbability(self.tbShopRarityProp)
+  local tbRarityProp = {}
+  for i = 1, 5 do
+    tbRarityProp[i] = {
+      nWeight = tbProbability[i] or 0,
+      bDouble = self.tbShopRarityProp[i] ~= nil and self.tbShopRarityProp[i] > 0
+    }
+  end
+  mapShopCase.mapShop.tbRarityProp = tbRarityProp
 end
 
 function SoldierLevelData:_UpdateServerPartnerLevel(nStatus, nType, nLevel)
@@ -883,9 +1101,9 @@ function SoldierLevelData:EffectTempFree(mapMsgData)
   end
   if self.mapCases[CaseEnum.Shop] ~= nil then
     if mapMsgData.Status == SoldierEffectStatus.InActive then
-      self.mapCases[CaseEnum.Shop].mapShop.nFreeCount = self.mapCases[CaseEnum.Shop].mapShop.nFreeCount - mapMsgData.Free
+      self.mapCases[CaseEnum.Shop].mapShop.nLimitFreeCount = self.mapCases[CaseEnum.Shop].mapShop.nLimitFreeCount - mapMsgData.Free
     elseif mapMsgData.Status == SoldierEffectStatus.Active then
-      self.mapCases[CaseEnum.Shop].mapShop.nFreeCount = self.mapCases[CaseEnum.Shop].mapShop.nFreeCount + mapMsgData.Free
+      self.mapCases[CaseEnum.Shop].mapShop.nLimitFreeCount = self.mapCases[CaseEnum.Shop].mapShop.nLimitFreeCount + mapMsgData.Free
     end
   end
 end
@@ -967,6 +1185,108 @@ function SoldierLevelData:EffectShowChess(mapMsgData)
   end
 end
 
+function SoldierLevelData:EffectUnlockEquipmentSystem(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.bEquipmentUnlock = mapMsgData.UnlockEquipmentSystem
+end
+
+function SoldierLevelData:EffectDisableBaseCoinGain(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.mapMiscEffect[GameEnum.soldierBuffEffect.DisableBaseCoinGain] = mapMsgData.DisableBaseCoinGain
+end
+
+function SoldierLevelData:EffectDisableBaseExpGain(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.mapMiscEffect[GameEnum.soldierBuffEffect.DisableBaseExpGain] = mapMsgData.DisableBaseExpGain
+end
+
+function SoldierLevelData:EffectDisableInterestGain(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.mapMiscEffect[GameEnum.soldierBuffEffect.DisableInterestGain] = mapMsgData.DisableInterestGain
+end
+
+function SoldierLevelData:EffectDisableWinningStreakGain(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.mapMiscEffect[GameEnum.soldierBuffEffect.DisableWinningStreakGain] = mapMsgData.DisableWinningStreakGain
+end
+
+function SoldierLevelData:EffectDisableLosingStreakGain(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.mapMiscEffect[GameEnum.soldierBuffEffect.DisableLosingStreakGain] = mapMsgData.DisableLosingStreakGain
+end
+
+function SoldierLevelData:EffectGainInterestDouble(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.mapMiscEffect[GameEnum.soldierBuffEffect.GainInterestDouble] = mapMsgData.GainInterestDouble
+end
+
+function SoldierLevelData:EffectRandomlySwapSpecificTypeEquipment(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  local tbUids = {}
+  for _, change in ipairs(mapMsgData.ChangeList or {}) do
+    if change.UID ~= nil and change.UID ~= 0 then
+      table.insert(tbUids, change.UID)
+    end
+  end
+  if #tbUids == 0 then
+    return
+  end
+  EventManager.Hit("SoldierEquipSwapGlow", tbUids)
+end
+
+function SoldierLevelData:EffectWinningStreakSet(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.nWiningStreak = mapMsgData.WinningStreak
+end
+
+function SoldierLevelData:EffectLosingStreakSet(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.nLosingStreak = mapMsgData.LosingStreak
+end
+
+function SoldierLevelData:EffectShopRandomRarityPropDouble(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  local nRarity = mapMsgData.Rarity
+  if nRarity == nil or nRarity < 1 or 5 < nRarity then
+    return
+  end
+  if mapMsgData.Status == SoldierEffectStatus.Active then
+    self.tbShopRarityProp[nRarity] = 1
+  elseif mapMsgData.Status == SoldierEffectStatus.InActive then
+    self.tbShopRarityProp[nRarity] = 0
+  end
+  self:_RefreshShopRarityProp()
+end
+
+function SoldierLevelData:EffectRollDiceGreatSuccessExtraReward(mapMsgData)
+  if mapMsgData == nil then
+    return
+  end
+  self.bDiceGreatSuccessEnabled = mapMsgData.Status == SoldierEffectStatus.Active
+end
+
 function SoldierLevelData:EffectLeftmostChange(mapMsgData, tbChange)
   if mapMsgData == nil then
     return
@@ -1000,10 +1320,13 @@ function SoldierLevelData:DisposalChessDeploy(mapTrans, param)
   local step = {
     tbConsume = {},
     tbObtain = {},
-    tbUpdate = {}
+    tbUpdate = {},
+    tbEquipConsume = {},
+    tbEquipObtain = {},
+    tbEquipUpdate = {}
   }
-  if mapTrans.Consume ~= nil then
-    for _, ch in ipairs(mapTrans.Consume) do
+  if mapTrans.ChessConsume ~= nil then
+    for _, ch in ipairs(mapTrans.ChessConsume) do
       local nUid = ch.UID
       local cached = self.mapChessByUid[nUid]
       if cached ~= nil then
@@ -1030,18 +1353,19 @@ function SoldierLevelData:DisposalChessDeploy(mapTrans, param)
           nIndex = nIndex
         })
       else
-        self:PrintSoldier(string.format("[Soldier][Warn] Consume UID=%s 本地无记录", tostring(nUid)))
+        self:PrintSoldier(string.format("[Soldier][Warn] ChessConsume UID=%s 本地无记录", tostring(nUid)))
       end
     end
   end
-  if mapTrans.Obtain ~= nil then
-    for _, ch in ipairs(mapTrans.Obtain) do
+  if mapTrans.ChessObtain ~= nil then
+    for _, ch in ipairs(mapTrans.ChessObtain) do
       local nUid = ch.UID
       local nSlot = ch.Slot or 0
       self.mapChessByUid[nUid] = {
         nTid = ch.Tid,
         nStar = ch.Star,
-        nSlot = nSlot
+        nSlot = nSlot,
+        tbEquips = {}
       }
       if nSlot == 0 then
         table.insert(self.tbOtherUids, nUid)
@@ -1060,8 +1384,8 @@ function SoldierLevelData:DisposalChessDeploy(mapTrans, param)
       })
     end
   end
-  if mapTrans.Update ~= nil then
-    for _, ch in ipairs(mapTrans.Update) do
+  if mapTrans.ChessUpdate ~= nil then
+    for _, ch in ipairs(mapTrans.ChessUpdate) do
       local nUid = ch.UID
       local nToSlot = ch.Slot or 0
       local cached = self.mapChessByUid[nUid]
@@ -1100,11 +1424,133 @@ function SoldierLevelData:DisposalChessDeploy(mapTrans, param)
           nTargetIndex = nToIdx
         })
       else
-        self:PrintSoldier(string.format("[Soldier][Warn] Update UID=%s 本地无记录", tostring(nUid)))
+        self:PrintSoldier(string.format("[Soldier][Warn] ChessUpdate UID=%s 本地无记录", tostring(nUid)))
       end
     end
   end
+  if mapTrans.EquipConsume ~= nil then
+    for _, eq in ipairs(mapTrans.EquipConsume) do
+      local nEquipUid = eq.UID
+      local cached = self.mapEquipByUid[nEquipUid]
+      local nFromChessUid, nFromSlot
+      if cached ~= nil then
+        nFromChessUid = cached.nChessUid
+        nFromSlot = cached.nSlot
+        self:_DetachEquipFromLocation(nEquipUid, nFromChessUid, nFromSlot)
+        self.mapEquipByUid[nEquipUid] = nil
+      else
+        nFromChessUid = eq.ChessUID or 0
+        nFromSlot = eq.Slot or 0
+        self:PrintSoldier(string.format("[Soldier][Warn] EquipConsume UID=%s 本地无记录", tostring(nEquipUid)))
+      end
+      table.insert(step.tbEquipConsume, {
+        nUid = nEquipUid,
+        nTid = eq.Tid,
+        nFromChessUid = nFromChessUid,
+        nFromSlot = nFromSlot,
+        nToChessUid = 0,
+        nToSlot = 0
+      })
+    end
+  end
+  if mapTrans.EquipObtain ~= nil then
+    for _, eq in ipairs(mapTrans.EquipObtain) do
+      local nEquipUid = eq.UID
+      local nChessUid = eq.ChessUID or 0
+      local nSlot = eq.Slot or 0
+      self.mapEquipByUid[nEquipUid] = {
+        nTid = eq.Tid,
+        nChessUid = nChessUid,
+        nSlot = nSlot,
+        tbAttrs = eq.Attrs or {},
+        nLayer = self:_CalcEquipLayer(eq.Attrs)
+      }
+      self:_AttachEquipToLocation(nEquipUid, nChessUid, nSlot)
+      table.insert(step.tbEquipObtain, {
+        nUid = nEquipUid,
+        nTid = eq.Tid,
+        nFromChessUid = 0,
+        nFromSlot = 0,
+        nToChessUid = nChessUid,
+        nToSlot = nSlot
+      })
+    end
+  end
+  if mapTrans.EquipUpdate ~= nil then
+    for _, eq in ipairs(mapTrans.EquipUpdate) do
+      local nEquipUid = eq.UID
+      local nToChessUid = eq.ChessUID or 0
+      local nToSlot = eq.Slot or 0
+      local cached = self.mapEquipByUid[nEquipUid]
+      local nFromChessUid, nFromSlot
+      if cached ~= nil then
+        nFromChessUid = cached.nChessUid
+        nFromSlot = cached.nSlot
+        self:_DetachEquipFromLocation(nEquipUid, nFromChessUid, nFromSlot)
+        cached.nChessUid = nToChessUid
+        cached.nSlot = nToSlot
+        cached.nTid = eq.Tid or cached.nTid
+        self:_AttachEquipToLocation(nEquipUid, nToChessUid, nToSlot)
+      else
+        nFromChessUid = 0
+        nFromSlot = 0
+        self.mapEquipByUid[nEquipUid] = {
+          nTid = eq.Tid,
+          nChessUid = nToChessUid,
+          nSlot = nToSlot,
+          tbAttrs = {},
+          nLayer = 0
+        }
+        self:_AttachEquipToLocation(nEquipUid, nToChessUid, nToSlot)
+        self:PrintSoldier(string.format("[Soldier][Warn] EquipUpdate UID=%s 本地无记录, 兜底写入", tostring(nEquipUid)))
+      end
+      table.insert(step.tbEquipUpdate, {
+        nUid = nEquipUid,
+        nTid = eq.Tid or cached and cached.nTid,
+        nFromChessUid = nFromChessUid,
+        nFromSlot = nFromSlot,
+        nToChessUid = nToChessUid,
+        nToSlot = nToSlot
+      })
+    end
+  end
   return {step}
+end
+
+function SoldierLevelData:_AttachEquipToLocation(nEquipUid, nChessUid, nSlot)
+  if nChessUid == 0 then
+    table.insert(self.tbBackpackEquipUids, nEquipUid)
+  else
+    local chess = self.mapChessByUid[nChessUid]
+    if chess ~= nil and 1 <= nSlot and nSlot <= 3 then
+      chess.tbEquips[nSlot] = nEquipUid
+    end
+  end
+end
+
+function SoldierLevelData:_DetachEquipFromLocation(nEquipUid, nChessUid, nSlot)
+  if nChessUid == 0 then
+    for i, uid in ipairs(self.tbBackpackEquipUids) do
+      if uid == nEquipUid then
+        table.remove(self.tbBackpackEquipUids, i)
+        return
+      end
+    end
+  else
+    local chess = self.mapChessByUid[nChessUid]
+    if chess ~= nil and chess.tbEquips ~= nil then
+      if 1 <= nSlot and nSlot <= 3 and chess.tbEquips[nSlot] == nEquipUid then
+        chess.tbEquips[nSlot] = nil
+      else
+        for i = 1, 3 do
+          if chess.tbEquips[i] == nEquipUid then
+            chess.tbEquips[i] = nil
+            break
+          end
+        end
+      end
+    end
+  end
 end
 
 function SoldierLevelData:UpdatePartner(bInit)
@@ -1178,7 +1624,7 @@ function SoldierLevelData:UpdateExtraPartnerTag(tbAllPartner)
       end
     end
   end
-  local mapByTid = SoldierAttrData.CalcExtraPartnerTags(self.tbDeployChess, tbAllPartner) or {}
+  local mapByTid = SoldierAttrData.CalcExtraPartnerTags(self.tbDeployChess, tbAllPartner, nil, self.mapItems) or {}
   local mapNew = {}
   for _, entry in ipairs(self.tbDeployChess) do
     if entry.nUid ~= 0 then
@@ -1508,19 +1954,30 @@ end
 
 function SoldierLevelData:BattleResult()
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierPartnerTips)
-  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharCardTips)
+  EventManager.Hit("SoldierCharTips_RequestClose")
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharSkillDetail)
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharPontentialDetailPanel)
-  local nType = self.mapClientCases[ClientCase.BattleResult].nType
-  local tbDamage = self.mapClientCases[ClientCase.BattleResult].tbDamage
-  local tbChange = self.mapClientCases[ClientCase.BattleResult].tbChange
-  local tbCoinReward = self.mapClientCases[ClientCase.BattleResult].tbCoinReward
-  local bEventBattle = self.mapClientCases[ClientCase.BattleResult].bEventBattle
+  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierEquipmentTips)
+  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierEquipmentTips_L2)
+  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierBasicPropsTipsPanel)
+  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierPropsTipsPanel)
+  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierRecommendEquipTipsPanel)
+  local tbCase = self.mapClientCases[ClientCase.BattleResult]
+  local nType = tbCase.nType
+  local tbDamage = tbCase.tbDamage
+  local tbChange = tbCase.tbChange
+  local tbCoinReward = tbCase.tbCoinReward
+  local bEventBattle = tbCase.bEventBattle
   local mapData = {
     tbDamage = tbDamage,
     tbChange = tbChange,
     tbCoinReward = tbCoinReward,
-    bEventBattle = bEventBattle
+    bEventBattle = bEventBattle,
+    tbPartnerUI = self.curBattle and self.curBattle.tbPartnerUI,
+    tbPartnerDamage = tbCase.tbPartnerDamage,
+    tbPassiveDamage = tbCase.tbPassiveDamage,
+    tbItemDamage = tbCase.tbItemDamage,
+    tbSummonDamage = tbCase.tbSummonDamage
   }
   
   local function callback()
@@ -1544,7 +2001,7 @@ end
 
 function SoldierLevelData:OpenSoldierEnding()
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierPartnerTips)
-  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharCardTips)
+  EventManager.Hit("SoldierCharTips_RequestClose")
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharSkillDetail)
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharPontentialDetailPanel)
   local endingData = self.mapClientCases[ClientCase.Ending].data
@@ -1567,7 +2024,7 @@ end
 
 function SoldierLevelData:SoldierSettle()
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierPartnerTips)
-  EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharCardTips)
+  EventManager.Hit("SoldierCharTips_RequestClose")
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharSkillDetail)
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierCharPontentialDetailPanel)
   local settleData = self.mapClientCases[ClientCase.Settle]
@@ -1575,7 +2032,10 @@ function SoldierLevelData:SoldierSettle()
   local mapData = {
     bFinalBossSuccess = settleData.bFinalBossSuccess == true,
     tbSettle = settleData.tbSettle,
-    tbChess = settleData.tbChess,
+    tbChess = settleData.tbChess or {},
+    mapSpecialItems = clone(self:GetItems()),
+    tbServerBuff = self:GetClientBuffList(),
+    tbServerPartner = clone(self.tbServerPartner or {}),
     tbDamage = settleData.tbDamage,
     nBossTemplateId = settleData.nBossTemplateId,
     nHp = settleData.nHp,
@@ -1609,6 +2069,11 @@ function SoldierLevelData:SoldierSettle()
 end
 
 function SoldierLevelData:GiveUp(netMsgData)
+  if netMsgData.EndingId ~= nil and netMsgData.EndingId ~= 0 then
+    self.mapClientCases[ClientCase.Ending] = {
+      data = netMsgData.EndingId
+    }
+  end
   self.mapClientCases[ClientCase.Settle] = {
     nType = AllEnum.SoldierResultType.ChallengeFail,
     tbSettle = {
@@ -1629,7 +2094,7 @@ function SoldierLevelData:GiveUp(netMsgData)
     tbDamage = self.tbLastBattleDamage or {},
     nBossTemplateId = self.nBossTemplateId or 0,
     nHp = self:GetHp() or 0,
-    nCoin = self:GetItem(AllEnum.CoinItemId.SoldierCurrency) or 0,
+    nCoin = self:GetRes(AllEnum.CoinItemId.SoldierCurrency) or 0,
     tbCard = self:GetCardData() or {},
     nGradeChallengeId = self.nGradeChallengeId or 0
   }
@@ -1772,20 +2237,43 @@ function SoldierLevelData:BattleEnd(bResult, tbParam)
   local nCoin = tbParam.nCoin or 0
   local nHarvest = tbParam.nHarvest or 0
   local nAllDamage = tbParam.nAllDamage or 0
+  local tbPartnerDamage = tbParam.tbPartnerDamage or {}
+  local tbPassiveDamage = tbParam.tbPassiveDamage or {}
+  local tbItemDamage = tbParam.tbItemDamage or {}
+  local tbSummonDamage = tbParam.tbSummonDamage or {}
+  local tbEquipLayer = tbParam.tbEquipLayer or {}
+  local tbEquipAttrReport = {}
+  for uid, nLayer in pairs(tbEquipLayer) do
+    local mapEquip = 0 < uid and self:GetEquipByUid(uid) or nil
+    if mapEquip ~= nil then
+      nLayer = mapEquip.nLayer + nLayer
+      local equipReport = {EquipUID = uid}
+      equipReport.SetAttrs = {
+        {Key = 0, Value = nLayer}
+      }
+      table.insert(tbEquipAttrReport, equipReport)
+    end
+  end
   self.tbLastBattleDamage = tbDamage
+  local tbExtraDamage = {
+    tbPartnerDamage = tbPartnerDamage,
+    tbPassiveDamage = tbPassiveDamage,
+    tbItemDamage = tbItemDamage,
+    tbSummonDamage = tbSummonDamage
+  }
   if self.mapCases[CaseEnum.Battle] ~= nil then
     if bResult then
-      self:SendBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest)
+      self:SendBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest, nil, tbExtraDamage, tbEquipAttrReport)
     else
-      self:SendBattleDefeat(tbDamage, nCoin, nHarvest)
+      self:SendBattleDefeat(tbDamage, nCoin, nHarvest, nil, tbExtraDamage, tbEquipAttrReport)
     end
   elseif self.mapCases[CaseEnum.EventSettlementOfDisputeBattle] ~= nil then
     if bResult then
-      self:SendEventSettlementOfDisputeBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest)
+      self:SendEventSettlementOfDisputeBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest, nil, tbExtraDamage, tbEquipAttrReport)
     else
-      self:SendEventSettlementOfDisputeBattleDefeat(tbDamage, nCoin, nHarvest)
+      self:SendEventSettlementOfDisputeBattleDefeat(tbDamage, nCoin, nHarvest, nil, tbExtraDamage, tbEquipAttrReport)
     end
-  elseif self.mapCases[CaseEnum.CheckStage] ~= nil then
+  elseif self.mapCases[CaseEnum.CheckStage] ~= nil and self.mapClientCases[ClientCase.Settle] == nil then
     local nDpsId, nTimeId = self.parent:GetCheckStageAddScoreId(nAllDamage, nBattleTime)
     self:SendCheckStageSettle(nDpsId, nTimeId)
   end
@@ -1835,6 +2323,12 @@ function SoldierLevelData:CacheReward(nType, data)
   if self.mapCases[CaseEnum.Fight] ~= nil then
     return
   end
+  for _, v in ipairs(self.tbPendingRewards) do
+    if v.nType == AllEnum.SoldierRewardSource.Apply then
+      nType = AllEnum.SoldierRewardSource.Apply
+      break
+    end
+  end
   local nTargetIdx
   for i, v in ipairs(self.tbPendingRewards) do
     if v.nType == nType then
@@ -1847,6 +2341,18 @@ function SoldierLevelData:CacheReward(nType, data)
       end
       if data.nCoin ~= nil then
         v.data.nCoin = (v.data.nCoin or 0) + data.nCoin
+      end
+      if data.tbEquip ~= nil then
+        v.data.tbEquip = v.data.tbEquip or {}
+        for _, eq in ipairs(data.tbEquip) do
+          table.insert(v.data.tbEquip, eq)
+        end
+      end
+      if data.mapItem ~= nil then
+        v.data.mapItem = v.data.mapItem or {}
+        for nTid, nQty in pairs(data.mapItem) do
+          v.data.mapItem[nTid] = (v.data.mapItem[nTid] or 0) + nQty
+        end
       end
       nTargetIdx = i
       break
@@ -1862,6 +2368,18 @@ function SoldierLevelData:CacheReward(nType, data)
     end
     if data.nCoin ~= nil then
       newData.nCoin = data.nCoin
+    end
+    if data.tbEquip ~= nil and 0 < #data.tbEquip then
+      newData.tbEquip = {}
+      for _, eq in ipairs(data.tbEquip) do
+        table.insert(newData.tbEquip, eq)
+      end
+    end
+    if data.mapItem ~= nil and next(data.mapItem) ~= nil then
+      newData.mapItem = {}
+      for nTid, nQty in pairs(data.mapItem) do
+        newData.mapItem[nTid] = nQty
+      end
     end
     if next(newData) ~= nil then
       table.insert(self.tbPendingRewards, {
@@ -1906,7 +2424,7 @@ function SoldierLevelData:_CheckBatchWipeContext(param, tbTransforms)
     return false
   end
   for _, mapTrans in ipairs(tbTransforms) do
-    if mapTrans.Obtain ~= nil and 0 < #mapTrans.Obtain then
+    if mapTrans.ChessObtain ~= nil and 0 < #mapTrans.ChessObtain then
       return false
     end
   end
@@ -1959,7 +2477,7 @@ function SoldierLevelData:_NetOutPendingRewards(tbBatchConsume)
   end
   for i = #self.tbPendingRewards, 1, -1 do
     local entry = self.tbPendingRewards[i]
-    local bDataEmpty = entry.data == nil or (entry.data.tbChess == nil or #entry.data.tbChess == 0) and (entry.data.nCoin == nil or entry.data.nCoin == 0)
+    local bDataEmpty = entry.data == nil or (entry.data.tbChess == nil or #entry.data.tbChess == 0) and (entry.data.nCoin == nil or entry.data.nCoin == 0) and (entry.data.tbEquip == nil or #entry.data.tbEquip == 0) and (entry.data.mapItem == nil or next(entry.data.mapItem) == nil)
     local bNoSteps = entry.tbSteps == nil or #entry.tbSteps == 0
     if bDataEmpty and bNoSteps then
       table.remove(self.tbPendingRewards, i)
@@ -2011,9 +2529,138 @@ function SoldierLevelData:SendMove(nUid, nSlot, callback)
     Id = nCaseId,
     DeploySyncReq = {
       DeployVersion = self.nDeployVersion,
-      Move = {UID = nUid, Slot = nSlot}
+      ChessMove = {UID = nUid, Slot = nSlot}
     }
   }, nil, callback)
+end
+
+function SoldierLevelData:SendEquipInstall(nEquipUid, nChessUid, nSlot, callback)
+  if nEquipUid == nil or self.mapEquipByUid[nEquipUid] == nil then
+    printError("[Soldier] SendEquipInstall 无效 EquipUID: " .. tostring(nEquipUid))
+    return
+  end
+  if nChessUid == nil or self.mapChessByUid[nChessUid] == nil then
+    printError("[Soldier] SendEquipInstall 无效 ChessUID: " .. tostring(nChessUid))
+    return
+  end
+  self:PrintSoldier(string.format("[Soldier]安装装备 EquipUID=%s -> ChessUID=%s Slot=%s", nEquipUid, nChessUid, nSlot))
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.EquipSync)
+  self:_SendInteract({
+    Id = nCaseId,
+    EquipSyncReq = {
+      DeployVersion = self.nDeployVersion,
+      EquipInstall = {
+        EquipUID = nEquipUid,
+        ChessUID = nChessUid,
+        Slot = nSlot
+      }
+    }
+  }, nil, callback)
+end
+
+function SoldierLevelData:SendEquipUninstall(nEquipUid, callback)
+  if nEquipUid == nil or self.mapEquipByUid[nEquipUid] == nil then
+    printError("[Soldier] SendEquipUninstall 无效 EquipUID: " .. tostring(nEquipUid))
+    return
+  end
+  self:PrintSoldier(string.format("[Soldier]卸下装备 EquipUID=%s", nEquipUid))
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.EquipSync)
+  self:_SendInteract({
+    Id = nCaseId,
+    EquipSyncReq = {
+      DeployVersion = self.nDeployVersion,
+      EquipUninstall = {EquipUID = nEquipUid}
+    }
+  }, nil, callback)
+end
+
+function SoldierLevelData:SendEquipMove(nEquipUid, nChessUid, nSlot, callback)
+  if nEquipUid == nil or self.mapEquipByUid[nEquipUid] == nil then
+    printError("[Soldier] SendEquipMove 无效 EquipUID: " .. tostring(nEquipUid))
+    return
+  end
+  if nChessUid == nil or self.mapChessByUid[nChessUid] == nil then
+    printError("[Soldier] SendEquipMove 无效 ChessUID: " .. tostring(nChessUid))
+    return
+  end
+  self:PrintSoldier(string.format("[Soldier]移动装备 EquipUID=%s -> ChessUID=%s Slot=%s", nEquipUid, nChessUid, nSlot))
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.EquipSync)
+  self:_SendInteract({
+    Id = nCaseId,
+    EquipSyncReq = {
+      DeployVersion = self.nDeployVersion,
+      EquipMove = {
+        EquipUID = nEquipUid,
+        ChessUID = nChessUid,
+        Slot = nSlot
+      }
+    }
+  }, nil, callback)
+end
+
+function SoldierLevelData:SendEquipForge(nEquipUid, nTargetTid, callback)
+  if nEquipUid == nil or self.mapEquipByUid[nEquipUid] == nil then
+    printError("[Soldier] SendEquipForge 无效 EquipUID: " .. tostring(nEquipUid))
+    return
+  end
+  local cfg = ConfigTable.GetData("SoldierEquipment", nTargetTid)
+  if cfg ~= nil and self:IsEquipHoldLimitReached(cfg) then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_Equip_HoldLimit_Tips"))
+    return
+  end
+  self:PrintSoldier(string.format("[Soldier]铸造装备 EquipUID=%s -> TargetTid=%s", nEquipUid, nTargetTid))
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.EquipSync)
+  self:_SendInteract({
+    Id = nCaseId,
+    EquipSyncReq = {
+      DeployVersion = self.nDeployVersion,
+      EquipForge = {EquipUID = nEquipUid, TargetTid = nTargetTid}
+    }
+  }, nil, callback)
+end
+
+function SoldierLevelData:SendItemUse(nTid, nChessUid, callback)
+  self:PrintSoldier(string.format("[Soldier]使用道具 Tid=%s ChessUID=%s", nTid, nChessUid or 0))
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.EquipSync)
+  self:_SendInteract({
+    Id = nCaseId,
+    EquipSyncReq = {
+      DeployVersion = self.nDeployVersion,
+      ItemUse = {
+        Tid = nTid,
+        ChessUID = nChessUid or 0
+      }
+    }
+  }, nil, callback)
+end
+
+function SoldierLevelData:SendItemSelect(nTid, nSelectTid, callback)
+  local cfg = ConfigTable.GetData("SoldierEquipment", nSelectTid)
+  if cfg ~= nil and self:IsEquipHoldLimitReached(cfg) then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_Equip_HoldLimit_Tips"))
+    return
+  end
+  self:PrintSoldier(string.format("[Soldier]选择道具 Tid=%s SelectTid=%s", nTid, nSelectTid))
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.EquipSync)
+  
+  local function wrapCallback(tbChange)
+    self.mapItemUseOptions[nTid] = nil
+    if callback ~= nil then
+      callback(tbChange)
+    end
+  end
+  
+  self:_SendInteract({
+    Id = nCaseId,
+    EquipSyncReq = {
+      DeployVersion = self.nDeployVersion,
+      ItemSelect = {Tid = nTid, SelectTid = nSelectTid}
+    }
+  }, nil, wrapCallback)
+end
+
+function SoldierLevelData:GetItemUseOptions(nTid)
+  return self.mapItemUseOptions[nTid] or {}
 end
 
 function SoldierLevelData:SendShopPurchase(nGoodsIndex, callback)
@@ -2098,41 +2745,49 @@ function SoldierLevelData:SendFight(callback)
   }, nil, callback)
 end
 
-function SoldierLevelData:SendBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest, callback)
+function SoldierLevelData:SendBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest, callback, tbExtraDamage, tbEquipAttrReport)
   self:PrintSoldier("[Soldier]节点胜利结算, 本场战斗获得金币数：" .. nCoin)
   local nCaseId = self:_GetCaseIdByType(CaseEnum.Battle)
   local tbEvents = self:_BuildHarvestEvent(nHarvest)
   local tbVictoryData = {
-    DataLen = 1,
-    ClientData = "",
-    DataVersion = 1,
     ChessSkillAddGold = nCoin,
     Events = tbEvents,
+    EquipAttrReport = tbEquipAttrReport,
     Victory = {Time = nBattleTime}
   }
   local tbParam = {
     nResultType = AllEnum.SoldierResultType.NodeSuccess,
-    tbDamage = tbDamage
+    tbDamage = tbDamage,
+    tbPartnerDamage = tbExtraDamage and tbExtraDamage.tbPartnerDamage or {},
+    tbPassiveDamage = tbExtraDamage and tbExtraDamage.tbPassiveDamage or {},
+    tbItemDamage = tbExtraDamage and tbExtraDamage.tbItemDamage or {},
+    tbSummonDamage = tbExtraDamage and tbExtraDamage.tbSummonDamage or {}
   }
+  tbParam.tbEquipAttrReport = tbEquipAttrReport
+  self:_SetSettlementClientData(tbVictoryData, tbParam)
   self:_SendInteract({Id = nCaseId, BattleReq = tbVictoryData}, tbParam, callback)
 end
 
-function SoldierLevelData:SendBattleDefeat(tbDamage, nCoin, nHarvest, callback)
+function SoldierLevelData:SendBattleDefeat(tbDamage, nCoin, nHarvest, callback, tbExtraDamage, tbEquipAttrReport)
   self:PrintSoldier("[Soldier]节点失败结算, 本场战斗获得金币数：" .. nCoin)
   local nCaseId = self:_GetCaseIdByType(CaseEnum.Battle)
   local tbEvents = self:_BuildHarvestEvent(nHarvest)
   local tbDefeatData = {
-    DataLen = 1,
-    ClientData = "",
-    DataVersion = 1,
     ChessSkillAddGold = nCoin,
     Events = tbEvents,
+    EquipAttrReport = tbEquipAttrReport,
     Defeat = true
   }
   local tbParam = {
     nResultType = AllEnum.SoldierResultType.NodeFail,
-    tbDamage = tbDamage
+    tbDamage = tbDamage,
+    tbPartnerDamage = tbExtraDamage and tbExtraDamage.tbPartnerDamage or {},
+    tbPassiveDamage = tbExtraDamage and tbExtraDamage.tbPassiveDamage or {},
+    tbItemDamage = tbExtraDamage and tbExtraDamage.tbItemDamage or {},
+    tbSummonDamage = tbExtraDamage and tbExtraDamage.tbSummonDamage or {}
   }
+  tbParam.tbEquipAttrReport = tbEquipAttrReport
+  self:_SetSettlementClientData(tbDefeatData, tbParam)
   self:_SendInteract({Id = nCaseId, BattleReq = tbDefeatData}, tbParam, callback)
 end
 
@@ -2145,41 +2800,49 @@ function SoldierLevelData:SendEventBattleChoose(nIndex, callback)
   }, nil, callback)
 end
 
-function SoldierLevelData:SendEventSettlementOfDisputeBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest, callback)
+function SoldierLevelData:SendEventSettlementOfDisputeBattleVictory(nBattleTime, tbDamage, nCoin, nHarvest, callback, tbExtraDamage, tbEquipAttrReport)
   self:PrintSoldier("[Soldier]事件争端战斗胜利, 本场战斗获得金币数：" .. nCoin)
   local nCaseId = self:_GetCaseIdByType(CaseEnum.EventSettlementOfDisputeBattle)
   local tbEvents = self:_BuildHarvestEvent(nHarvest)
   local tbVictoryData = {
-    DataLen = 1,
-    ClientData = "",
-    DataVersion = 1,
     ChessSkillAddGold = nCoin,
     Events = tbEvents,
+    EquipAttrReport = tbEquipAttrReport,
     Victory = {Time = nBattleTime}
   }
   local tbParam = {
     nResultType = AllEnum.SoldierResultType.NodeSuccess,
-    tbDamage = tbDamage
+    tbDamage = tbDamage,
+    tbPartnerDamage = tbExtraDamage and tbExtraDamage.tbPartnerDamage or {},
+    tbPassiveDamage = tbExtraDamage and tbExtraDamage.tbPassiveDamage or {},
+    tbItemDamage = tbExtraDamage and tbExtraDamage.tbItemDamage or {},
+    tbSummonDamage = tbExtraDamage and tbExtraDamage.tbSummonDamage or {}
   }
+  tbParam.tbEquipAttrReport = tbEquipAttrReport
+  self:_SetSettlementClientData(tbVictoryData, tbParam)
   self:_SendInteract({Id = nCaseId, EventSettlementOfDisputeBattleReq = tbVictoryData}, tbParam, callback)
 end
 
-function SoldierLevelData:SendEventSettlementOfDisputeBattleDefeat(tbDamage, nCoin, nHarvest, callback)
+function SoldierLevelData:SendEventSettlementOfDisputeBattleDefeat(tbDamage, nCoin, nHarvest, callback, tbExtraDamage, tbEquipAttrReport)
   self:PrintSoldier("[Soldier]事件争端战斗失败, 本场战斗获得金币数：" .. nCoin)
   local nCaseId = self:_GetCaseIdByType(CaseEnum.EventSettlementOfDisputeBattle)
   local tbEvents = self:_BuildHarvestEvent(nHarvest)
   local tbDefeatData = {
-    DataLen = 1,
-    ClientData = "",
-    DataVersion = 1,
     ChessSkillAddGold = nCoin,
     Events = tbEvents,
+    EquipAttrReport = tbEquipAttrReport,
     Defeat = true
   }
   local tbParam = {
     nResultType = AllEnum.SoldierResultType.NodeFail,
-    tbDamage = tbDamage
+    tbDamage = tbDamage,
+    tbPartnerDamage = tbExtraDamage and tbExtraDamage.tbPartnerDamage or {},
+    tbPassiveDamage = tbExtraDamage and tbExtraDamage.tbPassiveDamage or {},
+    tbItemDamage = tbExtraDamage and tbExtraDamage.tbItemDamage or {},
+    tbSummonDamage = tbExtraDamage and tbExtraDamage.tbSummonDamage or {}
   }
+  tbParam.tbEquipAttrReport = tbEquipAttrReport
+  self:_SetSettlementClientData(tbDefeatData, tbParam)
   self:_SendInteract({Id = nCaseId, EventSettlementOfDisputeBattleReq = tbDefeatData}, tbParam, callback)
 end
 
@@ -2206,7 +2869,7 @@ function SoldierLevelData:SendCardSelect(nIndex, callback)
 end
 
 function SoldierLevelData:SendCardSelectReRoll(callback)
-  self:PrintSoldier("[Soldier]开局buff卡重随")
+  self:PrintSoldier("[Soldier]全部buff卡重随")
   local nCaseId = self:_GetCaseIdByType(CaseEnum.SelectCard)
   self:_SendInteract({
     Id = nCaseId,
@@ -2214,16 +2877,163 @@ function SoldierLevelData:SendCardSelectReRoll(callback)
   }, nil, callback)
 end
 
-function SoldierLevelData:SendClientEvent(sClientData, nDataVersion)
-  local nCaseId = self:_GetCaseIdByType(CaseEnum.ClientEvent)
+function SoldierLevelData:SendCardSelectReRollOption(nIndex, callback)
+  self:PrintSoldier("[Soldier]单张buff卡重随")
+  local nCaseId = self:_GetCaseIdByType(CaseEnum.SelectCard)
   self:_SendInteract({
     Id = nCaseId,
-    ClientEventReq = {
-      DataLen = #sClientData,
-      ClientData = sClientData,
-      DataVersion = nDataVersion
+    SelectReq = {OptionIndex = nIndex}
+  }, nil, callback)
+end
+
+function SoldierLevelData:LoadClientData(meta)
+  local sData = meta.ClientData or ""
+  local tbData
+  if sData == "" then
+    tbData = {}
+  elseif sData:match("^%s*{") then
+    local ok, decoded = pcall(RapidJson.decode, sData)
+    if ok and type(decoded) == "table" then
+      tbData = decoded
+    end
+  end
+  local nVersion = meta.DataVersion or 0
+  self.mapClientData = {
+    sData = sData,
+    nDataLen = meta.DataLen or #sData,
+    nVersion = 0 < nVersion and nVersion or 1,
+    tbData = tbData
+  }
+end
+
+function SoldierLevelData:GetGashaponBattleKey()
+  for _, nType in ipairs({
+    CaseEnum.CheckStage,
+    CaseEnum.Battle,
+    CaseEnum.EventSettlementOfDisputeBattle
+  }) do
+    local mapCase = self.mapCases[nType]
+    if mapCase ~= nil and mapCase.nId ~= nil and mapCase.nId > 0 then
+      return ("%d.%d.%d.%d"):format(self.nStageId, self.nNodeId, nType, mapCase.nId)
+    end
+  end
+end
+
+function SoldierLevelData:GetGashaponRolls(sBattleKey)
+  if sBattleKey == nil then
+    return
+  end
+  local data = self.mapClientData
+  local tbGashapon = data and data.tbData and data.tbData.g
+  if type(tbGashapon) == "table" and tbGashapon[1] == GashaponDataVersion and tbGashapon[2] == sBattleKey and type(tbGashapon[3]) == "table" then
+    return tbGashapon[3]
+  end
+end
+
+function SoldierLevelData:_BuildGashaponClientData(tbGashapon)
+  local data = self.mapClientData
+  local current = data and (data.pending or data)
+  local tbData = current and current.tbData
+  if tbData == nil then
+    return
+  end
+  local old = tbData.g
+  if old == nil and tbGashapon == nil then
+    return
+  end
+  if old ~= nil and (type(old) ~= "table" or old[1] ~= GashaponDataVersion) then
+    return
+  end
+  local updated = {}
+  for key, value in pairs(tbData) do
+    updated[key] = value
+  end
+  updated.g = tbGashapon
+  local ok, sData = true, "{}"
+  if next(updated) ~= nil then
+    ok, sData = pcall(RapidJson.encode, updated)
+  end
+  if not ok or type(sData) ~= "string" then
+    return
+  end
+  local configs = ConfigTable.Get("Config")
+  local limit = configs and configs.SoldierClientDataMaxBytes
+  local nMaxBytes = limit and tonumber(limit.Value)
+  if nMaxBytes ~= nil and 0 < nMaxBytes and nMaxBytes < #sData then
+    printWarn(("[Soldier] ClientData size %d exceeds limit %d"):format(#sData, nMaxBytes))
+    return
+  end
+  return {sData = sData, tbData = updated}
+end
+
+function SoldierLevelData:_SendGashaponClientSync(updated)
+  local data = self.mapClientData
+  local mapCase = self.mapCases[CaseEnum.ClientEvent]
+  if data == nil or updated == nil or mapCase == nil or mapCase.nId == nil or mapCase.nId == 0 then
+    return
+  end
+  local nDataLen = #updated.sData
+  data.pending = updated
+  HttpNetHandler.SendMsg(NetMsgId.Id.soldier_interact_req, {
+    Id = mapCase.nId,
+    ClientSyncReq = {
+      DataLen = nDataLen,
+      ClientData = updated.sData,
+      DataVersion = data.nVersion
     }
-  })
+  }, nil, function()
+    if self.mapClientData == data and data.pending == updated then
+      data.sData, data.tbData, data.pending = updated.sData, updated.tbData, nil
+      data.nDataLen = nDataLen
+    end
+  end)
+end
+
+function SoldierLevelData:SyncGashaponRolls(sBattleKey, tbRolls)
+  if sBattleKey == nil or sBattleKey ~= self:GetGashaponBattleKey() or #tbRolls == 0 then
+    return
+  end
+  local data = self.mapClientData
+  local current = data and (data.pending or data)
+  local old = current and current.tbData and current.tbData.g
+  if type(old) == "table" and old[1] == GashaponDataVersion and old[2] == sBattleKey and type(old[3]) == "table" and #old[3] == #tbRolls then
+    local same = true
+    for i, row in ipairs(tbRolls) do
+      local saved = old[3][i]
+      if type(saved) ~= "table" or saved[1] ~= row[1] or saved[2] ~= row[2] or saved[3] ~= row[3] or saved[4] ~= row[4] or saved[5] ~= row[5] then
+        same = false
+        break
+      end
+    end
+    if same then
+      return
+    end
+  end
+  self:_SendGashaponClientSync(self:_BuildGashaponClientData({
+    GashaponDataVersion,
+    sBattleKey,
+    tbRolls
+  }))
+end
+
+function SoldierLevelData:_SetSettlementClientData(request, param)
+  local data = self.mapClientData
+  local updated = self:_BuildGashaponClientData(nil)
+  local sData = updated and updated.sData or data and data.sData or ""
+  request.ClientData = sData
+  request.DataLen = sData == "" and 1 or #sData
+  request.DataVersion = data and data.nVersion or 1
+  param.mapGashaponClientData = updated
+  param.gashaponClientDataSource = data
+end
+
+function SoldierLevelData:_ConfirmGashaponSettlement(param)
+  local updated = param and param.mapGashaponClientData
+  if updated ~= nil and self.mapClientData == param.gashaponClientDataSource then
+    local data = self.mapClientData
+    data.sData, data.tbData, data.pending = updated.sData, updated.tbData, nil
+    data.nDataLen = #updated.sData
+  end
 end
 
 function SoldierLevelData:SendSelectBossAbility(nAbilityId, callback)
@@ -2243,10 +3053,21 @@ end
 function SoldierLevelData:SendCheckStageSettle(nDpsId, nTimeId, callback)
   self:PrintSoldier(string.format("[Soldier]木桩关结算 DpsId=%s TimeId=%s", tostring(nDpsId), tostring(nTimeId)))
   local nCaseId = self:_GetCaseIdByType(CaseEnum.CheckStage)
+  local data = self.mapClientData
+  local current = data and (data.pending or data)
+  local updated = self:_BuildGashaponClientData(nil)
   self:_SendInteract({
     Id = nCaseId,
     CheckStageSettleReq = {DpsId = nDpsId, TimeId = nTimeId}
-  }, nil, callback)
+  }, nil, function(tbChange)
+    local latest = not data or data.pending or data
+    if self.mapClientData == data and updated ~= nil and latest.tbData == current.tbData then
+      self:_SendGashaponClientSync(updated)
+    end
+    if callback ~= nil then
+      callback(tbChange)
+    end
+  end)
 end
 
 function SoldierLevelData:SendPartnerTrace(nPartnerType, bTrace, callback)
@@ -2359,8 +3180,22 @@ function SoldierLevelData:UpdateChangeInfo(mapChangeInfo, tbChange, param)
   local tbSteps = {}
   local mapDecodeInfo = UTILS.DecodeChangeInfo(mapChangeInfo)
   if mapDecodeInfo["proto.SoldierRes"] ~= nil then
+    local resChange = {}
+    for _, mapResInfo in ipairs(mapDecodeInfo["proto.SoldierRes"]) do
+      if self.mapRes[mapResInfo.Tid] == nil then
+        self.mapRes[mapResInfo.Tid] = 0
+      end
+      resChange[mapResInfo.Tid] = mapResInfo.Qty
+      self.mapRes[mapResInfo.Tid] = self.mapRes[mapResInfo.Tid] + mapResInfo.Qty
+    end
+    if tbChange ~= nil then
+      tbChange.resChange = resChange
+    end
+    EventManager.Hit("SoldierResChange", resChange)
+  end
+  if mapDecodeInfo["proto.SoldierItem"] ~= nil then
     local itemChange = {}
-    for _, mapItemInfo in ipairs(mapDecodeInfo["proto.SoldierRes"]) do
+    for _, mapItemInfo in ipairs(mapDecodeInfo["proto.SoldierItem"]) do
       if self.mapItems[mapItemInfo.Tid] == nil then
         self.mapItems[mapItemInfo.Tid] = 0
       end
@@ -2382,8 +3217,8 @@ function SoldierLevelData:UpdateChangeInfo(mapChangeInfo, tbChange, param)
         local tbBatchConsume = bBatchWipeContext and {} or nil
         for _, mapTrans in ipairs(tbTransforms) do
           if PRINT_CHESS_LOG then
-            if mapTrans.Consume ~= nil and 0 < #mapTrans.Consume then
-              for _, consume in ipairs(mapTrans.Consume) do
+            if mapTrans.ChessConsume ~= nil and 0 < #mapTrans.ChessConsume then
+              for _, consume in ipairs(mapTrans.ChessConsume) do
                 local sName = ""
                 local mapCfg = ConfigTable.GetData("SoldierCharacter", consume.Tid)
                 if mapCfg ~= nil then
@@ -2392,8 +3227,8 @@ function SoldierLevelData:UpdateChangeInfo(mapChangeInfo, tbChange, param)
                 self:PrintSoldier(string.format("<color='#CF584E'>[[Soldier]失去棋子 UID=%s %s-%s星[%s]</color>", consume.UID, consume.Tid, consume.Star, sName))
               end
             end
-            if mapTrans.Obtain ~= nil and 0 < #mapTrans.Obtain then
-              for _, obtain in ipairs(mapTrans.Obtain) do
+            if mapTrans.ChessObtain ~= nil and 0 < #mapTrans.ChessObtain then
+              for _, obtain in ipairs(mapTrans.ChessObtain) do
                 local sName = ""
                 local mapCfg = ConfigTable.GetData("SoldierCharacter", obtain.Tid)
                 if mapCfg ~= nil then
@@ -2402,9 +3237,24 @@ function SoldierLevelData:UpdateChangeInfo(mapChangeInfo, tbChange, param)
                 self:PrintSoldier(string.format("<color='#4DC382'>[[Soldier]获得棋子 UID=%s %s-%s星[%s] Slot=%s</color>", obtain.UID, obtain.Tid, obtain.Star, sName, obtain.Slot or 0))
               end
             end
-            if mapTrans.Update ~= nil and 0 < #mapTrans.Update then
-              for _, upd in ipairs(mapTrans.Update) do
+            if mapTrans.ChessUpdate ~= nil and 0 < #mapTrans.ChessUpdate then
+              for _, upd in ipairs(mapTrans.ChessUpdate) do
                 self:PrintSoldier(string.format("[Soldier]移动棋子 UID=%s -> Slot=%s", upd.UID, upd.Slot or 0))
+              end
+            end
+            if mapTrans.EquipConsume ~= nil and 0 < #mapTrans.EquipConsume then
+              for _, eq in ipairs(mapTrans.EquipConsume) do
+                self:PrintSoldier(string.format("<color='#CF584E'>[Soldier]失去装备 UID=%s Tid=%s</color>", tostring(eq.UID), tostring(eq.Tid)))
+              end
+            end
+            if mapTrans.EquipObtain ~= nil and 0 < #mapTrans.EquipObtain then
+              for _, eq in ipairs(mapTrans.EquipObtain) do
+                self:PrintSoldier(string.format("<color='#4DC382'>[Soldier]获得装备 UID=%s Tid=%s ChessUID=%s Slot=%s</color>", tostring(eq.UID), tostring(eq.Tid), tostring(eq.ChessUID or 0), tostring(eq.Slot or 0)))
+              end
+            end
+            if mapTrans.EquipUpdate ~= nil and 0 < #mapTrans.EquipUpdate then
+              for _, eq in ipairs(mapTrans.EquipUpdate) do
+                self:PrintSoldier(string.format("[Soldier]装备变化 UID=%s -> ChessUID=%s Slot=%s", tostring(eq.UID), tostring(eq.ChessUID or 0), tostring(eq.Slot or 0)))
               end
             end
           end
@@ -2437,6 +3287,9 @@ function SoldierLevelData:UpdateChangeInfo(mapChangeInfo, tbChange, param)
             tbConsume = tbBatchConsume,
             tbObtain = {},
             tbUpdate = {},
+            tbEquipConsume = {},
+            tbEquipObtain = {},
+            tbEquipUpdate = {},
             sSpecial = "CardWipeAll"
           }
           local wipeSteps = {atomicStep}
@@ -2454,6 +3307,7 @@ function SoldierLevelData:UpdateChangeInfo(mapChangeInfo, tbChange, param)
         end
       end
     end
+    EventManager.Hit("SoldierEquipChange")
   end
   if mapDecodeInfo["proto.SoldierBuff"] ~= nil then
     for _, mapBuff in ipairs(mapDecodeInfo["proto.SoldierBuff"]) do
@@ -2507,6 +3361,19 @@ function SoldierLevelData:UpdateEffect(mapEffect, tbChange)
     self:EffectInterest(v.Interest)
     self:EffectCardReRoll(v.CardReRoll)
     self:EffectDiceAddPoint(v.DiceAddPoint)
+    self:EffectTempFree(v.TempFree)
+    self:EffectUnlockEquipmentSystem(v.UnlockEquipmentSystem)
+    self:EffectDisableBaseCoinGain(v.DisableBaseCoinGain)
+    self:EffectDisableBaseExpGain(v.DisableBaseExpGain)
+    self:EffectDisableInterestGain(v.DisableInterestGain)
+    self:EffectDisableWinningStreakGain(v.DisableWinningStreakGain)
+    self:EffectDisableLosingStreakGain(v.DisableLosingStreakGain)
+    self:EffectGainInterestDouble(v.GainInterestDouble)
+    self:EffectRandomlySwapSpecificTypeEquipment(v.RandomlySwapSpecificTypeEquipment)
+    self:EffectShopRandomRarityPropDouble(v.ShopRandomRarityPropDouble)
+    self:EffectWinningStreakSet(v.WinningStreakSet)
+    self:EffectLosingStreakSet(v.LosingStreakSet)
+    self:EffectRollDiceGreatSuccessExtraReward(v.RollDiceGreatSuccessExtraReward)
   end
 end
 
@@ -2523,6 +3390,7 @@ function SoldierLevelData:InteractShop(shopMsg)
     self.nExp = shopMsg.Upgrade.Exp
     if self.mapCases[CaseEnum.Shop] ~= nil and self.mapCases[CaseEnum.Shop].mapShop ~= nil then
       self.mapCases[CaseEnum.Shop].mapShop.tbWeightList = self:GetShopWeight(shopMsg.Upgrade.RarityUp)
+      self:_RefreshShopRarityProp()
     end
     EventManager.Hit("SoldierShopLevelChange")
   elseif shopMsg.Res ~= nil then
@@ -2540,10 +3408,11 @@ function SoldierLevelData:InteractBattle(battleMsg, param, tbChange)
   if battleMsg == nil then
     return
   end
+  self:_ConfirmGashaponSettlement(param)
   local nAllCoinChange = 0
-  local tbItemChange = tbChange.itemChange
-  if tbItemChange ~= nil then
-    nAllCoinChange = tbItemChange[AllEnum.CoinItemId.SoldierCurrency]
+  local tbResChange = tbChange.resChange
+  if tbResChange ~= nil then
+    nAllCoinChange = tbResChange[AllEnum.CoinItemId.SoldierCurrency]
   end
   local tbCoinReward = {
     base = battleMsg.BaseReward,
@@ -2558,6 +3427,10 @@ function SoldierLevelData:InteractBattle(battleMsg, param, tbChange)
     self.mapClientCases[ClientCase.BattleResult] = {}
     self.mapClientCases[ClientCase.BattleResult].nType = nType
     self.mapClientCases[ClientCase.BattleResult].tbDamage = tbDamage
+    self.mapClientCases[ClientCase.BattleResult].tbPartnerDamage = param.tbPartnerDamage
+    self.mapClientCases[ClientCase.BattleResult].tbPassiveDamage = param.tbPassiveDamage
+    self.mapClientCases[ClientCase.BattleResult].tbItemDamage = param.tbItemDamage
+    self.mapClientCases[ClientCase.BattleResult].tbSummonDamage = param.tbSummonDamage
     self.mapClientCases[ClientCase.BattleResult].tbChange = tbChange
     self.mapClientCases[ClientCase.BattleResult].tbCoinReward = tbCoinReward
     self.mapClientCases[ClientCase.BattleResult].bEventBattle = false
@@ -2568,10 +3441,11 @@ function SoldierLevelData:InteractEventSettlementOfDisputeBattle(battleMsg, para
   if battleMsg == nil then
     return
   end
+  self:_ConfirmGashaponSettlement(param)
   local nAllCoinChange = 0
-  local tbItemChange = tbChange.itemChange
-  if tbItemChange ~= nil then
-    nAllCoinChange = tbItemChange[AllEnum.CoinItemId.SoldierCurrency]
+  local tbResChange = tbChange.resChange
+  if tbResChange ~= nil then
+    nAllCoinChange = tbResChange[AllEnum.CoinItemId.SoldierCurrency]
   end
   local tbCoinReward = {
     base = battleMsg.BaseReward,
@@ -2586,6 +3460,10 @@ function SoldierLevelData:InteractEventSettlementOfDisputeBattle(battleMsg, para
     self.mapClientCases[ClientCase.BattleResult] = {}
     self.mapClientCases[ClientCase.BattleResult].nType = nType
     self.mapClientCases[ClientCase.BattleResult].tbDamage = tbDamage
+    self.mapClientCases[ClientCase.BattleResult].tbPartnerDamage = param.tbPartnerDamage
+    self.mapClientCases[ClientCase.BattleResult].tbPassiveDamage = param.tbPassiveDamage
+    self.mapClientCases[ClientCase.BattleResult].tbItemDamage = param.tbItemDamage
+    self.mapClientCases[ClientCase.BattleResult].tbSummonDamage = param.tbSummonDamage
     self.mapClientCases[ClientCase.BattleResult].tbChange = tbChange
     self.mapClientCases[ClientCase.BattleResult].tbCoinReward = tbCoinReward
     self.mapClientCases[ClientCase.BattleResult].bEventBattle = true
@@ -2614,6 +3492,7 @@ function SoldierLevelData:InteractSelect(selectMsg)
   elseif selectMsg.SelectCard ~= nil and self.mapCases[CaseEnum.SelectCard] ~= nil then
     self.mapCases[CaseEnum.SelectCard].tbCards = selectMsg.SelectCard.Ids
     self.mapCases[CaseEnum.SelectCard].nRoll = selectMsg.SelectCard.ReRoll
+    self.mapCases[CaseEnum.SelectCard].tbReRoll = selectMsg.SelectCard.OptionsReRoll
   end
 end
 
@@ -2632,11 +3511,28 @@ function SoldierLevelData:_ParseStoryEventRewards(tbRewards)
           table.insert(data.tbChess, ch)
         end
       end
-    elseif (eType == RT.GainCoin or eType == RT.LossCoin) and r.Res ~= nil and r.Res.ResRewards ~= nil then
-      for _, res in ipairs(r.Res.ResRewards) do
-        if res.Tid == AllEnum.CoinItemId.SoldierCurrency then
-          data.nCoin = (data.nCoin or 0) + (res.Qty or 0)
+    elseif eType == RT.GainCoin or eType == RT.LossCoin then
+      if r.Res ~= nil and r.Res.ResRewards ~= nil then
+        for _, res in ipairs(r.Res.ResRewards) do
+          if res.Tid == AllEnum.CoinItemId.SoldierCurrency then
+            data.nCoin = (data.nCoin or 0) + (res.Qty or 0)
+          end
         end
+      end
+    elseif eType == RT.EventEquipmentReward then
+      if r.Equipments ~= nil and r.Equipments.EquipmentRewards ~= nil then
+        data.tbEquip = data.tbEquip or {}
+        for _, equip in ipairs(r.Equipments.EquipmentRewards) do
+          table.insert(data.tbEquip, {
+            nUid = equip.UID,
+            nTid = equip.Tid
+          })
+        end
+      end
+    elseif eType == RT.EventItemReward and r.Items ~= nil and r.Items.ItemRewards ~= nil then
+      data.mapItem = data.mapItem or {}
+      for _, item in ipairs(r.Items.ItemRewards) do
+        data.mapItem[item.Tid] = item.Qty
       end
     end
   end
@@ -2654,18 +3550,19 @@ function SoldierLevelData:InteractStoryEventOfPersonalitySelect(respMsg)
   if respMsg.Success ~= nil then
     return
   end
-  if respMsg.Reward == nil then
+  local reward = respMsg.Reward
+  if reward == nil then
     return
   end
-  local data = self:_ParseStoryEventRewards(respMsg.Reward.Rewards)
-  if data ~= nil then
-    self:CacheReward(AllEnum.SoldierRewardSource.EventBattle, data)
-  end
-  if respMsg.Reward.Point > 0 then
+  local nSource = AllEnum.SoldierRewardSource.EventBattle
+  self:CacheReward(nSource, self:_ParseStoryEventRewards(reward.Rewards))
+  self:CacheReward(nSource, self:_ParseStoryEventRewards(reward.GreatSuccessRewards))
+  if reward.Point > 0 then
     self.mapClientCases[ClientCase.DiceResult] = {
-      bSuccess = respMsg.Reward.Result,
-      nPoint = respMsg.Reward.Point,
-      tbTwoDicePoint = respMsg.Reward.TwoDicePoint
+      bSuccess = reward.Result,
+      nPoint = reward.Point,
+      tbTwoDicePoint = reward.TwoDicePoint,
+      bGreatSuccessEnabled = self.bDiceGreatSuccessEnabled
     }
   end
 end
@@ -2724,10 +3621,13 @@ function SoldierLevelData:InteractSettle(settleMsg)
     tbDamage = self.tbLastBattleDamage or {},
     nBossTemplateId = self.nBossTemplateId or 0,
     nHp = self:GetHp() or 0,
-    nCoin = self:GetItem(AllEnum.CoinItemId.SoldierCurrency) or 0,
+    nCoin = self:GetRes(AllEnum.CoinItemId.SoldierCurrency) or 0,
     tbCard = self:GetCardData() or {},
     nGradeChallengeId = self.nGradeChallengeId or 0
   }
+  PlayerData.SoldierData:UnlockEnding(settleMsg.EndingId)
+  PlayerData.SoldierData:UnlockEquip(settleMsg.EquipmentHandbookIds)
+  PlayerData.SoldierData:UnlockItem(settleMsg.SpecialItemHandbookIds)
   if settleMsg.Change ~= nil then
     local mapDecodedChangeInfo = UTILS.DecodeChangeInfo(settleMsg.Change)
     HttpNetHandler.ProcChangeInfo(mapDecodedChangeInfo)
@@ -2735,24 +3635,104 @@ function SoldierLevelData:InteractSettle(settleMsg)
   self.parent:RefreshRedDot()
 end
 
+function SoldierLevelData:_ApplyDeploySnapshot(deploy)
+  self:_RebuildFromNewDeploy(deploy)
+  self.tbDeployChess = self:_DeriveDeployView()
+  self.tbWaitingChess = self:_DeriveWaitingView()
+  self.tbOtherChess = self:_DeriveOtherView()
+  self.mapAllChess = self:_DeriveAllChessView()
+  self:UpdatePartner()
+  EventManager.Hit("SoldierDeployFullRebuild")
+end
+
 function SoldierLevelData:InteractDeploySync(deploySyncResp)
   if deploySyncResp == nil then
     return
   end
   if deploySyncResp.Deploy ~= nil then
-    self:_RebuildFromNewDeploy(deploySyncResp.Deploy)
+    self:_ApplyDeploySnapshot(deploySyncResp.Deploy)
+  end
+end
+
+function SoldierLevelData:InteractEquipSync(equipSyncResp, tbChange)
+  if equipSyncResp == nil then
+    return
+  end
+  if equipSyncResp.Deploy ~= nil then
+    self:_ApplyDeploySnapshot(equipSyncResp.Deploy)
+  end
+  if equipSyncResp.ItemSelect ~= nil then
+    self:_CacheItemUseOption(equipSyncResp.ItemSelect)
+  end
+  if equipSyncResp.ShowItems ~= nil then
+    local tbShowItems = {}
+    for _, item in ipairs(equipSyncResp.ShowItems.Items or {}) do
+      table.insert(tbShowItems, {
+        nUid = item.UID,
+        nTid = item.Tid,
+        nQty = item.Qty,
+        nType = item.Type
+      })
+    end
+    if tbChange ~= nil then
+      tbChange.tbShowItems = tbShowItems
+    end
+  end
+end
+
+function SoldierLevelData:_CacheItemUseOption(itemSelect)
+  if itemSelect == nil or itemSelect.Tid == nil then
+    return
+  end
+  local tbList = {}
+  for _, nTid in ipairs(itemSelect.List or {}) do
+    table.insert(tbList, nTid)
+  end
+  self.mapItemUseOptions[itemSelect.Tid] = tbList
+end
+
+function SoldierLevelData:_ApplyEquipAttrReport(tbEquipAttrReport)
+  if tbEquipAttrReport == nil then
+    return
+  end
+  local bLayerChanged = false
+  for _, report in ipairs(tbEquipAttrReport) do
+    local equip = self.mapEquipByUid[report.EquipUID]
+    if equip ~= nil then
+      for _, setAttr in ipairs(report.SetAttrs or {}) do
+        local bFound = false
+        equip.tbAttrs = equip.tbAttrs or {}
+        for _, attr in ipairs(equip.tbAttrs) do
+          if attr.Key == setAttr.Key then
+            attr.Value = setAttr.Value
+            bFound = true
+            break
+          end
+        end
+        if not bFound then
+          table.insert(equip.tbAttrs, {
+            Key = setAttr.Key,
+            Value = setAttr.Value
+          })
+        end
+      end
+      local nLayer = self:_CalcEquipLayer(equip.tbAttrs)
+      bLayerChanged = bLayerChanged or nLayer ~= equip.nLayer
+      equip.nLayer = nLayer
+    end
+  end
+  if bLayerChanged then
     self.tbDeployChess = self:_DeriveDeployView()
     self.tbWaitingChess = self:_DeriveWaitingView()
-    self.tbOtherChess = self:_DeriveOtherView()
-    self.mapAllChess = self:_DeriveAllChessView()
-    self:UpdatePartner()
-    EventManager.Hit("SoldierDeployFullRebuild")
   end
 end
 
 function SoldierLevelData:_OnInteract(netMsgData, param, callback)
   if netMsgData == nil then
     return
+  end
+  if param ~= nil then
+    self:_ApplyEquipAttrReport(param.tbEquipAttrReport)
   end
   self._tbTouchedRewardIdxes = {}
   self._tbPendingNewPartner = nil
@@ -2772,6 +3752,7 @@ function SoldierLevelData:_OnInteract(netMsgData, param, callback)
   self:InteractCheckStageSettle(netMsgData.CheckStageSettleResp)
   self:InteractSettle(netMsgData.Settle)
   self:InteractDeploySync(netMsgData.DeploySyncResp)
+  self:InteractEquipSync(netMsgData.EquipSyncResp, tbChange)
   self:ClearServerCase()
   for _, v in ipairs(netMsgData.Cases) do
     self:DispatchServerCase(v)
@@ -2805,8 +3786,16 @@ function SoldierLevelData:GetBossTemplateId()
   return self.nBossTemplateId
 end
 
+function SoldierLevelData:CheckEquipmentUnlock()
+  return self.bEquipmentUnlock
+end
+
 function SoldierLevelData:GetNodeId()
   return self.nNodeId
+end
+
+function SoldierLevelData:GetNodeType()
+  return self.nNodeType
 end
 
 function SoldierLevelData:GetNodeList()
@@ -2848,8 +3837,16 @@ function SoldierLevelData:GetStreakCount()
   return self.nWiningStreak, self.nLosingStreak
 end
 
+function SoldierLevelData:GetRes(nResId)
+  return self.mapRes[nResId] or 0
+end
+
 function SoldierLevelData:GetItem(nItemId)
   return self.mapItems[nItemId] or 0
+end
+
+function SoldierLevelData:GetItems()
+  return self.mapItems
 end
 
 function SoldierLevelData:GetDeploy()
@@ -2858,6 +3855,257 @@ end
 
 function SoldierLevelData:GetAllChess()
   return self.mapAllChess
+end
+
+function SoldierLevelData:IsEquipHoldLimitReached(cfg)
+  if cfg.HoldLimit <= 0 then
+    return false
+  end
+  local nCount = 0
+  for _, equip in pairs(self.mapEquipByUid) do
+    if equip.nTid == cfg.Id then
+      nCount = nCount + 1
+      if nCount >= cfg.HoldLimit then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+function SoldierLevelData:IsGuideForgeTargetAvailable(cfg)
+  if self:IsEquipHoldLimitReached(cfg) then
+    return false
+  end
+  local cond = cfg.UnlockCond
+  if cond == 0 then
+    return true
+  end
+  local types = GameEnum.SoldierEquipUnlockType
+  local params = cfg.UnlockParams
+  if not params or not params[1] then
+    return false
+  end
+  if cond == types.FromNodeOnwards then
+    return self:GetNodeIndex() >= params[1]
+  elseif cond == types.AtStage then
+    return self.nStageId == params[1]
+  elseif cond == types.FromStageOnwards then
+    return self.nStageId >= params[1]
+  elseif cond == types.EndingUnlocked then
+    return PlayerData.SoldierData:CheckEndingUnlock(params[1])
+  elseif cond == types.GradeLevelUnlocked then
+    local grade = ConfigTable.GetData("SoldierGradeChallenge", PlayerData.SoldierData:GetHighestChallengeId())
+    return grade and grade.GradeLevel >= params[1]
+  elseif cond == types.BossPersonalityGrade then
+    local boss = ConfigTable.GetData("SoldierBossTemplate", self.nBossTemplateId)
+    local personality = GameEnum.SoldierRolePersonality
+    local fields = {
+      [personality.Personality_Intuition] = "Personality_Intuition",
+      [personality.Personality_Analysis] = "Personality_Analysis",
+      [personality.Personality_Chaos] = "Personality_Chaos"
+    }
+    local grade = boss and boss[fields[params[1]]]
+    return grade and 0 < grade and params[2] and grade <= params[2]
+  end
+  return false
+end
+
+function SoldierLevelData:GetEquipByUid(nEquipUid)
+  if nEquipUid == nil or nEquipUid == 0 then
+    return nil
+  end
+  return self.mapEquipByUid[nEquipUid]
+end
+
+function SoldierLevelData:GetBattleChessEquips(nChessUid)
+  if self.curBattle ~= nil then
+    return self.curBattle:GetBattleChessEquips(nChessUid)
+  end
+end
+
+function SoldierLevelData:GetChessEquips(nChessUid)
+  local chess = self.mapChessByUid[nChessUid]
+  if chess == nil then
+    return nil
+  end
+  return chess.tbEquips
+end
+
+function SoldierLevelData:GetChessTidByUid(nChessUid)
+  local chess = self.mapChessByUid[nChessUid]
+  if chess == nil then
+    return nil
+  end
+  return chess.nTid
+end
+
+function SoldierLevelData:GetChessEquipDisplayList(nChessUid)
+  local tbList = {}
+  if nChessUid == nil or nChessUid == 0 then
+    return tbList
+  end
+  local tbEquips = self:GetChessEquips(nChessUid)
+  if tbEquips == nil then
+    return tbList
+  end
+  for nSlot, nUid in pairs(tbEquips) do
+    if nUid ~= nil and nUid ~= 0 then
+      local equip = self:GetEquipByUid(nUid)
+      if equip ~= nil then
+        table.insert(tbList, {
+          nSlot = nSlot,
+          nUid = nUid,
+          nTid = equip.nTid,
+          nLayer = equip.nLayer or 0
+        })
+      end
+    end
+  end
+  table.sort(tbList, function(a, b)
+    return a.nSlot < b.nSlot
+  end)
+  return tbList
+end
+
+function SoldierLevelData:GetChessEquipTipsList(nChessUid)
+  local tbList = {}
+  for _, eq in ipairs(self:GetChessEquipDisplayList(nChessUid)) do
+    table.insert(tbList, {
+      nTid = eq.nTid,
+      nUid = eq.nUid,
+      nLayer = eq.nLayer,
+      nSlot = eq.nSlot,
+      nChessUid = nChessUid
+    })
+  end
+  return tbList
+end
+
+function SoldierLevelData:GetChessEquipAt(nChessUid, nSlot)
+  local chess = self.mapChessByUid[nChessUid]
+  if chess == nil or chess.tbEquips == nil then
+    return nil
+  end
+  return chess.tbEquips[nSlot]
+end
+
+function SoldierLevelData:GetChessFirstEmptyEquipSlot(nChessUid)
+  local chess = self.mapChessByUid[nChessUid]
+  if chess == nil or chess.tbEquips == nil then
+    return nil
+  end
+  for nSlot = 1, 3 do
+    local nUid = chess.tbEquips[nSlot]
+    if nUid == nil or nUid == 0 then
+      return nSlot
+    end
+  end
+  return nil
+end
+
+function SoldierLevelData:IsChessEquipFull(nChessUid)
+  return self:GetChessFirstEmptyEquipSlot(nChessUid) == nil
+end
+
+function SoldierLevelData:CanWearEquipTogether(nChessUid, nEquipTid, nReplacedEquipUid)
+  local tbEquips = self:GetChessEquips(nChessUid)
+  if tbEquips == nil then
+    return false
+  end
+  local cfg = ConfigTable.GetData("SoldierEquipment", nEquipTid)
+  local bExclusive = cfg ~= nil and cfg.IsSlotExclusive == true
+  for _, nEquipUid in pairs(tbEquips) do
+    if nEquipUid ~= 0 and nEquipUid ~= nReplacedEquipUid then
+      if bExclusive then
+        return false
+      end
+      local equip = self:GetEquipByUid(nEquipUid)
+      local wornCfg = equip ~= nil and ConfigTable.GetData("SoldierEquipment", equip.nTid)
+      if wornCfg and wornCfg.IsSlotExclusive == true then
+        return false
+      end
+    end
+  end
+  return true
+end
+
+function SoldierLevelData:GetBackpackEquipUids()
+  return self.tbBackpackEquipUids
+end
+
+function SoldierLevelData:GetEquipDisplayInfo(nEquipUid)
+  local equip = self.mapEquipByUid[nEquipUid]
+  if equip == nil then
+    return nil
+  end
+  local mapCfg = ConfigTable.GetData("SoldierEquip", equip.nTid)
+  return {
+    nUid = nEquipUid,
+    nTid = equip.nTid,
+    nChessUid = equip.nChessUid,
+    nSlot = equip.nSlot,
+    tbAttrs = equip.tbAttrs,
+    mapCfg = mapCfg
+  }
+end
+
+function SoldierLevelData:CanInstallEquip(nEquipUid, nChessUid, nSlot)
+  local equip = self.mapEquipByUid[nEquipUid]
+  if equip == nil then
+    return false
+  end
+  if equip.nChessUid ~= 0 then
+    return false
+  end
+  local chess = self.mapChessByUid[nChessUid]
+  if chess == nil then
+    return false
+  end
+  if nSlot == nil or nSlot < 1 or 3 < nSlot then
+    return false
+  end
+  if chess.tbEquips[nSlot] ~= nil then
+    return false
+  end
+  return true
+end
+
+function SoldierLevelData:HasExclusiveConflict(nTargetTid, nChessUid)
+  local mapCfg = ConfigTable.GetData("SoldierEquip", nTargetTid)
+  if mapCfg == nil or mapCfg.Exclusive == nil or mapCfg.Exclusive == 0 then
+    return false, {}
+  end
+  local chess = self.mapChessByUid[nChessUid]
+  if chess == nil then
+    return false, {}
+  end
+  local tbConflict = {}
+  for _, nUid in pairs(chess.tbEquips) do
+    local equip = self.mapEquipByUid[nUid]
+    if equip ~= nil then
+      local mapExistCfg = ConfigTable.GetData("SoldierEquip", equip.nTid)
+      if mapExistCfg ~= nil and mapExistCfg.Exclusive ~= nil and mapExistCfg.Exclusive ~= 0 then
+        table.insert(tbConflict, nUid)
+      end
+    end
+  end
+  return 0 < #tbConflict, tbConflict
+end
+
+function SoldierLevelData:IsEquipDetachable(nEquipUid)
+  local equip = self.mapEquipByUid[nEquipUid]
+  if equip == nil then
+    return false
+  end
+  local mapCfg = ConfigTable.GetData("SoldierEquip", equip.nTid)
+  if mapCfg == nil then
+    return true
+  end
+  if mapCfg.Detachable == nil then
+    return true
+  end
+  return mapCfg.Detachable ~= 0
 end
 
 function SoldierLevelData:PosIndexToSlot(nPosType, nIndex)
@@ -2880,10 +4128,7 @@ function SoldierLevelData:CheckInSelectCard()
 end
 
 function SoldierLevelData:GetSelectCardData()
-  local mapCase = self:_GetCaseDataByType(CaseEnum.SelectCard)
-  if mapCase ~= nil then
-    return mapCase.tbCards, mapCase.nRoll
-  end
+  return self:_GetCaseDataByType(CaseEnum.SelectCard)
 end
 
 function SoldierLevelData:GetCardData()
@@ -3060,6 +4305,10 @@ function SoldierLevelData:GetInterestLimit()
     return self.mapExtraEffectState.nInterestLimit
   end
   return 0
+end
+
+function SoldierLevelData:GetMiscEffect(nEffectType)
+  return self.mapMiscEffect[nEffectType]
 end
 
 function SoldierLevelData:GMEnterBattle(tbDeployChess)

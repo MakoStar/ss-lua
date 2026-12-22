@@ -101,6 +101,80 @@ function TemplatePropertyCtrl:SetSoldierAttr(mapAttrData)
   end
 end
 
+function TemplatePropertyCtrl:SetEffectProperty(nEffectId, nEffectIdAfter)
+  self._mapNode.imgUp:SetActive(false)
+  self._mapNode.imgDown:SetActive(false)
+  local mapEffect = self:_GetEffectValueCfg(nEffectId)
+  local mapEffectAfter
+  if nEffectIdAfter ~= nil then
+    mapEffectAfter = self:_GetEffectValueCfg(nEffectIdAfter)
+  end
+  local mapShowEffect = mapEffectAfter or mapEffect
+  if not mapShowEffect then
+    self:_RefreshContent(nil, "", "")
+    return
+  end
+  local mapEffectDesc = self:_GetEffectDesc(mapShowEffect)
+  if not mapEffectDesc then
+    self:_RefreshContent(nil, "", "")
+    return
+  end
+  if mapEffect and mapEffectAfter and self:_GetEffectDescId(mapEffect) ~= self:_GetEffectDescId(mapEffectAfter) then
+    printError(string.format("Effect前后对比的属性类型不一致：%s -> %s", tostring(nEffectId), tostring(nEffectIdAfter)))
+  end
+  local sDesc = UTILS.SubDesc(mapEffectDesc.RandomAttrDesc)
+  local nValue = self:_GetEffectValue(mapEffect)
+  local sValue = FormatEffectValue(nValue, mapEffectDesc.isPercent, mapEffectDesc.Format)
+  if nEffectIdAfter == nil then
+    self:_RefreshContent(mapEffectDesc.Icon, sDesc, sValue)
+    return
+  end
+  local nValueAfter = self:_GetEffectValue(mapEffectAfter)
+  local sValueAfter = FormatEffectValue(nValueAfter, mapEffectDesc.isPercent, mapEffectDesc.Format)
+  self:_RefreshContent(mapEffectDesc.Icon, sDesc, sValue, sValueAfter)
+  if nValue > nValueAfter then
+    NovaAPI.SetTMPColor(self._mapNode.txtValue2, ValueColor.down)
+    self._mapNode.imgDown:SetActive(true)
+  elseif nValue < nValueAfter then
+    NovaAPI.SetTMPColor(self._mapNode.txtValue2, ValueColor.up)
+    self._mapNode.imgUp:SetActive(true)
+  else
+    NovaAPI.SetTMPColor(self._mapNode.txtValue2, ValueColor.black)
+  end
+end
+
+function TemplatePropertyCtrl:_GetEffectValueCfg(nEffectId)
+  if type(nEffectId) ~= "number" or nEffectId <= 0 then
+    return nil
+  end
+  local mapEffect = ConfigTable.GetData("EffectValue", nEffectId)
+  if mapEffect == nil then
+    printError("找不到EffectValue对应配置，id = " .. nEffectId)
+  end
+  return mapEffect
+end
+
+function TemplatePropertyCtrl:_GetEffectDescId(mapEffect)
+  return mapEffect.EffectType * 10000 + mapEffect.EffectTypeFirstSubtype * 10 + mapEffect.EffectTypeSecondSubtype
+end
+
+function TemplatePropertyCtrl:_GetEffectDesc(mapEffect)
+  local nEffectDescId = self:_GetEffectDescId(mapEffect)
+  local mapEffectDesc = ConfigTable.GetData("EffectDesc", nEffectDescId)
+  if mapEffectDesc == nil then
+    printError("找不到EffectDesc对应配置，id = " .. nEffectDescId)
+    return false
+  end
+  return mapEffectDesc
+end
+
+function TemplatePropertyCtrl:_GetEffectValue(mapEffect)
+  if not mapEffect then
+    return 0
+  end
+  return tonumber(mapEffect.EffectTypeParam1) or 0
+end
+
 function TemplatePropertyCtrl:_GetAttributeDesc(sKey)
   local mapAttributeDesc = CacheTable.GetData("_AttributeDesc", sKey)
   if mapAttributeDesc == nil then

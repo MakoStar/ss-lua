@@ -274,7 +274,10 @@ function PlayerJointDrillData_2:EnterJointDrill(nLevelId, nBuildId, bSimulate, n
       LocalData.SetPlayerLocalData("JointDrillRecordExcludeId", 0)
       self:EventUpload(1)
     end
-    self:StartChallengeTime()
+    local bReloadBattle = nStartType == AllEnum.JointDrillLevelStartType.Restart or nStartType == AllEnum.JointDrillLevelStartType.ChangeLevel
+    if not bReloadBattle or self.challengeTimer == nil then
+      self:StartChallengeTime()
+    end
     if type(self.curLevel.Init) == "function" then
       self.curLevel:Init(self, nLevelId, nBuildId, nCurLevel, nStartType)
     end

@@ -1021,7 +1021,21 @@ function CmdInfo.ParseParam_SetMainRoleTalk(ctrl, tr, tbParam)
   tbParam[7] = ctrl:GetInputDuration(tr, "input_Duration")
   tbParam[8] = ctrl:GetTog(tr, "tog_Wait")
   tbParam[9] = ctrl:GetAvgCharId(tr)
-  if tbParam[1] >= 3 and nCurType < 3 then
+  local tbType_In = {
+    0,
+    1,
+    2,
+    5,
+    6,
+    7
+  }
+  local tbType_Out = {
+    3,
+    4,
+    8,
+    9
+  }
+  if 0 < table.indexof(tbType_Out, tbParam[1]) and 0 < table.indexof(tbType_In, nCurType) then
     tbParam[3] = nil
     ctrl:SetInputFace(tr, "input_Face", nil)
   end
@@ -1372,7 +1386,7 @@ end
 
 function CmdInfo.VisualizedCmd_SetChoiceJumpTo(ctrl, tr, param)
   if param == nil then
-    return {"", 0}
+    return {"", "0"}
   end
   NovaAPI.SetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"), param[1])
   NovaAPI.SetInputFieldText(tr:Find("input_ChoiceIndex"):GetComponent("InputField"), param[2])
@@ -1553,9 +1567,14 @@ function CmdInfo.VisualizedCmd_SetMajorChoice(ctrl, tr, param)
       "",
       "",
       "",
+      0,
+      "",
       0
     }
   end
+  ctrl:SetAvgCharId(tr, param[35] or "")
+  tr = tr:Find("SV/Viewport/Content")
+  ctrl:SetDDIndex(tr, "dd_UIType", param[36] or 0)
   NovaAPI.SetInputFieldText(tr:Find("content_groupId/input_GroupId"):GetComponent("InputField"), tostring(param[1]))
   local tbSurfix = {
     "A",
@@ -1582,6 +1601,8 @@ function CmdInfo.VisualizedCmd_SetMajorChoice(ctrl, tr, param)
       local nIdx = (i - 1) * 7 + ii + nOffset
       if ii == 2 or ii == 7 then
         ctrl:SetDDIndex(tr, sPath, param[nIdx] or 0)
+      elseif ii == 4 then
+        ctrl:SetInputTalkContent(tr, sPath, param[nIdx] or "")
       else
         NovaAPI.SetInputFieldText(tr:Find(sPath):GetComponent("InputField"), param[nIdx] or "")
       end
@@ -1595,7 +1616,6 @@ function CmdInfo.VisualizedCmd_SetMajorChoice(ctrl, tr, param)
 end
 
 function CmdInfo.TbDataToCfgStr_SetMajorChoice(ctrl, tbParam)
-  local sCmd = "  {cmd=\"SetMajorChoice\",param={%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"}},"
   local txt4 = Avg_ProcEnquotes(tbParam[4] or "")
   local txt5 = Avg_ProcEnquotes(tbParam[5] or "")
   local txt11 = Avg_ProcEnquotes(tbParam[11] or "")
@@ -1603,17 +1623,29 @@ function CmdInfo.TbDataToCfgStr_SetMajorChoice(ctrl, tbParam)
   local txt18 = Avg_ProcEnquotes(tbParam[18] or "")
   local txt19 = Avg_ProcEnquotes(tbParam[19] or "")
   local txt26 = Avg_ProcEnquotes(tbParam[26] or "")
-  if tbParam[28] == nil or tbParam[28] == "" then
-    return string.format(sCmd, tostring(tbParam[1]), tbParam[2], tostring(tbParam[3]), txt4, txt5, tbParam[6], tbParam[7], tostring(tbParam[8]), tbParam[9], tostring(tbParam[10]), txt11, txt12, tbParam[13], tbParam[14], tostring(tbParam[15]), tbParam[16], tostring(tbParam[17]), txt18, txt19, tbParam[20], tbParam[21], tostring(tbParam[22]), tbParam[23], tostring(tbParam[24]), tbParam[25], txt26, tbParam[27])
-  else
-    local sCmdD = "  {cmd=\"SetMajorChoice\",param={%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s}},"
+  local nType = tbParam[36] or 0
+  if nType == 0 then
+    if type(tbParam[28]) == "string" and tbParam[28] ~= "" then
+      local sCmdD = "  {cmd=\"SetMajorChoice\",param={%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s}},"
+      local txt30 = Avg_ProcEnquotes(tbParam[30] or "")
+      local txt31 = Avg_ProcEnquotes(tbParam[31] or "")
+      return string.format(sCmdD, tostring(tbParam[1]), tbParam[2], tostring(tbParam[3]), txt4, txt5, tbParam[6], tbParam[7], tostring(tbParam[8]), tbParam[9], tostring(tbParam[10]), txt11, txt12, tbParam[13], tbParam[14], tostring(tbParam[15]), tbParam[16], tostring(tbParam[17]), txt18, txt19, tbParam[20], tbParam[21], tostring(tbParam[22]), tbParam[23], tostring(tbParam[24]), tbParam[25], txt26, tbParam[27], tbParam[28], tostring(tbParam[29]), txt30, txt31, tbParam[32], tbParam[33], tostring(tbParam[34]))
+    else
+      local sCmd = "  {cmd=\"SetMajorChoice\",param={%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"}},"
+      return string.format(sCmd, tostring(tbParam[1]), tbParam[2], tostring(tbParam[3]), txt4, txt5, tbParam[6], tbParam[7], tostring(tbParam[8]), tbParam[9], tostring(tbParam[10]), txt11, txt12, tbParam[13], tbParam[14], tostring(tbParam[15]), tbParam[16], tostring(tbParam[17]), txt18, txt19, tbParam[20], tbParam[21], tostring(tbParam[22]), tbParam[23], tostring(tbParam[24]), tbParam[25], txt26, tbParam[27])
+    end
+  elseif nType == 1 then
+    local sCmd = "  {cmd=\"SetMajorChoice\",param={%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",\"%s\",\"%s\",\"%s\",%s,\"%s\",%s}},"
     local txt30 = Avg_ProcEnquotes(tbParam[30] or "")
     local txt31 = Avg_ProcEnquotes(tbParam[31] or "")
-    return string.format(sCmdD, tostring(tbParam[1]), tbParam[2], tostring(tbParam[3]), txt4, txt5, tbParam[6], tbParam[7], tostring(tbParam[8]), tbParam[9], tostring(tbParam[10]), txt11, txt12, tbParam[13], tbParam[14], tostring(tbParam[15]), tbParam[16], tostring(tbParam[17]), txt18, txt19, tbParam[20], tbParam[21], tostring(tbParam[22]), tbParam[23], tostring(tbParam[24]), tbParam[25], txt26, tbParam[27], tbParam[28], tostring(tbParam[29]), txt30, txt31, tbParam[32], tbParam[33], tostring(tbParam[34]))
+    return string.format(sCmd, tostring(tbParam[1]), tbParam[2], tostring(tbParam[3]), txt4, txt5, tbParam[6], tbParam[7], tostring(tbParam[8]), tbParam[9], tostring(tbParam[10]), txt11, txt12, tbParam[13], tbParam[14], tostring(tbParam[15]), tbParam[16], tostring(tbParam[17]), txt18, txt19, tbParam[20], tbParam[21], tostring(tbParam[22]), tbParam[23], tostring(tbParam[24]), tbParam[25], txt26, tbParam[27], tbParam[28], tostring(tbParam[29]), txt30, txt31, tbParam[32], tbParam[33], tostring(tbParam[34]), tbParam[35] or "", tostring(nType))
   end
 end
 
 function CmdInfo.ParseParam_SetMajorChoice(ctrl, tr, tbParam)
+  tbParam[35] = ctrl:GetAvgCharId(tr)
+  tr = tr:Find("SV/Viewport/Content")
+  tbParam[36] = ctrl:GetDDIndex(tr, "dd_UIType")
   tbParam[1] = tonumber(NovaAPI.GetInputFieldText(tr:Find("content_groupId/input_GroupId"):GetComponent("InputField")))
   local tbSurfix = {
     "A",
@@ -1640,6 +1672,8 @@ function CmdInfo.ParseParam_SetMajorChoice(ctrl, tr, tbParam)
       local nIdx = (i - 1) * 7 + ii + nOffset
       if ii == 2 or ii == 7 then
         tbParam[nIdx] = ctrl:GetDDIndex(tr, sPath)
+      elseif ii == 4 then
+        tbParam[nIdx] = ctrl:GetInputTalkContent(tr, sPath)
       else
         tbParam[nIdx] = NovaAPI.GetInputFieldText(tr:Find(sPath):GetComponent("InputField"))
       end
@@ -1657,14 +1691,16 @@ function CmdInfo.VisualizedCmd_GetEvidence(ctrl, tr, param)
     return {""}
   end
   NovaAPI.SetInputFieldText(tr:Find("input_EvId"):GetComponent("InputField"), param[1])
+  NovaAPI.SetToggleIsOn(tr:Find("tog_MustRead"):GetComponent("Toggle"), param[2] == true)
 end
 
 function CmdInfo.TbDataToCfgStr_GetEvidence(ctrl, tbParam)
-  return string.format("  {cmd=\"GetEvidence\",param={\"%s\"}},", tbParam[1])
+  return string.format("  {cmd=\"GetEvidence\",param={\"%s\",%s}},", tbParam[1], tostring(tbParam[2] == true))
 end
 
 function CmdInfo.ParseParam_GetEvidence(ctrl, tr, tbParam)
   tbParam[1] = NovaAPI.GetInputFieldText(tr:Find("input_EvId"):GetComponent("InputField"))
+  tbParam[2] = NovaAPI.GetToggleIsOn(tr:Find("tog_MustRead"):GetComponent("Toggle"))
 end
 
 function CmdInfo.VisualizedCmd_SetMajorChoiceJumpTo(ctrl, tr, param)
@@ -1896,6 +1932,184 @@ function CmdInfo.TbDataToCfgStr_IfUnlockEnd(ctrl, tbParam)
 end
 
 function CmdInfo.ParseParam_IfUnlockEnd(ctrl, tr, tbParam)
+  tbParam[1] = NovaAPI.GetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"))
+end
+
+function CmdInfo.VisualizedCmd_LoopChoiceBegin(ctrl, tr, param)
+  if param == nil then
+    return {
+      "",
+      {
+        "",
+        "",
+        "",
+        "",
+        ""
+      },
+      {
+        "",
+        "",
+        "",
+        "",
+        ""
+      },
+      {
+        "",
+        "",
+        "",
+        "",
+        ""
+      },
+      {
+        "",
+        "",
+        "",
+        "",
+        ""
+      },
+      {
+        "",
+        "",
+        "",
+        "",
+        ""
+      },
+      "",
+      "a",
+      "002",
+      "none",
+      "",
+      ""
+    }
+  end
+  NovaAPI.SetInputFieldText(tr:Find("groupId_mask/input_GroupId"):GetComponent("InputField"), param[1])
+  for nArr = 2, 6 do
+    if param[nArr] == nil then
+      param[nArr] = {
+        "",
+        "",
+        "",
+        "",
+        ""
+      }
+    end
+  end
+  local trIcon = tr:Find("icon")
+  local trCnF = tr:Find("multiLan/CnF")
+  local trCnM = tr:Find("multiLan/CnM")
+  local trJpF = tr:Find("multiLan/JpF")
+  local trJpM = tr:Find("multiLan/JpM")
+  for i = 1, 5 do
+    NovaAPI.SetInputFieldText(trIcon:Find("input_Icon_" .. tostring(i)):GetComponent("InputField"), param[2][i])
+    NovaAPI.SetInputFieldText(trCnF:Find("input_Content_" .. tostring(i)):GetComponent("InputField"), param[3][i])
+    NovaAPI.SetInputFieldText(trCnM:Find("input_Content_" .. tostring(i)):GetComponent("InputField"), param[4][i])
+    NovaAPI.SetInputFieldText(trJpF:Find("input_Content_" .. tostring(i)):GetComponent("InputField"), param[5][i])
+    NovaAPI.SetInputFieldText(trJpM:Find("input_Content_" .. tostring(i)):GetComponent("InputField"), param[6][i])
+  end
+  ctrl:SetAvgCharId(tr, param[7])
+  ctrl:SetDD(tr, "face_emoji/dd_Body", ctrl.listBody, ctrl.listBody:IndexOf(param[8]))
+  ctrl:SetInputFace(tr, "face_emoji/input_Face", param[9])
+  ctrl:SetDD(tr, "face_emoji/dd_Emoji", ctrl.listEmoji, ctrl:GetCharEmojiIndex(param[10]) - 1)
+  ctrl:SetInputTalkContent(tr, "OS_BG/inputContentOS", param[11])
+  ctrl:SetResName(tr, "OS_BG/input_BgResName", ctrl.tbAllBgCg, param[12])
+  SwitchMultiLanInput(tr)
+end
+
+function CmdInfo.TbDataToCfgStr_LoopChoiceBegin(ctrl, tbParam)
+  local function fmt5(tb, bEnquote)
+    tb = tb or {}
+    
+    local t = {}
+    for i = 1, 5 do
+      local s = tb[i] or ""
+      if bEnquote then
+        s = Avg_ProcEnquotes(s)
+      end
+      t[i] = "\"" .. s .. "\""
+    end
+    return "{" .. table.concat(t, ",") .. "}"
+  end
+  
+  local sIcon = fmt5(tbParam[2], false)
+  local sCnF = fmt5(tbParam[3], true)
+  local sCnM = fmt5(tbParam[4], true)
+  local sJpF = fmt5(tbParam[5], true)
+  local sJpM = fmt5(tbParam[6], true)
+  local txtOS = Avg_ProcEnquotes(tbParam[11] or "")
+  return string.format("  {cmd=\"LoopChoiceBegin\",param={\"%s\",%s,%s,%s,%s,%s,\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",\"%s\"}},", tbParam[1], sIcon, sCnF, sCnM, sJpF, sJpM, tbParam[7], tbParam[8], tbParam[9], tbParam[10], txtOS, tbParam[12])
+end
+
+function CmdInfo.ParseParam_LoopChoiceBegin(ctrl, tr, tbParam)
+  tbParam[1] = NovaAPI.GetInputFieldText(tr:Find("groupId_mask/input_GroupId"):GetComponent("InputField"))
+  for i = 2, 6 do
+    if tbParam[i] == nil then
+      tbParam[i] = {}
+    end
+  end
+  local trIcon = tr:Find("icon")
+  for i = 1, 5 do
+    tbParam[2][i] = NovaAPI.GetInputFieldText(trIcon:Find("input_Icon_" .. tostring(i)):GetComponent("InputField"))
+    tbParam[3][i] = ctrl:GetInputTalkContent(tr, "multiLan/CnF/input_Content_" .. tostring(i))
+    tbParam[4][i] = ctrl:GetInputTalkContent(tr, "multiLan/CnM/input_Content_" .. tostring(i))
+    tbParam[5][i] = ctrl:GetInputTalkContent(tr, "multiLan/JpF/input_Content_" .. tostring(i))
+    tbParam[6][i] = ctrl:GetInputTalkContent(tr, "multiLan/JpM/input_Content_" .. tostring(i))
+  end
+  tbParam[7] = ctrl:GetAvgCharId(tr)
+  tbParam[8] = ctrl:GetDD(tr, "face_emoji/dd_Body")
+  tbParam[9] = ctrl:GetInputFace(tr, "face_emoji/input_Face")
+  tbParam[10] = ctrl:GetCharEmojiResName(NovaAPI.GetDropDownValue(tr:Find("face_emoji/dd_Emoji"):GetComponent("Dropdown")) + 1)
+  tbParam[11] = ctrl:GetInputTalkContent(tr, "OS_BG/inputContentOS")
+  tbParam[12] = ctrl:GetResName(tr, "OS_BG/input_BgResName")
+end
+
+function CmdInfo.VisualizedCmd_LoopChoiceJumpTo(ctrl, tr, param)
+  if param == nil then
+    return {"", "0"}
+  end
+  NovaAPI.SetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"), param[1])
+  NovaAPI.SetInputFieldText(tr:Find("input_ChoiceIndex"):GetComponent("InputField"), param[2])
+  NovaAPI.SetToggleIsOn(tr:Find("enable_in_visualize_preview"):GetComponent("Toggle"), param.enable_in_visualize_preview)
+end
+
+function CmdInfo.TbDataToCfgStr_LoopChoiceJumpTo(ctrl, tbParam)
+  return string.format("  {cmd=\"LoopChoiceJumpTo\",param={\"%s\",\"%s\"}},", tbParam[1], tbParam[2])
+end
+
+function CmdInfo.ParseParam_LoopChoiceJumpTo(ctrl, tr, tbParam)
+  tbParam[1] = NovaAPI.GetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"))
+  tbParam[2] = NovaAPI.GetInputFieldText(tr:Find("input_ChoiceIndex"):GetComponent("InputField"))
+  tbParam.enable_in_visualize_preview = NovaAPI.GetToggleIsOn(tr:Find("enable_in_visualize_preview"):GetComponent("Toggle"))
+end
+
+function CmdInfo.VisualizedCmd_LoopChoiceRollback(ctrl, tr, param)
+  if param == nil then
+    return {"", 0}
+  end
+  NovaAPI.SetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"), param[1])
+  NovaAPI.SetDropDownValue(tr:Find("dd_CheckRollOver"):GetComponent("Dropdown"), param[2])
+end
+
+function CmdInfo.TbDataToCfgStr_LoopChoiceRollback(ctrl, tbParam)
+  return string.format("  {cmd=\"LoopChoiceRollback\",param={\"%s\",%s}},", tbParam[1], tostring(tbParam[2]))
+end
+
+function CmdInfo.ParseParam_LoopChoiceRollback(ctrl, tr, tbParam)
+  tbParam[1] = NovaAPI.GetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"))
+  tbParam[2] = NovaAPI.GetDropDownValue(tr:Find("dd_CheckRollOver"):GetComponent("Dropdown"))
+end
+
+function CmdInfo.VisualizedCmd_LoopChoiceEnd(ctrl, tr, param)
+  if param == nil then
+    return {""}
+  end
+  NovaAPI.SetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"), param[1])
+end
+
+function CmdInfo.TbDataToCfgStr_LoopChoiceEnd(ctrl, tbParam)
+  return string.format("  {cmd=\"LoopChoiceEnd\",param={\"%s\"}},", tbParam[1])
+end
+
+function CmdInfo.ParseParam_LoopChoiceEnd(ctrl, tr, tbParam)
   tbParam[1] = NovaAPI.GetInputFieldText(tr:Find("input_GroupId"):GetComponent("InputField"))
 end
 
@@ -2202,36 +2416,43 @@ function CmdInfo.VisualizedCmd_NewCharIntro(ctrl, tr, param)
       nil,
       nil,
       nil,
+      0,
       0
     }
   end
   ctrl:SetAvgCharId(tr, param[1])
   NovaAPI.SetInputFieldText(tr:Find("name_title/input_Name"):GetComponent("InputField"), param[2])
-  NovaAPI.SetInputFieldText(tr:Find("name_title/input_Title"):GetComponent("InputField"), param[3])
+  ctrl:SetInputTalkContent(tr, "name_title/input_Title", param[3])
   ctrl:SetDD(tr, "body_face/dd_Body", ctrl.listBody, ctrl.listBody:IndexOf(param[4]))
   ctrl:SetInputFace(tr, "body_face/input_Face", param[5])
   ctrl:SetInputNum(tr, "custom_data/input_PosX", param[6])
   ctrl:SetInputNum(tr, "custom_data/input_PosY", param[7])
   ctrl:SetInputNum(tr, "custom_data/input_Scale", param[8])
   ctrl:SetDDIndex(tr, "custom_data/dd_Anim", param[9])
+  ctrl:SetDDIndex(tr, "dd_style", param[10] or 0)
 end
 
 function CmdInfo.TbDataToCfgStr_NewCharIntro(ctrl, tbParam)
   local txt2 = Avg_ProcEnquotes(tbParam[2] or "")
   local txt3 = Avg_ProcEnquotes(tbParam[3] or "")
-  return string.format("  {cmd=\"NewCharIntro\",param={\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%s,%s,%s,%s}},", tbParam[1], txt2, txt3, tbParam[4], tbParam[5], tostring(tbParam[6]), tostring(tbParam[7]), tostring(tbParam[8]), tostring(tbParam[9]))
+  if type(tbParam[10]) == "number" then
+    return string.format("  {cmd=\"NewCharIntro\",param={\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%s,%s,%s,%s,%s}},", tbParam[1], txt2, txt3, tbParam[4], tbParam[5], tostring(tbParam[6]), tostring(tbParam[7]), tostring(tbParam[8]), tostring(tbParam[9]), tostring(tbParam[10] or 0))
+  else
+    return string.format("  {cmd=\"NewCharIntro\",param={\"%s\",\"%s\",\"%s\",\"%s\",\"%s\",%s,%s,%s,%s}},", tbParam[1], txt2, txt3, tbParam[4], tbParam[5], tostring(tbParam[6]), tostring(tbParam[7]), tostring(tbParam[8]), tostring(tbParam[9]))
+  end
 end
 
 function CmdInfo.ParseParam_NewCharIntro(ctrl, tr, tbParam)
   tbParam[1] = ctrl:GetAvgCharId(tr)
   tbParam[2] = NovaAPI.GetInputFieldText(tr:Find("name_title/input_Name"):GetComponent("InputField"))
-  tbParam[3] = NovaAPI.GetInputFieldText(tr:Find("name_title/input_Title"):GetComponent("InputField"))
+  tbParam[3] = ctrl:GetInputTalkContent(tr, "name_title/input_Title")
   tbParam[4] = ctrl:GetDD(tr, "body_face/dd_Body")
   tbParam[5] = ctrl:GetInputFace(tr, "body_face/input_Face")
   tbParam[6] = ctrl:GetInputNum(tr, "custom_data/input_PosX")
   tbParam[7] = ctrl:GetInputNum(tr, "custom_data/input_PosY")
   tbParam[8] = ctrl:GetInputNum(tr, "custom_data/input_Scale")
   tbParam[9] = ctrl:GetDDIndex(tr, "custom_data/dd_Anim")
+  tbParam[10] = ctrl:GetDDIndex(tr, "dd_style")
 end
 
 function CmdInfo.VisualizedCmd_SetGroupId(ctrl, tr, param)

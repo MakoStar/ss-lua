@@ -500,11 +500,14 @@ function PlayerGachaData:GetPoolProbDetail(nPoolID)
   local nBTypePkgUpProb = nBTypeProb * gachaStorageConfig.BTypeUpProb / 10000
   local nBTypePkgGuaranteeProb = nBTypeProb * gachaStorageConfig.BTypeGuaranteeProb / 10000
   local nBTypePkgProb = nBTypeProb * (1 - (gachaStorageConfig.BTypeUpProb + gachaStorageConfig.BTypeGuaranteeProb) / 10000)
-  local nCTypePkgProb = 10000 - nATypePkgUpProb - nATypePkgProb - nBTypePkgUpProb - nBTypePkgProb - nBTypePkgGuaranteeProb
+  local nCTypePkgProb = nCTypeProb
   local tbATypeItem = {}
   local tbBTypeItem = {}
   local tbCTypeItem = {}
   local tbATypeUpItem = {}
+  local tbPastUpItems = {}
+  local nPastPkgId = gachaConfig.AHistoryUpTypePKg or 0
+  local nPastWeight = 0
   local tbBTypeUpItem = {}
   local tbBTypeGuaranteeItem = {}
   local nATypeTotalWeight = 0
@@ -515,6 +518,10 @@ function PlayerGachaData:GetPoolProbDetail(nPoolID)
   local nBTypeGuaranteeWeight = 0
   
   local function func_ForEachGachaPkg(mapData)
+    if 0 < nPastPkgId and mapData.PkgId == nPastPkgId and 0 < mapData.Weight then
+      table.insert(tbPastUpItems, mapData)
+      nPastWeight = nPastWeight + mapData.Weight
+    end
     if mapData.PkgId == gachaConfig.ATypePkg then
       table.insert(tbATypeItem, {
         nGoodsId = mapData.GoodsId,
@@ -555,6 +562,23 @@ function PlayerGachaData:GetPoolProbDetail(nPoolID)
   end
   
   ForEachTableLine(DataTable.GachaPkg, func_ForEachGachaPkg)
+  local nPastSSRPercent = 0
+  if 0 < nPastWeight then
+    local nPastRate = (gachaStorageConfig.AHistoryUpTypeProb or 0) / 10000
+    nPastSSRPercent = (10000 - gachaStorageConfig.ATypeUpProb) * nPastRate / 100
+    local nPastPkgProb = nATypePkgProb * nPastRate
+    nATypePkgProb = nATypePkgProb - nPastPkgProb
+    if 0 < nPastPkgProb then
+      for _, mapPkg in ipairs(tbPastUpItems) do
+        local nProb = nPastPkgProb * mapPkg.Weight / nPastWeight / 100
+        table.insert(tbUpItemList, {
+          nGoodsId = mapPkg.GoodsId,
+          nProbValue = nProb,
+          bPastUp = true
+        })
+      end
+    end
+  end
   for _, v in pairs(tbATypeItem) do
     local nProb = v.nWeight / nATypeTotalWeight * nATypePkgProb / 10000 * 100
     table.insert(tbItemList, {
@@ -605,21 +629,26 @@ function PlayerGachaData:GetPoolProbDetail(nPoolID)
       return true
     elseif aItemConfig.Rarity > bItemConfig.Rarity then
       return false
-    elseif aItemConfig.Type == GameEnum.itemType.Char and bItemConfig.Type == GameEnum.itemType.Disc then
-      return true
-    elseif aItemConfig.Type == GameEnum.itemType.Disc and bItemConfig.Type == GameEnum.itemType.Char then
-      return false
     else
-      return aItemConfig.Id < bItemConfig.Id
+      if a.bPastUp ~= b.bPastUp then
+        return not a.bPastUp
+      end
+      if aItemConfig.Type == GameEnum.itemType.Char and bItemConfig.Type == GameEnum.itemType.Disc then
+        return true
+      elseif aItemConfig.Type == GameEnum.itemType.Disc and bItemConfig.Type == GameEnum.itemType.Char then
+        return false
+      else
+        return aItemConfig.Id < bItemConfig.Id
+      end
     end
   end
   
   table.sort(tbUpItemList, sortItem)
   table.sort(tbItemList, sortItem)
-  return tbUpItemList, tbItemList
+  return tbUpItemList, tbItemList, nPastSSRPercent
 end
 
-function PlayerGachaData:SendGachaGuaranteeRewardReq(nId, callback)
+function PlayerGachaData:SendGachaGuaranteeRewardReq(nId, callback, nRewardTid)
   local function GachaCallback(_, mapData)
     self:RecvGuaranteeReward(nId, true)
     
@@ -628,7 +657,7 @@ function PlayerGachaData:SendGachaGuaranteeRewardReq(nId, callback)
     end
   end
   
-  local mapMsgData = {Value = nId}
+  local mapMsgData = {GachaId = nId, Tid = nRewardTid}
   HttpNetHandler.SendMsg(NetMsgId.Id.gacha_guarantee_reward_receive_req, mapMsgData, nil, GachaCallback)
 end
 

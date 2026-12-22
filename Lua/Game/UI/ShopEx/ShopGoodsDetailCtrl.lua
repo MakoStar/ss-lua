@@ -81,7 +81,7 @@ function ShopGoodsDetailCtrl:RefreshInfo(mapData)
     local nStar = 6 - mapCfg.Rarity
     self._mapNode.goDiscStar:SetStar(nStar, nStar)
   end
-  if mapCfg.Type == GameEnum.itemType.Disc or mapCfg.Type == GameEnum.itemType.Char or mapCfg.Type == GameEnum.itemType.CharacterSkin or mapCfg.Stype == GameEnum.itemStype.DormFurniture then
+  if mapCfg.Type == GameEnum.itemType.Disc or mapCfg.Type == GameEnum.itemType.Char or mapCfg.Type == GameEnum.itemType.CharacterSkin or mapCfg.Stype == GameEnum.itemStype.DormFurniture or mapCfg.Stype == GameEnum.itemStype.DormScene then
     self._mapNode.txtHas.gameObject:SetActive(false)
   else
     self._mapNode.txtHas.gameObject:SetActive(true)

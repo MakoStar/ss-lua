@@ -4,13 +4,15 @@ local BtnType = {
   Community = 9,
   Exchange = 10,
   ToolBox = 11,
-  QuestNewbie = 12
+  QuestNewbie = 12,
+  Training = 13
 }
 local BtnList = {
   [1] = BtnType.Community,
   [2] = BtnType.Exchange,
   [3] = BtnType.ToolBox,
-  [4] = BtnType.QuestNewbie
+  [4] = BtnType.QuestNewbie,
+  [5] = BtnType.Training
 }
 local BtnPos = Vector2(117, -52.5)
 MainViewSideCtrl._mapNodeConfig = {
@@ -96,6 +98,11 @@ MainViewSideCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_QuestNewbie"
   },
+  btnTraining = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Training"
+  },
+  img_TrainingIcon = {},
   txtDictionary = {
     sComponentName = "TMP_Text",
     sLanguageId = "Menu_Dictionary"
@@ -133,11 +140,16 @@ MainViewSideCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "MainView_QuestNewbie"
   },
+  txtTraining = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "MainView_Training"
+  },
   redDotFriend = {},
   redDotDictionary = {},
   redDotAchievement = {},
   goLockCraft = {},
-  goLockCheckIn = {}
+  goLockCheckIn = {},
+  goLockTraining = {}
 }
 MainViewSideCtrl._mapEventConfig = {
   SDKNotAvailable = "OnEvent_SDKNotAvailable"
@@ -269,6 +281,8 @@ function MainViewSideCtrl:CheckBtnEnable(nBtnType)
     bEnable = self:CheckToolBoxEnable()
   elseif nBtnType == BtnType.QuestNewbie then
     bEnable = self:CheckQuestNewbieEnable()
+  elseif nBtnType == BtnType.Training then
+    bEnable = self:CheckTrainingEnable()
   end
   return bEnable
 end
@@ -311,6 +325,7 @@ function MainViewSideCtrl:Awake()
   self:InitExchangeCode()
   self:InitToolBox()
   self:InitQuestNewbie()
+  self:InitTraining()
 end
 
 function MainViewSideCtrl:OnEnable()
@@ -472,6 +487,33 @@ function MainViewSideCtrl:OnBtnClick_QuestNewbie()
   end
   
   PlayerData.Base:CheckFunctionBtn(GameEnum.OpenFuncType.QuestNewbie, callback)
+end
+
+function MainViewSideCtrl:OnBtnClick_Training()
+  local bPlayCond = PlayerData.Base:CheckFunctionUnlock(GameEnum.OpenFuncType.Training, true)
+  if not bPlayCond then
+    return
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.TrainingTeamPanel, AllEnum.RegionBossFormationType.Training, 0)
+end
+
+function MainViewSideCtrl:InitTraining()
+  local parent = self:GetBtnNewParent(BtnType.Training)
+  if parent ~= nil then
+    local trainingTra = self._mapNode.btnTraining.transform
+    if trainingTra.parent.gameObject.name ~= parent.gameObject.name then
+      trainingTra:SetParent(parent)
+      trainingTra.anchoredPosition = BtnPos
+    end
+  end
+  local bEnable = self:CheckBtnEnable(BtnType.Training)
+  self._mapNode.img_TrainingIcon:SetActive(bEnable)
+  self._mapNode.goLockTraining:SetActive(not bEnable)
+end
+
+function MainViewSideCtrl:CheckTrainingEnable()
+  local bEnable = PlayerData.Base:CheckFunctionUnlock(GameEnum.OpenFuncType.Training)
+  return bEnable
 end
 
 return MainViewSideCtrl

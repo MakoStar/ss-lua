@@ -2,11 +2,11 @@ local ImportPreselectionCtrl = class("ImportPreselectionCtrl", BaseCtrl)
 ImportPreselectionCtrl._mapNodeConfig = {
   txtWindowTitle = {
     sComponentName = "TMP_Text",
-    sLanguageId = "Potential_Preselection_Import_Title"
+    sLanguageId = "BuildGenerator_Import_Title"
   },
   txtCodeDesc = {
     sComponentName = "TMP_Text",
-    sLanguageId = "Potential_Preselection_Import_Input"
+    sLanguageId = "BuildGenerator_Import_Input"
   },
   input = {
     sComponentName = "TMP_InputField",
@@ -56,6 +56,7 @@ function ImportPreselectionCtrl:Awake()
   local tbParam = self:GetPanelParam()
   if type(tbParam) == "table" then
     self.callback = tbParam[1]
+    self.bNeedHint = tbParam[2]
   end
   self:Refresh()
   self:PlayInAni()
@@ -82,10 +83,28 @@ end
 
 function ImportPreselectionCtrl:OnBtnClick_Confirm(btn)
   local sCode = NovaAPI.GetTMPInputFieldText(self._mapNode.input)
-  if self.callback ~= nil and type(self.callback == "function") then
-    self.callback(sCode)
+  
+  local function confirmCallback()
+    if self.callback ~= nil and type(self.callback) == "function" then
+      self.callback(sCode)
+    end
+    self:ClosePanel()
   end
-  self:ClosePanel()
+  
+  if sCode == "" or sCode == nil then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_EmptyCode"))
+    return
+  end
+  if self.bNeedHint == true then
+    local msg = {
+      nType = AllEnum.MessageBox.Confirm,
+      sContent = ConfigTable.GetUIText("BuildGenerator_ImportTips"),
+      callbackConfirm = confirmCallback
+    }
+    EventManager.Hit(EventId.OpenMessageBox, msg)
+  else
+    confirmCallback()
+  end
 end
 
 return ImportPreselectionCtrl

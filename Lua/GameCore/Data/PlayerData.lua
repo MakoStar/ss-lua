@@ -192,6 +192,9 @@ function PlayerData.Init()
   local GuideMissionData = require("GameCore.Data.DataClass.GuideMissionData")
   PlayerData.GuideMission = GuideMissionData.new()
   PlayerData.GuideMission:Init()
+  local TrainingData = require("GameCore.Data.DataClass.PlayerTrainingData")
+  PlayerData.Training = TrainingData.new()
+  PlayerData.Training:Init()
   local EventReminderData = require("GameCore.Data.DataClass.EventReminderData")
   PlayerData.EventReminder = EventReminderData.new()
   PlayerData.EventReminder:Init()
@@ -273,6 +276,9 @@ function PlayerData.UnInit()
   PlayerData.GuideMission = nil
   PlayerData.Reengagement:UnInit()
   PlayerData.Reengagement = nil
+  PlayerData.TutorialData = nil
+  PlayerData.Training = nil
+  PlayerData.EventReminder = nil
 end
 
 return PlayerData

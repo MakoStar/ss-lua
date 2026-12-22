@@ -38,6 +38,7 @@ StarTowerFastBattleOptionCtrl._mapEventConfig = {
   RefreshStarTowerCoin = "OnEvent_RefreshStarTowerCoin",
   GamepadUIChange = "OnEvent_GamepadUIChange",
   GamepadUIReopen = "OnEvent_Reopen",
+  EventHandleOver = "OnEvent_EventHandleOver",
   StarTowerAutoPreviewShopOption = "OnEvent_AutoPreviewShopOption",
   StarTowerAutoExecuteShopOption = "OnEvent_AutoExecuteShopOption",
   StarTowerAutoDecisionStateChanged = "OnEvent_AutoDecisionStateChanged",
@@ -76,6 +77,10 @@ function StarTowerFastBattleOptionCtrl:OnEnable()
     coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
     self:Refresh()
     self._mapNode.rtSelectOption:SetActive(true)
+    local animator = self._mapNode.rtSelectOption:GetComponent("Animator")
+    StarTowerSettingGate.Transition(self, NovaAPI.GetAnimClipLength(animator, {
+      "StarTowerFastBattleOptionPanel_in"
+    }))
     if self._panel.bAutoDisplay then
       EventManager.Hit("StarTowerFastBattleOptionReady")
     end
@@ -90,6 +95,7 @@ function StarTowerFastBattleOptionCtrl:OnEnable()
 end
 
 function StarTowerFastBattleOptionCtrl:OnDisable()
+  self._nEventReadySerial = nil
   StarTowerSettingGate.Clear(self)
   GamepadUIManager.DisableGamepadUI("StarTowerFastBattleOptionCtrl")
   local closeCallback = self.closeCallBack
@@ -284,17 +290,45 @@ function StarTowerFastBattleOptionCtrl:OnEvent_GamepadUIChange(sName, nBeforeTyp
   end
 end
 
+function StarTowerFastBattleOptionCtrl:IsOptionInFocus()
+  return GamepadUIManager.GetCurUIName() == "StarTowerFastBattleOptionCtrl" and self._mapNode.trRoot.gameObject.activeInHierarchy
+end
+
+function StarTowerFastBattleOptionCtrl:ScheduleEventReady()
+  local nSerial = StarTowerSettingGate.Begin()
+  self._nEventReadySerial = nSerial
+  cs_coroutine.start(function()
+    coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+    if self._nEventReadySerial ~= nSerial then
+      return
+    end
+    self._nEventReadySerial = nil
+    if self:IsOptionInFocus() then
+      StarTowerSettingGate.Ready(self, nSerial)
+    end
+  end)
+end
+
+function StarTowerFastBattleOptionCtrl:OnEvent_EventHandleOver()
+  if self:IsOptionInFocus() then
+    self:ScheduleEventReady()
+  end
+end
+
 function StarTowerFastBattleOptionCtrl:OnEvent_Reopen(sName)
   if sName ~= "StarTowerFastBattleOptionCtrl" then
     return
   end
-  local nSettingSerial = StarTowerSettingGate.Begin()
   self._mapNode.goBlur.gameObject:SetActive(true)
   self._mapNode.trRoot.gameObject:SetActive(true)
   local nSelect = self.nSelectIdx ~= 0 and self.nSelectIdx or 3
   GamepadUIManager.SetSelectedUI(self._mapNode.btnChoose[nSelect].gameObject)
   self:SelectChoose()
-  StarTowerSettingGate.ReadyAfter(self, nSettingSerial, 1)
+  if self._nEventReadySerial ~= nil then
+    self:ScheduleEventReady()
+  else
+    StarTowerSettingGate.ReadyAfterReopen(self, 1)
+  end
 end
 
 function StarTowerFastBattleOptionCtrl:SelectChoose()

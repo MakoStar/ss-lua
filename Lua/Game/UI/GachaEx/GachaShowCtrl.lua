@@ -71,6 +71,13 @@ GachaShowCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Gacha_GiveItemTitle"
   },
+  rtItemTips3 = {},
+  imgItemIcon3 = {sComponentName = "Image"},
+  TMP_ItemCount3 = {sComponentName = "TMP_Text"},
+  TMP_ItemTitle3 = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "GachaItemTIpsTitle"
+  },
   imgTitleRare = {sComponentName = "Image"},
   imgTitleBg = {sComponentName = "Image"},
   imgRareIcon = {sComponentName = "Image"},
@@ -255,6 +262,15 @@ function GachaShowCtrl:ShowItem(mapItem)
     end
   else
     self._mapNode.rtItemTips2:SetActive(false)
+  end
+  local mapToken = mapItem.tokenPerDraw
+  local mapTokenCfg = mapToken and ConfigTable.GetData_Item(mapToken.Tid)
+  self._mapNode.rtItemTips3:SetActive(mapTokenCfg ~= nil and 0 < mapToken.Qty)
+  if mapTokenCfg then
+    self:SetPngSprite(self._mapNode.imgItemIcon3, mapTokenCfg.Icon)
+    NovaAPI.SetTMPText(self._mapNode.TMP_ItemCount3, string.format("×%d", mapToken.Qty))
+  elseif mapToken then
+    printError("ItemDataMissing:" .. mapToken.Tid)
   end
   if self.bChar or mapItemCfgData.Rarity == GameEnum.itemRarity.SSR then
     WwiseManger.Instance:SetState("recruit_rarity", "SSR")

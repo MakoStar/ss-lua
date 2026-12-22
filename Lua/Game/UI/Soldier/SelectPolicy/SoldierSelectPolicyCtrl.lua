@@ -65,7 +65,7 @@ function SoldierSelectPolicyCtrl:RefreshContent()
   if self.levelData == nil then
     return
   end
-  self.tbCardList, self.nReRollCount = self.levelData:GetSelectCardData()
+  self.tbCardList, self.nReRollCount, self.tbReRoll = self.levelData:GetSelectCardData()
   for k, v in ipairs(self._mapNode.goPolicyItem) do
     v.gameObject:SetActive(self.tbCardList[k] ~= nil)
     if self.tbCardList[k] ~= nil then

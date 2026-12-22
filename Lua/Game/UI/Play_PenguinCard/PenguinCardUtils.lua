@@ -52,8 +52,23 @@ function PenguinCardUtils.CheckTriggerLimit(nTriggerLimit, tbTriggerLimitParam, 
   return true
 end
 
-function PenguinCardUtils.CheckTriggerAble(nTriggerType, tbTriggerParam, nTriggerProbability, mapTriggerSource, nEffectType)
-  local randomValue = math.random(0, 100)
+function PenguinCardUtils.CheckAuraProbability(mapEffect, nRoll)
+  return nRoll ~= nil and mapEffect.nTriggerPhase == GameEnum.PenguinCardTriggerPhase.Aura and nRoll <= mapEffect.nTriggerProbability
+end
+
+function PenguinCardUtils.CheckTriggerAble(mapEffect, mapTriggerSource, mapAuraResult, nAuraId)
+  local nTriggerType = mapEffect.nTriggerType
+  local tbTriggerParam = mapEffect.tbTriggerParam
+  local nEffectType = mapEffect.nEffectType
+  local bPassProbability
+  if mapEffect.nTriggerPhase == GameEnum.PenguinCardTriggerPhase.Aura then
+    if mapAuraResult[nAuraId] == nil then
+      mapAuraResult[nAuraId] = math.random(1, 100)
+    end
+    bPassProbability = PenguinCardUtils.CheckAuraProbability(mapEffect, mapAuraResult[nAuraId])
+  else
+    bPassProbability = math.random(0, 100) <= mapEffect.nTriggerProbability
+  end
   local bAble = false
   if nTriggerType == GameEnum.PenguinCardTriggerType.None then
     bAble = true
@@ -95,7 +110,7 @@ function PenguinCardUtils.CheckTriggerAble(nTriggerType, tbTriggerParam, nTrigge
       if nEffectType == GameEnum.PenguinCardEffectType.ReplaceBaseCard then
         if mapTriggerSource.BaseCard.bReplaced == true then
           return false
-        elseif bAble and nTriggerProbability >= randomValue then
+        elseif bAble and bPassProbability then
           mapTriggerSource.BaseCard.bReplaced = true
         end
       end
@@ -116,7 +131,7 @@ function PenguinCardUtils.CheckTriggerAble(nTriggerType, tbTriggerParam, nTrigge
       end
     end
   end
-  return bAble and nTriggerProbability >= randomValue
+  return bAble and bPassProbability
 end
 
 function PenguinCardUtils.CheckGrowthLayer(nGrowthTriggerType, tbGrowthTriggerParam, mapTriggerSource)

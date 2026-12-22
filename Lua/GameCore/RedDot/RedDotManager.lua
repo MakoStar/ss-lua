@@ -68,7 +68,17 @@ function RedDotManager.UnRegisterNode(sKey, param, objGo)
 end
 
 function RedDotManager.OnEvent_UnRegisterRedDot(_, sKey, paramJson, objGo)
+  local bOk, sErr = xpcall(RedDotManager._DoUnRegisterRedDot, debug.traceback, sKey, paramJson, objGo)
+  if not bOk then
+    printError(string.format("[RedDot] 销毁注销失败 key = %s, paramJson = %s\n%s", tostring(sKey), tostring(paramJson), tostring(sErr)))
+  end
+end
+
+function RedDotManager._DoUnRegisterRedDot(sKey, paramJson, objGo)
   local tbParam = decodeJson(paramJson)
+  if type(tbParam) ~= "table" then
+    tbParam = {}
+  end
   local param
   if tbParam.sParam == nil then
     param = tbParam
@@ -156,6 +166,10 @@ function RedDotManager.GetNodeKey(sKey, param)
     else
       sNodeKey = sKey
       for _, v in ipairs(param) do
+        local sType = type(v)
+        if sType ~= "string" and sType ~= "number" then
+          break
+        end
         sNodeKey = string.gsub(sNodeKey, "<param>", v, 1)
       end
     end

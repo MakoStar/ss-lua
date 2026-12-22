@@ -1,6 +1,5 @@
 local WeeklyCopiesCtrl = class("WeeklyCopiesCtrl", BaseCtrl)
 local WwiseAudioMgr = CS.WwiseAudioManager.Instance
-local bRaidOpen = false
 WeeklyCopiesCtrl._mapNodeConfig = {
   TopBar = {
     sNodeName = "TopBarPanel",
@@ -14,6 +13,9 @@ WeeklyCopiesCtrl._mapNodeConfig = {
     sComponentName = "Animator"
   },
   mGrid = {sNodeName = "mGrid", sComponentName = "GameObject"},
+  MonsterList = {
+    sComponentName = "LoopScrollView"
+  },
   mListContent = {
     sNodeName = "mListContent",
     sComponentName = "Transform"
@@ -169,7 +171,6 @@ WeeklyCopiesCtrl._mapEventConfig = {
 WeeklyCopiesCtrl._mapRedDotConfig = {}
 
 function WeeklyCopiesCtrl:Awake()
-  self._mapNode.btnRaid.gameObject:SetActive(false)
   self.curSelectBossType = nil
   self.curSelectBossLevelData = nil
   self.tbReward = nil
@@ -187,8 +188,9 @@ end
 function WeeklyCopiesCtrl:OnEnable()
   self.initSelTypeId = 0
   local tbParams = self:GetPanelParam()
-  if type(tbParams) == "table" and tbParams[1] ~= nil then
-    self.initSelTypeId = tbParams[1]
+  local nJumpBossId = tbParams and tbParams[1]
+  if nJumpBossId ~= nil then
+    self.initSelTypeId = nJumpBossId
   elseif self.curSelectBossType ~= nil then
     self.initSelTypeId = self.curSelectBossType.Id
   end
@@ -271,6 +273,25 @@ function WeeklyCopiesCtrl:OnEnable()
   end
   self.curSelectBossType = mList[initSelIndex]
   self:RefreshSelectMonster(initSelIndex - 1)
+  if nJumpBossId == self.curSelectBossType.Id then
+    self:ScrollToMonster(initSelIndex - 1)
+  end
+end
+
+function WeeklyCopiesCtrl:ScrollToMonster(nIndex)
+  local objList = self._mapNode.MonsterList
+  local trContent = self._mapNode.mListContent
+  CS.UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(trContent)
+  local nViewHeight = objList.viewport.rect.height
+  local nScrollRange = trContent.rect.height - nViewHeight
+  if nScrollRange <= 0 then
+    return
+  end
+  local trGrid = trContent:GetChild(nIndex)
+  local nCenterY = -trGrid.anchoredPosition.y - trGrid.rect.center.y
+  local nOffset = math.max(0, math.min(nCenterY - nViewHeight / 2, nScrollRange))
+  objList:StopMovement()
+  objList:SetScrollPos(1 - nOffset / nScrollRange)
 end
 
 function WeeklyCopiesCtrl:RefreshTicket()
@@ -449,7 +470,7 @@ function WeeklyCopiesCtrl:RefreshDiffToggleShow(selIndex, playAni)
     NovaAPI.SetTMPText(self._mapNode.txtLevelLimit, orderedFormat(ConfigTable.GetUIText("WeeklyBoss_LevelLimit"), self.curSelectBossLevelData.NeedWorldClass))
   end
   local cacheLevelData = PlayerData.RogueBoss:GetCacheWeeklyBossMsg(self.curSelectBossLevelData.Id)
-  self._mapNode.btnRaid.gameObject:SetActive(bRaidOpen and go and cacheLevelData ~= nil)
+  self._mapNode.btnRaid.gameObject:SetActive(go and cacheLevelData ~= nil)
   if cacheLevelData == nil then
     NovaAPI.SetTMPText(self._mapNode.txtThroughTime, ConfigTable.GetUIText("WeeklyBoss_ThroughTimeNoData"))
   else
@@ -589,7 +610,7 @@ function WeeklyCopiesCtrl:OnClickBtnCrusade()
 end
 
 function WeeklyCopiesCtrl:OnClickBtnRaid()
-  if not bRaidOpen or self.curSelectBossLevelData == nil then
+  if self.curSelectBossLevelData == nil then
     return
   end
   local nTicketCount = PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.RogueHardCoreTick)

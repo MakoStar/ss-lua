@@ -112,7 +112,7 @@ end
 
 function ui_handler(obj, method, uiComponent, nIndex)
   return function(...)
-    if NovaAPI.IsEditorPlatform() == true then
+    if NovaAPI.IsEditorPlatform() == true and uiComponent ~= nil and IsNull(uiComponent) == false then
       NovaAPI.PrintUICallbackSrc(uiComponent.transform)
     end
     if type(nIndex) == "number" then

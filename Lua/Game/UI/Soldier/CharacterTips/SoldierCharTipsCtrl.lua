@@ -2,6 +2,7 @@ local CommonTipsBaseCtrl = require("Game.UI.CommonTipsEx.CommonTipsBaseCtrl")
 local SoldierAttrData = require("GameCore.Data.DataClass.Soldier.SoldierAttrData")
 local LayoutRebuilder = CS.UnityEngine.UI.LayoutRebuilder
 local SoldierCharTipsCtrl = class("SoldierCharTipsCtrl", CommonTipsBaseCtrl)
+local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
 SoldierCharTipsCtrl._mapNodeConfig = {
   btnCloseTips = {
     sComponentName = "UIButton",
@@ -11,7 +12,7 @@ SoldierCharTipsCtrl._mapNodeConfig = {
     sComponentName = "RectTransform"
   },
   safeAreaRoot = {
-    sNodeName = "----SafeAreaRoot----",
+    sNodeName = "----CharTipsSafeArea----",
     sComponentName = "RectTransform"
   },
   btnCloseWordTip = {
@@ -43,12 +44,12 @@ SoldierCharTipsCtrl._mapNodeConfig = {
   goStar = {sNodeName = "Star", nCount = 5},
   goPartnerRootLayout = {sComponentName = "Transform"},
   goPartnerItem = {sComponentName = "Transform"},
-  imgHpBar = {
+  width_HpFill = {
     sComponentName = "RectTransform"
   },
   imgHpFill = {sComponentName = "Image"},
   txtHp = {sComponentName = "TMP_Text"},
-  imgEnergyBar = {
+  width_EnergyFill = {
     sComponentName = "RectTransform"
   },
   imgEnergyFill = {sComponentName = "Image"},
@@ -119,15 +120,45 @@ SoldierCharTipsCtrl._mapNodeConfig = {
   trSkillDetail = {sComponentName = "Transform"},
   trPontentialDetail = {sComponentName = "Transform"},
   trPartnerDetail = {sComponentName = "Transform"},
-  imgBG = {sNodeName = "----BG----", sComponentName = "Image"}
+  trRecEquipList = {sComponentName = "Transform"},
+  imgBG = {sNodeName = "----BG----", sComponentName = "Image"},
+  canvasCharTips = {
+    sNodeName = "----CharTipsSafeArea----",
+    sComponentName = "CanvasGroup"
+  },
+  goEquipRoot = {},
+  ObjRecommend = {
+    sNodeName = "btnRecommend"
+  },
+  btnRecommend = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_ShowRecommendPanel"
+  },
+  txt_Recommend = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Soldier_CharTips_Recommend"
+  },
+  item_Drag = {
+    nCount = 3,
+    sComponentName = "UIDrag",
+    callback = "OnUIDrag_Drag"
+  },
+  bt_item = {
+    nCount = 3,
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  },
+  obj_Empty = {nCount = 3}
 }
 SoldierCharTipsCtrl._mapEventConfig = {
   OnSetTipsPosition = "OnEvent_SetTipsPosition",
-  SoldierCharTips_ShowBg = "OnEvent_ShowBg"
+  SoldierCharTips_ShowBg = "OnEvent_ShowBg",
+  SoldierCharTips_RequestClose = "OnEvent_RequestClose",
+  SoldierBattleEquipmentChanged = "OnEvent_BattleEquipmentChanged"
 }
 SoldierCharTipsCtrl._mapRedDotConfig = {}
 SoldierCharTipsCtrl.minTipHeight = 59.13
 SoldierCharTipsCtrl.maxTipHeight = 896
+SoldierCharTipsCtrl.nMinBgHeight = 903
 local iconPath = "Icon/SoldierOtherIcon/"
 local iconPartnerPath = "Icon/SoldierPartner/"
 local ImgChessRarity = {
@@ -149,31 +180,84 @@ function SoldierCharTipsCtrl:Awake()
   self._tbPartnerItems = {}
   self._tbPropertyItems = {}
   self._tbPotentialItems = {}
-  local tbParam = self:GetPanelParam()
-  if type(tbParam) == "table" then
-    self.rtTarget = tbParam[1]
-    self.tbData = tbParam[2]
-    self.tbDeployedChess = tbParam[3] or {}
-    self.tbPartner = tbParam[4] or {}
-    self.tbCurAttr = tbParam[5] or {}
-    self.bAddCharGrowth = tbParam[6]
+  self.bEmbedded = self._panel == nil or self._panel._nPanelId ~= PanelId.SoldierCharCardTips
+  if not self.bEmbedded then
+    local tbParam = self:GetPanelParam()
+    if type(tbParam) == "table" then
+      self.rtTarget = tbParam[1]
+      self.tbData = tbParam[2]
+      self.tbDeployedChess = tbParam[3] or {}
+      self.tbPartner = tbParam[4] or {}
+      self.tbCurAttr = tbParam[5] or {}
+      self.bAddCharGrowth = tbParam[6]
+      self.tbCurEquip = tbParam[7] or {}
+      self.mapSpecialItems = tbParam[8]
+      self.tbServerBuff = tbParam[9]
+    end
+  end
+  self:_SetEquipDragEnable(self.bEmbedded)
+end
+
+function SoldierCharTipsCtrl:_SetEquipDragEnable(bEnable)
+  if type(self._mapNode.item_Drag) ~= "table" then
+    return
+  end
+  for _, uiDrag in ipairs(self._mapNode.item_Drag) do
+    if uiDrag ~= nil then
+      NovaAPI.SetComponentEnable(uiDrag, bEnable == true)
+    end
+  end
+end
+
+function SoldierCharTipsCtrl:Show(rtTarget, tbData, tbDeployed, tbPartner, tbCurAttr, bAddCharGrowth, tbCurEquip)
+  if tbData == nil then
+    return
+  end
+  self.rtTarget = rtTarget
+  self.tbData = tbData
+  self.tbDeployedChess = tbDeployed or {}
+  self.tbPartner = tbPartner or {}
+  self.tbCurAttr = tbCurAttr or {}
+  self.bAddCharGrowth = bAddCharGrowth
+  self.tbCurEquip = type(tbCurEquip) == "table" and tbCurEquip or {}
+  if self.gameObject == nil then
+    return
+  end
+  if self.gameObject.activeSelf then
+    self:OnDisable()
+  else
+    self.gameObject:SetActive(true)
+  end
+  self:OnEnable()
+end
+
+function SoldierCharTipsCtrl:Hide()
+  if self.gameObject ~= nil and self.gameObject.activeSelf then
+    self.gameObject:SetActive(false)
+  end
+  if GamepadUIManager.GetInputState() then
+    GamepadUIManager.DisableGamepadUI("SoldierCharTipsCtrl")
   end
 end
 
 function SoldierCharTipsCtrl:OnEnable()
   self._mapNode.btnCloseWordTip.gameObject:SetActive(false)
   self._mapNode.imgWordTipBg:SetActive(false)
-  if self._mapNode.btnShortcutClose ~= nil then
-    self:EnableGamepadUI(self._mapNode.btnShortcutClose, true)
+  if GamepadUIManager.GetInputState() then
+    GamepadUIManager.EnableGamepadUI("SoldierCharTipsCtrl", self:GetGamepadUINode(), nil, true)
+  end
+  if self.tbData == nil then
+    return
   end
   self.nId = self.tbData.nId
   if self.nId ~= nil then
     self:Refresh(self.nId, self.tbData)
   end
   if self.rtTarget ~= nil and self._mapNode.rtContent ~= nil and self._mapNode.safeAreaRoot ~= nil then
+    NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasCharTips, 0)
+    
     local function wait()
       coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-      
       coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
       if self._mapNode == nil then
         return
@@ -188,12 +272,7 @@ function SoldierCharTipsCtrl:OnEnable()
         NovaAPI.SetScrollRectVertical(self._mapNode.ScrollView, false)
       end
       self._mapNode.srDesc.sizeDelta = Vector2(self._mapNode.srDesc.sizeDelta.x, nContentHeight)
-      local nBaseInfoHeight = 0
-      if self._mapNode.goBaseInfo ~= nil then
-        LayoutRebuilder.ForceRebuildLayoutImmediate(self._mapNode.goBaseInfo)
-        nBaseInfoHeight = self._mapNode.goBaseInfo.rect.height
-      end
-      self._mapNode.imgTipsBg.sizeDelta = Vector2(self._mapNode.imgTipsBg.sizeDelta.x, nContentHeight + nBaseInfoHeight)
+      self._mapNode.imgTipsBg.sizeDelta = Vector2(self._mapNode.imgTipsBg.sizeDelta.x, self.nMinBgHeight)
       self._mapNode.srDesc.gameObject:SetActive(false)
       self:SetTipsPosition(self.rtTarget, self._mapNode.rtContent, self._mapNode.safeAreaRoot)
       self._mapNode.srDesc.gameObject:SetActive(true)
@@ -201,7 +280,9 @@ function SoldierCharTipsCtrl:OnEnable()
         self._mapNode.trSkillDetail.position = self._mapNode.imgTipsBg.position
         self._mapNode.trPontentialDetail.position = self._mapNode.imgTipsBg.position
         self._mapNode.trPartnerDetail.position = self._mapNode.imgTipsBg.position
+        self._mapNode.trRecEquipList.position = self._mapNode.imgTipsBg.position
       end
+      NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasCharTips, 1)
     end
     
     cs_coroutine.start(wait)
@@ -209,7 +290,10 @@ function SoldierCharTipsCtrl:OnEnable()
 end
 
 function SoldierCharTipsCtrl:OnDisable()
-  self:DisableGamepadUI()
+  self:_CancelEquipDrag()
+  if GamepadUIManager.GetInputState() then
+    GamepadUIManager.DisableGamepadUI("SoldierCharTipsCtrl")
+  end
   self:_ClearPartnerTags()
   self:_ClearPropertyItems()
   self:_ClearPotentialItems()
@@ -232,9 +316,11 @@ function SoldierCharTipsCtrl:Refresh(nId, tbData)
   self:_SetPotentials(mapCfg)
   self:_RefreshTabSelect(self.bChosenFont)
   self:_SetSkills(mapCfg, self.bChosenFont)
+  self:_SetEquip()
 end
 
 function SoldierCharTipsCtrl:_SetPotentials(mapCfg)
+  self:_ClearPotentialItems()
   self._mapNode.goPotentialItem.gameObject:SetActive(false)
   local tbList = {}
   for nStar = 1, 4 do
@@ -259,8 +345,8 @@ function SoldierCharTipsCtrl:_SetPotentials(mapCfg)
       if nStar < tbItem.nStar then
         objCtrl:SetItemLockData(tbItem.nId, tbItem.nStar)
       end
-      self._tbPotentialItems[#self._tbPotentialItems + 1] = objCtrl
     end
+    self._tbPotentialItems[#self._tbPotentialItems + 1] = {goItem = goItem, objCtrl = objCtrl}
     local btnItem = goItem:GetComponent("UIButton")
     if btnItem ~= nil then
       btnItem.onClick:RemoveAllListeners()
@@ -306,8 +392,13 @@ end
 
 function SoldierCharTipsCtrl:_ClearPotentialItems()
   if type(self._tbPotentialItems) == "table" then
-    for _, objCtrl in ipairs(self._tbPotentialItems) do
-      self:UnbindCtrlByNode(objCtrl)
+    for _, tbRec in ipairs(self._tbPotentialItems) do
+      if tbRec.objCtrl ~= nil then
+        self:UnbindCtrlByNode(tbRec.objCtrl)
+      end
+      if tbRec.goItem ~= nil and tbRec.goItem:IsNull() == false then
+        destroy(tbRec.goItem.gameObject)
+      end
     end
   end
   self._tbPotentialItems = {}
@@ -343,11 +434,205 @@ local function _TransValueFormat(nValue, bPercent, nFormat)
   return FormatEffectValue(nValue, bPercent, nFormat)
 end
 
+function SoldierCharTipsCtrl:_SetEquip()
+  local bShowEquipRoot = false
+  local soldierLevelData = PlayerData.SoldierData:GetCurLevelData()
+  if soldierLevelData ~= nil then
+    bShowEquipRoot = soldierLevelData:CheckEquipmentUnlock()
+  else
+    bShowEquipRoot = PlayerData.SoldierData:CheckEquipSystemUnlock()
+  end
+  self._mapNode.goEquipRoot.gameObject:SetActive(bShowEquipRoot)
+  self:RefreshCurEquips(self.tbCurEquip)
+  self._tbRecommendEquipIds = PlayerData.SoldierData:GetCharRecommendEquipList(self.nId)
+  local bHasRecommend = self._tbRecommendEquipIds ~= nil and #self._tbRecommendEquipIds > 0
+  if self._mapNode.ObjRecommend ~= nil then
+    self._mapNode.ObjRecommend.gameObject:SetActive(bHasRecommend)
+  end
+end
+
+function SoldierCharTipsCtrl:OnEvent_BattleEquipmentChanged(nChessUid)
+  if self.bEmbedded or self.tbData == nil or self.tbData.nBattleChessUid ~= nChessUid then
+    return
+  end
+  local levelData = PlayerData.SoldierData:GetCurLevelData()
+  if levelData ~= nil then
+    self:RefreshCurEquips(levelData:GetBattleChessEquips(nChessUid))
+  end
+end
+
+function SoldierCharTipsCtrl:RefreshCurEquips(tbCurEquip)
+  if type(tbCurEquip) ~= "table" then
+    tbCurEquip = {}
+  end
+  self.tbCurEquip = tbCurEquip
+  if type(self._mapNode.bt_item) ~= "table" then
+    return
+  end
+  local nSlotCount = #self._mapNode.bt_item
+  local mapBySlot = {}
+  for _, tbData in ipairs(tbCurEquip) do
+    if type(tbData) == "table" then
+      local nSlot = tbData.nSlot
+      if type(nSlot) ~= "number" or nSlot < 1 or nSlotCount < nSlot then
+        printWarn("[SoldierCharTipsCtrl] 装备 nSlot 非法或超槽位数，忽略：nTid=" .. tostring(tbData.nTid) .. "，nSlot=" .. tostring(nSlot) .. "，槽位数=" .. tostring(nSlotCount))
+      else
+        if mapBySlot[nSlot] ~= nil then
+          printWarn("[SoldierCharTipsCtrl] 同一 nSlot 出现多条装备数据，后者覆盖前者：nSlot=" .. tostring(nSlot))
+        end
+        mapBySlot[nSlot] = tbData
+      end
+    end
+  end
+  self._mapEquipBySlot = mapBySlot
+  for nSlot = 1, nSlotCount do
+    local objItem = self._mapNode.bt_item[nSlot]
+    local tbData = mapBySlot[nSlot]
+    local bHasEquip = type(tbData) == "table" and tbData.nTid ~= nil and tbData.nTid ~= 0
+    self:_SetEquipSlotEmpty(objItem, nSlot, not bHasEquip)
+    if bHasEquip and objItem ~= nil then
+      objItem:SetEquipItem(tbData.nTid, tbData.nLayer, function()
+        self:OnBtnClick_CurEquip(tbData)
+      end)
+    elseif objItem ~= nil then
+      objItem:ClearClick()
+    end
+  end
+end
+
+function SoldierCharTipsCtrl:_SetEquipSlotEmpty(objItem, nSlot, bEmpty)
+  if objItem == nil or objItem.gameObject == nil then
+    return
+  end
+  self._mapNode.obj_Empty[nSlot].gameObject:SetActive(bEmpty)
+  objItem.gameObject:SetActive(not bEmpty)
+end
+
+function SoldierCharTipsCtrl:OnUIDrag_Drag(mDrag, nIndex)
+  local nEventType = mDrag.DragEventType
+  if nEventType == AllEnum.UIDragType.DragStart then
+    local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+    if curLevelData ~= nil and curLevelData:CheckSandTableDisable() then
+      EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_Sandtable_TemporaryReturn_Tips"))
+      return
+    end
+    local tbDragInfo = self:_BuildEquipDragInfo(nIndex)
+    if tbDragInfo == nil then
+      return
+    end
+    self._nDragIndex = nIndex
+    self:_SetDragHidden(true)
+    EventManager.Hit("SoldierItemDragStart", self:GetItemBtnInstanceId(nIndex), tbDragInfo, mDrag.EventData.position)
+  elseif nEventType == AllEnum.UIDragType.Drag then
+    if self._nDragIndex ~= nIndex then
+      return
+    end
+    EventManager.Hit("SoldierItemDragging", self:GetItemBtnInstanceId(nIndex), self:_GetDragPointerInsId(mDrag), mDrag.EventData.position)
+  elseif nEventType == AllEnum.UIDragType.DragEnd then
+    if self._nDragIndex ~= nIndex then
+      return
+    end
+    local nPointerInsId = self:_GetDragPointerInsId(mDrag)
+    self._nDragIndex = nil
+    self:_SetDragHidden(false)
+    EventManager.Hit("SoldierItemDragEnd", self:GetItemBtnInstanceId(nIndex), nPointerInsId)
+    self:OnEvent_RequestClose()
+  end
+end
+
+function SoldierCharTipsCtrl:GetItemBtnInstanceId(nIndex)
+  local objItem = type(self._mapNode.bt_item) == "table" and self._mapNode.bt_item[nIndex] or nil
+  if objItem == nil or objItem.gameObject == nil then
+    return 0
+  end
+  return objItem.gameObject:GetInstanceID()
+end
+
+function SoldierCharTipsCtrl:_GetDragPointerInsId(mDrag)
+  local eventData = mDrag.EventData
+  if eventData == nil then
+    return 0
+  end
+  local pointerObj = eventData.pointerCurrentRaycast
+  if pointerObj ~= nil and pointerObj.gameObject ~= nil then
+    return pointerObj.gameObject:GetInstanceID()
+  end
+  return 0
+end
+
+function SoldierCharTipsCtrl:_BuildEquipDragInfo(nIndex)
+  if not self.bEmbedded then
+    return nil
+  end
+  local tbData = type(self._mapEquipBySlot) == "table" and self._mapEquipBySlot[nIndex] or nil
+  if type(tbData) ~= "table" or tbData.nTid == nil or tbData.nTid == 0 then
+    return nil
+  end
+  local nChessUid = tbData.nChessUid
+  if tbData.nUid == nil or tbData.nUid == 0 or nChessUid == nil or nChessUid == 0 then
+    printWarn("[SoldierCharTipsCtrl] 装备拖拽数据不全，取消拖拽：nSlot=" .. tostring(nIndex) .. "，装备nTid=" .. tostring(tbData.nTid) .. "，装备nUid=" .. tostring(tbData.nUid) .. "，棋子nUid=" .. tostring(nChessUid))
+    return nil
+  end
+  return {
+    nTid = tbData.nTid,
+    nUid = tbData.nUid,
+    nLayer = tbData.nLayer or 0,
+    nSourceChessUid = nChessUid,
+    nSourceSlot = tbData.nSlot or nIndex,
+    nDragType = AllEnum.SoldierDragItemType.Equip
+  }
+end
+
+function SoldierCharTipsCtrl:_SetDragHidden(bHide)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.canvasCharTips, bHide and 0 or 1)
+  self._mapNode.canvasCharTips.blocksRaycasts = not bHide
+end
+
+function SoldierCharTipsCtrl:_CancelEquipDrag()
+  if self._nDragIndex == nil then
+    return
+  end
+  local nIndex = self._nDragIndex
+  self._nDragIndex = nil
+  self:_SetDragHidden(false)
+  EventManager.Hit("SoldierItemDragEnd", self:GetItemBtnInstanceId(nIndex), 0)
+end
+
+function SoldierCharTipsCtrl:OnBtnClick_CurEquip(tbInfo)
+  if type(tbInfo) ~= "table" or tbInfo.nTid == nil or tbInfo.nTid == 0 then
+    return
+  end
+  local bCommonEquip = PlayerData.SoldierData:IsCommonEquipType(tbInfo.nTid)
+  local trEquipPos = self._mapNode.bt_item[tbInfo.nSlot].gameObject.transform
+  if bCommonEquip == true then
+    local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+    local bPreview = curLevelData ~= nil and curLevelData:CheckSandTableDisable()
+    if self.bEmbedded and not bPreview then
+      EventManager.Hit("SoldierEquipExpandForge_Request", tbInfo)
+    else
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierBasicPropsTipsPanel, trEquipPos, tbInfo.nTid)
+    end
+  else
+    local nBattleChessUid = self.tbData and self.tbData.nBattleChessUid
+    if nBattleChessUid ~= nil then
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierEquipmentTips, trEquipPos, tbInfo.nTid, self.nId, tbInfo.nLayer or 0, false, false, {
+        nChessUid = nBattleChessUid,
+        nEquipUid = tbInfo.nUid
+      })
+    else
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierEquipmentTips, trEquipPos, tbInfo.nTid, self.nId, tbInfo.nLayer)
+    end
+  end
+end
+
 function SoldierCharTipsCtrl:_SetAttr(mapCfg)
   self:_ClearPropertyItems()
   self._mapNode.goPropertyItem.gameObject:SetActive(false)
-  local nStar = type(self.tbData) == "table" and self.tbData.nStar or mapCfg.MaxStar or 1
-  local tbAttrSortList, tbAttrMap = SoldierAttrData.CalcCharacterAttr(mapCfg.Id, nStar, self.tbDeployedChess, self.tbPartner, nil, self.bAddCharGrowth)
+  local tbData = type(self.tbData) == "table" and self.tbData or {}
+  local nStar = tbData.nStar or mapCfg.MaxStar or 1
+  local levelData = self.bEmbedded and PlayerData.SoldierData:GetCurLevelData()
+  local mapItems = levelData and levelData:GetItems() or self.mapSpecialItems
+  local tbAttrSortList, tbAttrMap = SoldierAttrData.CalcCharacterAttr(mapCfg.Id, nStar, self.tbDeployedChess, self.tbPartner, self.tbServerBuff, mapItems, self.bAddCharGrowth)
   if type(tbAttrSortList) ~= "table" then
     return
   end
@@ -379,11 +664,11 @@ function SoldierCharTipsCtrl:_SetAttr(mapCfg)
     if sKey == "Hp" then
       local nHp = type(self.tbCurAttr) == "table" and self.tbCurAttr.hp ~= nil and self.tbCurAttr.hp or mapAttr.nValue or 0
       local nMaxHp = type(self.tbCurAttr) == "table" and self.tbCurAttr.hpMax ~= nil and self.tbCurAttr.hpMax or mapAttr.nValue or 0
-      self:_SetBar(self._mapNode.imgHpFill, self._mapNode.txtHp, nHp, nMaxHp, self._mapNode.imgHpBar)
+      self:_SetBar(self._mapNode.imgHpFill, self._mapNode.txtHp, nHp, nMaxHp, self._mapNode.width_HpFill)
     elseif sKey == "Energy" then
       local nMaxEnergy = mapAttr.nValue or 0
       local nInitEnergy = tbAttrMap and tbAttrMap.InitialEnergy and tbAttrMap.InitialEnergy.nValue or 0
-      self:_SetBar(self._mapNode.imgEnergyFill, self._mapNode.txtEnergy, nInitEnergy, nMaxEnergy, self._mapNode.imgEnergyBar)
+      self:_SetBar(self._mapNode.imgEnergyFill, self._mapNode.txtEnergy, nInitEnergy, nMaxEnergy, self._mapNode.width_EnergyFill)
     elseif sKey ~= "InitialEnergy" then
       local mapAttributeDesc = CacheTable.GetData("_AttributeDesc", sKey)
       if mapAttributeDesc ~= nil then
@@ -419,6 +704,16 @@ function SoldierCharTipsCtrl:_SetAttr(mapCfg)
           end
         end
         self._tbPropertyItems[#self._tbPropertyItems + 1] = goItem
+      end
+    end
+  end
+  local nLastIdx = #self._tbPropertyItems
+  if 0 < nLastIdx then
+    local goLastItem = self._tbPropertyItems[nLastIdx]
+    if goLastItem ~= nil and goLastItem:IsNull() == false then
+      local trBg = goLastItem:Find("imgBg")
+      if trBg ~= nil then
+        trBg.gameObject:SetActive(false)
       end
     end
   end
@@ -465,7 +760,7 @@ function SoldierCharTipsCtrl:_SetPartnerTags(mapCfg)
       if btnPartner ~= nil then
         btnPartner.onClick:RemoveAllListeners()
         btnPartner.onClick:AddListener(function()
-          EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPartnerTips, self._mapNode.trPartnerDetail, nPartnerType, 0, false, {}, false)
+          EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPartnerTips, self._mapNode.trPartnerDetail, nPartnerType, 0, false, {}, not self.bEmbedded)
         end)
       end
       self._tbPartnerItems[#self._tbPartnerItems + 1] = goItem
@@ -493,17 +788,13 @@ function SoldierCharTipsCtrl:_SetStar(mapCfg)
   end
 end
 
-function SoldierCharTipsCtrl:_SetBar(imgFill, txt, nCur, nMax, rtBar)
+function SoldierCharTipsCtrl:_SetBar(imgFill, txt, nCur, nMax, rtWidth)
   nCur = nCur or 0
   nMax = nMax or 0
-  if imgFill ~= nil and rtBar ~= nil then
-    LayoutRebuilder.ForceRebuildLayoutImmediate(rtBar)
-    local nInitWidth = rtBar.rect.width
+  if imgFill ~= nil and rtWidth ~= nil then
+    local nPct = 0 < nMax and math.max(0, math.min(1, nCur / nMax)) or 0
     local rt = imgFill.rectTransform
-    if rt ~= nil then
-      local nPct = 0 < nMax and nCur / nMax or 0
-      rt.sizeDelta = Vector2(nInitWidth * nPct, rt.sizeDelta.y)
-    end
+    rt.sizeDelta = Vector2(rtWidth.rect.width * nPct, rt.sizeDelta.y)
   end
   if txt ~= nil then
     NovaAPI.SetTMPText(txt, string.format("%s/%s", tostring(nCur), tostring(nMax)))
@@ -511,7 +802,23 @@ function SoldierCharTipsCtrl:_SetBar(imgFill, txt, nCur, nMax, rtBar)
 end
 
 function SoldierCharTipsCtrl:OnBtnClick_ClosePanel()
-  EventManager.Hit(EventId.ClosePanel, self._panel._nPanelId)
+  local guide = PlayerData.Guide
+  local isGuideTips = not ((self.bEmbedded or not guide:CheckInGuideGroup(506)) and self.bEmbedded) or guide:CheckInGuideGroup(510) or guide:CheckInGuideGroup(511)
+  if isGuideTips and CS.InputManager.Instance:GetKeyDown(CS.UnityEngine.InputSystem.Key.Escape) then
+    return
+  end
+  EventManager.Hit("SoldierCharTips_RequestClose")
+end
+
+function SoldierCharTipsCtrl:OnEvent_RequestClose()
+  if self._nDragIndex ~= nil then
+    return
+  end
+  if self.bEmbedded then
+    self:Hide()
+  elseif self._panel ~= nil and self._panel._nPanelId ~= nil then
+    EventManager.Hit(EventId.ClosePanel, self._panel._nPanelId)
+  end
 end
 
 function SoldierCharTipsCtrl:OnBtnClick_Front()
@@ -541,6 +848,18 @@ function SoldierCharTipsCtrl:OnBtnClick_PotentialItem(tbItem)
   EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharPontentialDetailPanel, self._mapNode.trPontentialDetail, tbItem.nId)
 end
 
+function SoldierCharTipsCtrl:OnBtnClick_ShowRecommendPanel()
+  local tbCurEquip = {}
+  if type(self.tbCurEquip) == "table" then
+    for _, tbEquipData in ipairs(self.tbCurEquip) do
+      if type(tbEquipData) == "table" and tbEquipData.nTid ~= nil and tbEquipData.nTid ~= 0 then
+        table.insert(tbCurEquip, tbEquipData.nTid)
+      end
+    end
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierRecommendEquipTipsPanel, self._mapNode.trRecEquipList, self.nId, tbCurEquip)
+end
+
 function SoldierCharTipsCtrl:OnBtnClick_CloseWord(btn)
   self._mapNode.btnCloseWordTip.gameObject:SetActive(false)
   self._mapNode.imgWordTipBg:SetActive(false)
@@ -554,7 +873,7 @@ function SoldierCharTipsCtrl:OnEvent_ShowBg()
   self._mapNode.imgBG.enabled = true
 end
 
-function SoldierCharTipsCtrl:OnEvent_SetTipsPosition(skillTipsPos, pontentialTipsPos, partnerTipsPos)
+function SoldierCharTipsCtrl:SetDetailPositions(skillTipsPos, pontentialTipsPos, partnerTipsPos, recEquipTipsPos)
   self.bSetTipsPos = true
   if skillTipsPos ~= nil and self._mapNode.trSkillDetail ~= nil then
     self._mapNode.trSkillDetail.position = skillTipsPos
@@ -565,6 +884,13 @@ function SoldierCharTipsCtrl:OnEvent_SetTipsPosition(skillTipsPos, pontentialTip
   if partnerTipsPos ~= nil and self._mapNode.trPartnerDetail ~= nil then
     self._mapNode.trPartnerDetail.position = partnerTipsPos
   end
+  if recEquipTipsPos ~= nil and self._mapNode.trRecEquipList ~= nil then
+    self._mapNode.trRecEquipList.position = recEquipTipsPos
+  end
+end
+
+function SoldierCharTipsCtrl:OnEvent_SetTipsPosition(skillTipsPos, pontentialTipsPos, partnerTipsPos, recEquipTipsPos)
+  self:SetDetailPositions(skillTipsPos, pontentialTipsPos, partnerTipsPos, recEquipTipsPos)
 end
 
 return SoldierCharTipsCtrl

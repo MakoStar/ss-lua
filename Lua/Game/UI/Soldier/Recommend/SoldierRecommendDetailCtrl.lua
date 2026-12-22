@@ -1,4 +1,5 @@
 local SoldierRecommendDetailCtrl = class("SoldierRecommendDetailCtrl", BaseCtrl)
+local sBossSkillIconRoot = "UI/Soldier/SpriteAtlas/Common/"
 local iconPath = "Icon/SoldierBuffCard/"
 local iconPath2 = "Icon/SoldierOtherIcon/"
 SoldierRecommendDetailCtrl._mapNodeConfig = {
@@ -13,6 +14,7 @@ SoldierRecommendDetailCtrl._mapNodeConfig = {
     sLanguageId = "Soldier_Recommend_Use"
   },
   MainChar = {
+    sNodeName = "goMain",
     nCount = 3,
     sCtrlName = "Game.UI.Soldier.Recommend.SoldierRecommendCharItemCtrl"
   },
@@ -29,7 +31,14 @@ SoldierRecommendDetailCtrl._mapNodeConfig = {
     sLanguageId = "Soldier_RecommendDetail_Tips"
   },
   txt_desc = {sComponentName = "TMP_Text"},
-  img_pos = {nCount = 3, sComponentName = "Image"},
+  txt_UseBuff = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "Soldier_Handbook_StrategyCard"
+  },
+  txt_StoryItem = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "ItemStype_2"
+  },
   partnerCtrl = {
     sNodeName = "PartnerRoot",
     sCtrlName = "Game.UI.Soldier.Recommend.SpliderRecommendPartnerCtrl"
@@ -80,9 +89,9 @@ SoldierRecommendDetailCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Active"
   },
-  imgSkillInitiative = {},
-  imgSkillPassive = {},
-  btnDelete = {
+  imgSkillInitiative = {sComponentName = "Image"},
+  imgSkillPassive = {sComponentName = "Image"},
+  btn_Delete = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Delete"
   },
@@ -97,6 +106,7 @@ SoldierRecommendDetailCtrl._mapRedDotConfig = {}
 function SoldierRecommendDetailCtrl:Awake()
   self.tbBackCharData = {}
   self.mapBackCharCtrl = {}
+  self.tbReportItemGrids = {}
   local param = self:GetPanelParam()
   if type(param) == "table" then
     self.mapRecommendData = param[1]
@@ -129,22 +139,18 @@ function SoldierRecommendDetailCtrl:OnDisable()
 end
 
 function SoldierRecommendDetailCtrl:RefreshUI()
-  self._mapNode.btnDelete.gameObject:SetActive(not self.mapRecommendData.bSystemRecommend)
+  self._mapNode.btn_Delete.gameObject:SetActive(not self.mapRecommendData.bSystemRecommend)
   NovaAPI.SetTMPText(self._mapNode.txt_title, self.mapRecommendData.sTitle)
   NovaAPI.SetTMPText(self._mapNode.txt_desc, self.mapRecommendData.sDesc)
   local tbCharList = self.mapRecommendData.charList or {}
   for nIndex = 1, #self._mapNode.MainChar do
-    self:RefreshCharCard(self._mapNode.MainChar[nIndex], tbCharList[nIndex])
-  end
-  for i = 1, 3 do
-    local img_pos = self._mapNode.img_pos[i]
-    local nCfgId = PlayerData.SoldierData:GetSoldierPositionEffectDataId(i)
-    local cfg = ConfigTable.GetData("SoldierPositionEffect", nCfgId)
-    if cfg then
-      self:SetPngSprite(img_pos, iconPath2 .. cfg.Icon)
-    end
+    local objCard = self._mapNode.MainChar[nIndex]
+    self:RefreshCharCard(objCard, tbCharList[nIndex], objCard.gameObject.transform:Find("rtItem"), nIndex)
   end
   self:RefreshBackCharList(tbCharList)
+  local mapReport = self.mapRecommendData.mapReport
+  self:RefreshReportItems(mapReport and mapReport.Items)
+  self._mapNode.txt_UseBuff.transform.parent:Find("grid").gameObject:SetActive(false)
   self._mapNode.strategyCardPrefab:SetActive(false)
   local tr = self._mapNode.buffList.transform
   for i = tr.childCount, 1, -1 do
@@ -174,6 +180,39 @@ function SoldierRecommendDetailCtrl:RefreshUI()
   self._mapNode.partnerCtrl:SetPartnerDetailRoot(self._mapNode.parnterDetialRoot)
 end
 
+function SoldierRecommendDetailCtrl:RefreshReportItems(tbItems)
+  local trRoot = self._mapNode.txt_StoryItem.transform.parent
+  local trTemplate = trRoot:Find("grid")
+  local trList = trRoot:Find("Viewport/ItemListRoot")
+  trTemplate.gameObject:SetActive(false)
+  local nShown = 0
+  for _, item in ipairs(tbItems or {}) do
+    local cfg = 0 < (item.Tid or 0) and 0 < (item.Qty or 0) and ConfigTable.GetData("SoldierSpecialItem", item.Tid)
+    if cfg then
+      nShown = nShown + 1
+      local grid = self.tbReportItemGrids[nShown]
+      if not grid then
+        local go = instantiate(trTemplate.gameObject, trList)
+        local trItem = go.transform:Find("AnimRoot/ItemPrefab")
+        grid = {
+          go = go,
+          ctrl = self:BindCtrlByNode(trItem.gameObject, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+        }
+        self.tbReportItemGrids[nShown] = grid
+      end
+      grid.go:SetActive(true)
+      grid.ctrl:SetSpecialItem(item.Tid, item.Qty, function()
+        EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPropsTipsPanel, grid.ctrl.gameObject.transform, item.Tid, item.Qty)
+      end)
+      grid.ctrl._mapNode.img_icon.enabled = cfg.Icon ~= nil and cfg.Icon ~= ""
+    end
+  end
+  for i = nShown + 1, #self.tbReportItemGrids do
+    self.tbReportItemGrids[i].go:SetActive(false)
+  end
+  trRoot.gameObject:SetActive(0 < nShown)
+end
+
 function SoldierRecommendDetailCtrl:RefreshBackCharList(tbCharList)
   self.tbBackCharData = {}
   for nIndex = #self._mapNode.MainChar + 1, math.min(#tbCharList, 13) do
@@ -189,7 +228,7 @@ function SoldierRecommendDetailCtrl:RefreshBackCharList(tbCharList)
   end
   for _, objCharCard in pairs(self.mapBackCharCtrl) do
     if not bHasBackChar or not objCharCard.gameObject.activeSelf then
-      self:RefreshCharCard(objCharCard, nil)
+      self:RefreshCharCard(objCharCard, nil, objCharCard.gameObject.transform:Find("rtItem"))
     end
   end
 end
@@ -202,11 +241,11 @@ function SoldierRecommendDetailCtrl:OnBackCharRefreshGrid(goGrid, nGridIndex)
     objCharCard = self:BindCtrlByNode(goGrid, "Game.UI.Soldier.Recommend.SoldierRecommendCharItemCtrl")
     self.mapBackCharCtrl[nInstanceId] = objCharCard
   end
-  self:RefreshCharCard(objCharCard, self.tbBackCharData[nIndex])
+  self:RefreshCharCard(objCharCard, self.tbBackCharData[nIndex], goGrid.transform:Find("rtItem"))
 end
 
-function SoldierRecommendDetailCtrl:RefreshCharCard(objCharCard, mapCharData)
-  objCharCard:SetRecommendData(mapCharData, nil)
+function SoldierRecommendDetailCtrl:RefreshCharCard(objCharCard, mapCharData, trEquipRoot, nPosition)
+  objCharCard:SetRecommendData(mapCharData, nPosition, trEquipRoot, self.bInSoldier)
   if mapCharData == nil or mapCharData.nId == nil or mapCharData.nId == 0 then
     objCharCard:SetClickCallback(nil, nil)
     return
@@ -217,8 +256,10 @@ function SoldierRecommendDetailCtrl:RefreshCharCard(objCharCard, mapCharData)
       nStar = mapCharData.nStar,
       nPositionType = mapCharData.nPositionType
     }
-    EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self._mapNode.charDetialRoot, mapChessData)
-    EventManager.Hit("OnSetTipsPosition", self._mapNode.charDetialRoot:GetChild(0).position, self._mapNode.charDetialRoot:GetChild(1).position, self._mapNode.charDetialRoot:GetChild(2).position)
+    local trRoot = self._mapNode.charDetialRoot
+    local trEquip = trRoot:Find("equipRoot")
+    EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, trRoot, mapChessData)
+    EventManager.Hit("OnSetTipsPosition", trRoot:GetChild(0).position, trRoot:GetChild(1).position, trRoot:GetChild(2).position, trEquip ~= nil and trEquip.position or nil)
     EventManager.Hit("SoldierCharTips_ShowBg")
   end)
 end
@@ -236,8 +277,16 @@ function SoldierRecommendDetailCtrl:RefreshBossTemplate()
     NovaAPI.SetTMPText(self._mapNode.txtCharName, mapCfg.Name or "")
     self:SetPngSprite(self._mapNode.imgSkill, mapCfg.SoldierRoleSkillIcon)
     local nSkillType = mapCfg.SoldierRoleSkillType
-    self._mapNode.imgSkillPassive.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_1 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_3)
-    self._mapNode.imgSkillInitiative.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_2 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_4)
+    local skillTypes = GameEnum.SoldierRoleSkillType
+    local bPassive = nSkillType == skillTypes.SoldierRoleSkillType_1 or nSkillType == skillTypes.SoldierRoleSkillType_3
+    local bInitiative = nSkillType == skillTypes.SoldierRoleSkillType_2 or nSkillType == skillTypes.SoldierRoleSkillType_4
+    local showCfg = AllEnum.SoldierBossSkillType[nSkillType]
+    if showCfg ~= nil then
+      local imgBackground = bPassive and self._mapNode.imgSkillPassive or self._mapNode.imgSkillInitiative
+      self:SetPngSprite(imgBackground, sBossSkillIconRoot .. showCfg.sIcon)
+    end
+    self._mapNode.imgSkillPassive.gameObject:SetActive(bPassive)
+    self._mapNode.imgSkillInitiative.gameObject:SetActive(bInitiative)
   end
 end
 

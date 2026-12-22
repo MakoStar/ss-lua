@@ -35,6 +35,13 @@ function GachaShowResultCtrl:OnEnable()
 end
 
 function GachaShowResultCtrl:OnDisable()
+  local tbSlots = self._mapNode.rtItem
+  for i = #tbSlots, 4, -1 do
+    destroy(tbSlots[i])
+    tbSlots[i] = nil
+    self._mapNode.imgItemIcon[i] = nil
+    self._mapNode.TMPItemCount[i] = nil
+  end
 end
 
 function GachaShowResultCtrl:OnDestroy()
@@ -43,7 +50,7 @@ end
 function GachaShowResultCtrl:OnRelease()
 end
 
-function GachaShowResultCtrl:ShowResult(tbReward, mapRewardItem, tbGiveItems)
+function GachaShowResultCtrl:ShowResult(tbReward, mapRewardItem, tbGiveItems, tbExtraRewards)
   WwiseAudioMgr:PlaySound("ui_recuit_gacha_result")
   self.curStep = 1
   self._mapNode.imgItemsBg:SetActive(false)
@@ -61,47 +68,80 @@ function GachaShowResultCtrl:ShowResult(tbReward, mapRewardItem, tbGiveItems)
   local function AllCardShowCallback()
     self.curStep = 2
     self.delayTimer = nil
-    local tbItem = {}
-    for nTid, nQty in pairs(mapRewardItem) do
-      table.insert(tbItem, {nTid = nTid, nQty = nQty})
+    local tbItems, mapByTid = {}, {}
+    
+    local function AddReward(nTid, nQty)
+      if nQty <= 0 then
+        return
+      end
+      local mapItem = mapByTid[nTid]
+      if mapItem then
+        mapItem.Qty = mapItem.Qty + nQty
+        return
+      end
+      local mapCfg = ConfigTable.GetData_Item(nTid)
+      if not mapCfg then
+        printError("ItemDataMissing:" .. nTid)
+        return
+      end
+      mapItem = {
+        Tid = nTid,
+        Qty = nQty,
+        Icon = mapCfg.Icon
+      }
+      table.insert(tbItems, mapItem)
+      mapByTid[nTid] = mapItem
     end
-    local bRewardActive = false
-    for i = 1, 3 do
-      if tbItem[i] ~= nil then
-        self._mapNode.rtItem[i].gameObject:SetActive(true)
-        local mapItemCfgData = ConfigTable.GetData_Item(tbItem[i].nTid)
-        if mapItemCfgData == nil then
-          printError("ItemDataMisssing:" .. tbItem[i].nTid)
-          self._mapNode.rtItem[i].gameObject:SetActive(false)
-        else
-          self:SetPngSprite(self._mapNode.imgItemIcon[i], mapItemCfgData.Icon)
-          NovaAPI.SetTMPText(self._mapNode.TMPItemCount[i], string.format("×%d", tbItem[i].nQty))
-          bRewardActive = true
-        end
-      else
-        self._mapNode.rtItem[i].gameObject:SetActive(false)
+    
+    local mapToken = tbExtraRewards and tbExtraRewards[1]
+    if mapToken then
+      AddReward(mapToken.Tid, mapToken.Qty)
+    end
+    local tbRewardIds = {}
+    for nTid in pairs(mapRewardItem) do
+      table.insert(tbRewardIds, nTid)
+    end
+    table.sort(tbRewardIds)
+    for _, nTid in ipairs(tbRewardIds) do
+      AddReward(nTid, mapRewardItem[nTid])
+    end
+    for i = 2, #(tbExtraRewards or {}) do
+      local mapItem = tbExtraRewards[i]
+      AddReward(mapItem.Tid, mapItem.Qty)
+    end
+    for _, mapItem in ipairs(tbGiveItems) do
+      AddReward(mapItem.Tid, mapItem.Qty)
+    end
+    local tbSlots = self._mapNode.rtItem
+    for i = #tbSlots + 1, #tbItems do
+      local goTemplate = tbSlots[3].gameObject
+      local goSlot = instantiate(goTemplate, goTemplate.transform.parent)
+      local trIcon = goSlot.transform:Find("imgItemIcon3")
+      local trCount = goSlot.transform:Find("TMPItemCount3")
+      goSlot.name = "rtItem_" .. i
+      trIcon.name = "imgItemIcon" .. i
+      trCount.name = "TMPItemCount" .. i
+      tbSlots[i] = goSlot
+      self._mapNode.imgItemIcon[i] = trIcon:GetComponent(self._mapNode.imgItemIcon[3]:GetType())
+      self._mapNode.TMPItemCount[i] = trCount:GetComponent(self._mapNode.TMPItemCount[3]:GetType())
+    end
+    for i, goSlot in ipairs(tbSlots) do
+      local mapItem = tbItems[i]
+      goSlot.gameObject:SetActive(mapItem ~= nil)
+      if mapItem then
+        self:SetPngSprite(self._mapNode.imgItemIcon[i], mapItem.Icon)
+        NovaAPI.SetTMPText(self._mapNode.TMPItemCount[i], string.format("×%d", mapItem.Qty))
       end
     end
-    if tbGiveItems[1] ~= nil then
-      self._mapNode.rtItem[3].gameObject:SetActive(true)
-      local mapItemCfgData = ConfigTable.GetData_Item(tbGiveItems[1].Tid)
-      if mapItemCfgData == nil then
-        printError("ItemDataMisssing:" .. tbGiveItems[1].Tid)
-        self._mapNode.rtItem[3].gameObject:SetActive(false)
-      else
-        self:SetPngSprite(self._mapNode.imgItemIcon[3], mapItemCfgData.Icon)
-        NovaAPI.SetTMPText(self._mapNode.TMPItemCount[3], string.format("×%d", tbGiveItems[1].Qty))
-        bRewardActive = true
-      end
-    else
-      self._mapNode.rtItem[3].gameObject:SetActive(false)
-    end
-    self._mapNode.imgItemsBg:SetActive(bRewardActive)
+    self._mapNode.imgItemsBg:SetActive(0 < #tbItems)
     for i = 1, 10 do
       self._mapNode.Item[i]:ShowAllCardEnd()
     end
     
     local function wait()
+      if #tbItems == 0 then
+        return
+      end
       local animtorItemContent = self._mapNode.imgItemsBg:GetComponent("Animator")
       animtorItemContent:Play("GachaShowResult_imgItemsBg_in")
     end

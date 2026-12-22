@@ -1231,8 +1231,9 @@ function StarTowerPrologueLevel:ChangeNote()
           end
         end
         local tbRemoveEft = {}
+        local nCompositeEftId = mapDiscData:GetCompositeEffect()
         for nEftId, tbEft in pairs(self.mapDiscEft[nDiscId]) do
-          if not checkHas(tbDiscEft, nEftId) then
+          if not checkHas(tbDiscEft, nEftId) and (not (0 < nCompositeEftId) or nEftId ~= nCompositeEftId) then
             table.insert(tbRemoveEft, nEftId)
             for _, tbEftData in ipairs(tbEft) do
               UTILS.RemoveEffect(tbEftData[1], tbEftData[2])
@@ -1542,11 +1543,16 @@ function StarTowerPrologueLevel:ResetEffect()
   end
   local mapDiscEffect = {}
   for k, nDiscId in ipairs(self.tbDisc) do
-    if k <= 3 then
-      local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
-      if mapDiscData ~= nil then
+    local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
+    if mapDiscData ~= nil then
+      if k <= 3 then
         local tbDiscEft = mapDiscData:GetSkillEffect(self._mapNote)
-        mapDiscEffect[nDiscId] = tbDiscEft
+        mapDiscEffect[nDiscId] = mapDiscData:GetCompositeEffectList(tbDiscEft)
+      else
+        local tbDiscEft = mapDiscData:GetCompositeEffectList()
+        if next(tbDiscEft) ~= nil then
+          mapDiscEffect[nDiscId] = tbDiscEft
+        end
       end
     end
   end

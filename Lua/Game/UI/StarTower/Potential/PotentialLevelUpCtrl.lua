@@ -22,6 +22,8 @@ PotentialLevelUpCtrl._mapNodeConfig = {
   },
   imgUpgradeTitle = {},
   imgSelectTitle = {},
+  imgStrengthenTitle = {},
+  txtStrengthenTitle = {sComponentName = "TMP_Text"},
   txtUpgrade = {sComponentName = "TMP_Text"},
   txtTitle = {
     sComponentName = "TMP_Text",
@@ -69,6 +71,13 @@ PotentialLevelUpCtrl._mapEventConfig = {
 PotentialLevelUpCtrl._mapRedDotConfig = {}
 
 function PotentialLevelUpCtrl:Refresh(tbPotential)
+  if self._mapNode.imgStrengthenTitle then
+    local nLuckyRemain = tbPotential and tbPotential.nTriggeredLuckyRemain
+    self._mapNode.imgStrengthenTitle:SetActive(nLuckyRemain ~= nil)
+    if nLuckyRemain ~= nil then
+      NovaAPI.SetTMPText(self._mapNode.txtStrengthenTitle, ConfigTable.GetUIText("StarTower_Potential_Remain_Strengthen_2") .. nLuckyRemain)
+    end
+  end
   if tbPotential == nil or #tbPotential == 0 then
     return
   end
@@ -83,6 +92,12 @@ function PotentialLevelUpCtrl:RefreshPotentialList(tbPotential)
   local nSettingSerial = StarTowerSettingGate.Begin()
   local tbCardObj = {}
   local bSimple = PlayerData.StarTower:GetPotentialDescSimple()
+  local levelData = self._panel.LevelData or PlayerData.StarTower.LevelData
+  local tbIds = {}
+  for _, data in ipairs(tbPotential) do
+    table.insert(tbIds, data.nId)
+  end
+  local tbRecommend = PlayerData.StarTower:GetPresetRecommendList(levelData.mapPreselectionData, levelData.tbTeam, tbIds)
   for k, v in ipairs(self._mapNode.potentialCard) do
     v.gameObject:SetActive(false)
     self._mapNode.btnPotential[k].gameObject:SetActive(tbPotential[k] ~= nil)
@@ -93,6 +108,7 @@ function PotentialLevelUpCtrl:RefreshPotentialList(tbPotential)
         local nCharId = potentialCfg.CharId
         local nPotentialAddLv = self._panel.mapPotentialAddLevel[nCharId][nTid] or 0
         v:SetPotentialItem(nTid, tbPotential[k].nLevel, tbPotential[k].nNextLevel, bSimple, true, nPotentialAddLv, AllEnum.PotentialCardType.StarTower)
+        v:SetRecommendFromList(tbRecommend, tbPotential[k].nNextLevel)
         table.insert(tbCardObj, v)
       end
     end

@@ -77,19 +77,27 @@ function GachaGuaranteeCtrl:Refresh(nPoolId)
   local tbSRChar = {}
   local tbSROutfit = {}
   local tbROutfit = {}
+  local nPastUpId
   local tbUpItemList, tbItemList = PlayerData.Gacha:GetPoolProbDetail(nPoolId)
-  for _, v in pairs(tbUpItemList) do
+  for _, v in ipairs(tbUpItemList) do
     local itemConfig = ConfigTable.GetData_Item(v.nGoodsId)
+    if not nPastUpId and v.bPastUp and itemConfig.Rarity == GameEnum.itemRarity.SSR then
+      nPastUpId = v.nGoodsId
+    end
     if itemConfig.Type == GameEnum.itemType.Char then
       if itemConfig.Rarity == GameEnum.itemRarity.SSR then
-        table.insert(tbSSRUpChar, v.nGoodsId)
+        if not v.bPastUp then
+          table.insert(tbSSRUpChar, v.nGoodsId)
+        end
         table.insert(tbSSRChar, v.nGoodsId)
       else
         table.insert(tbSRUpChar, v.nGoodsId)
         table.insert(tbSRChar, v.nGoodsId)
       end
     elseif itemConfig.Rarity == GameEnum.itemRarity.SSR then
-      table.insert(tbSSRUpOutfit, v.nGoodsId)
+      if not v.bPastUp then
+        table.insert(tbSSRUpOutfit, v.nGoodsId)
+      end
       table.insert(tbSSROutfit, v.nGoodsId)
     else
       table.insert(tbSRUpOutfit, v.nGoodsId)
@@ -127,11 +135,26 @@ function GachaGuaranteeCtrl:Refresh(nPoolId)
     if 0 < #tbSSRUpChar then
       upItemName = GetContent(tbSSRUpChar[1])
     elseif 0 < #tbSSRUpOutfit then
-      upItemName = GetContent(tbSSROutfit[1])
+      upItemName = GetContent(tbSSRUpOutfit[1])
     end
   end
   NovaAPI.SetTMPText(self._mapNode.TMPGuarantee, orderedFormat(mapStorageTypeCfgData.Desc10, nCount))
-  NovaAPI.SetTMPText(self._mapNode.TMPPoolDesc, orderedFormat(mapStorageTypeCfgData.Desc11, mapPoolCfgData.Name, upItemName))
+  local tbSubUpNames = {}
+  if 0 < (mapPoolCfgData.BTypeUpPkg or 0) then
+    local mapPkgData = ConfigTable.Get("GachaPkg")
+    if mapPkgData then
+      ForEachTableLine(mapPkgData, function(mapData)
+        if mapData.PkgId == mapPoolCfgData.BTypeUpPkg and #tbSubUpNames < 2 then
+          table.insert(tbSubUpNames, GetContent(mapData.GoodsId))
+        end
+      end)
+    end
+  end
+  local mapExtraItem
+  if 0 < (mapPoolCfgData.ExtraGiveItemID or 0) then
+    mapExtraItem = ConfigTable.GetData_Item(mapPoolCfgData.ExtraGiveItemID)
+  end
+  NovaAPI.SetTMPText(self._mapNode.TMPPoolDesc, orderedFormat(mapStorageTypeCfgData.Desc11, mapPoolCfgData.Name, upItemName, tbSubUpNames[1], tbSubUpNames[2], nPastUpId and GetContent(nPastUpId), mapExtraItem and mapExtraItem.Title))
   
   local function SetCharGrid(goGrid, nTid)
     goGrid:SetActive(true)

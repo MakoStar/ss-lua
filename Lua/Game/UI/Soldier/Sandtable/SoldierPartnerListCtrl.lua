@@ -90,7 +90,7 @@ function SoldierPartnerListCtrl:OnPartnerGridBtnClick(goGrid, gridIndex)
   local bTrace = PlayerData.SoldierData:GetCurLevelData():CheckPartnerTrace(partner.nType)
   EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPartnerTips, self.trTipsRoot, partner.nType, partner.nActiveLevel, bTrace)
   local tr = self.trTipsRoot
-  EventManager.Hit("OnSetParnterTipsPosition", tr:GetChild(0).position, tr:GetChild(1).position, tr:GetChild(2).position, tr:GetChild(3).position)
+  EventManager.Hit("OnSetParnterTipsPosition", tr:GetChild(0).position, tr:GetChild(1).position, tr:GetChild(2).position, tr:GetChild(3).position, tr:GetChild(4).position)
 end
 
 function SoldierPartnerListCtrl:OnEvent_SoldierPartnerTrace()

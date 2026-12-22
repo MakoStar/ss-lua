@@ -21,6 +21,7 @@ PotentialCardItemCtrl._mapNodeConfig = {
     sComponentName = "TMPHyperLink",
     callback = "OnBtnClick_Word"
   },
+  goDummy = {},
   txtLevelValue = {sComponentName = "TMP_Text"},
   txtLevel = {
     sComponentName = "TMP_Text",
@@ -48,6 +49,13 @@ PotentialCardItemCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "StarTower_Book_New_Text"
   },
+  imgFavorite = {},
+  imgFavoriteAnimator = {
+    sComponentName = "Animator",
+    sNodeName = "imgFavorite"
+  },
+  txtPreselectionPrefer = {sComponentName = "TMP_Text"},
+  txtFavoriteLv = {sComponentName = "TMP_Text"},
   imgPreselection = {},
   imgPreselectionAnmator = {
     sComponentName = "Animator",
@@ -56,7 +64,6 @@ PotentialCardItemCtrl._mapNodeConfig = {
   txtPreselection = {sComponentName = "TMP_Text"},
   txtPreRecLv = {sComponentName = "TMP_Text"},
   imgLevelDB = {},
-  imgFlag = {},
   N = {},
   SR = {},
   SSR = {},
@@ -210,8 +217,9 @@ function PotentialCardItemCtrl:Awake()
   if self.shieldPreselectionAnimator == nil then
     self.shieldPreselectionAnimator = true
   end
-  self._mapNode.imgPreselectionAnmator.enabled = self.shieldPreselectionAnimator
-  self._mapNode.imgPreselection:SetActive(false)
+  self.goPreselectionFlag = self._mapNode.imgPreselection.transform:Find("goThumb/imgFlag").gameObject
+  self:ShieldPreselectionAnimator(self.shieldPreselectionAnimator)
+  self:ShowPreselectionBadge(false)
   self._mapNode.imgLevelDB:SetActive(false)
 end
 
@@ -259,30 +267,40 @@ function PotentialCardItemCtrl:ChangeWordRaycast(bEnable)
   NovaAPI.SetTMPRaycastTarget(self._mapNode.txtSpDesc, bEnable)
 end
 
-function PotentialCardItemCtrl:SetRecommend(bEnable, nLevel, nCurLevel)
-  local bShow = bEnable and nLevel ~= nil
-  self._mapNode.imgReommend:SetActive(bEnable and nLevel == nil)
-  self:DoSetRecommend(bShow, nLevel, nCurLevel)
+function PotentialCardItemCtrl:SetRecommendFromList(tbRecommend, nCurLevel)
+  for _, data in ipairs(tbRecommend) do
+    if data.nId == self.nTid then
+      self:SetRecommend(true, data.nLevel, nCurLevel, data.bPrefer)
+      return true
+    end
+  end
+  self:SetRecommend(false)
+  return false
 end
 
-function PotentialCardItemCtrl:DoSetRecommend(bShow, nLevel, nCurLevel)
-  self._mapNode.imgPreselection:SetActive(bShow)
+function PotentialCardItemCtrl:SetRecommend(bEnable, nLevel, nCurLevel, bPrefer)
+  local bShow = bEnable and nLevel ~= nil
+  self._mapNode.imgReommend:SetActive(bEnable and nLevel == nil)
+  self:DoSetRecommend(bShow, nLevel, nCurLevel, bPrefer)
+end
+
+function PotentialCardItemCtrl:DoSetRecommend(bShow, nLevel, nCurLevel, bPrefer)
+  self.bPrefer = bShow and nLevel ~= nil and bPrefer == true and not self.bSpecial
+  self._mapNode.goDummy:SetActive(not bShow)
+  self:ShowPreselectionBadge(bShow)
   if not bShow then
     return
   end
   if nLevel ~= nil then
     if self.bSpecial then
       self._mapNode.imgLevelDB:SetActive(false)
-      if self.shieldSpecialPontential then
-        self._mapNode.imgFlag.gameObject:SetActive(false)
-      else
-        self._mapNode.imgFlag.gameObject:SetActive(true)
-      end
+      self.goPreselectionFlag:SetActive(not self.shieldSpecialPontential)
       NovaAPI.SetTMPText(self._mapNode.txtPreselection, ConfigTable.GetUIText("Potential_Preselection_Recommend"))
     else
-      self._mapNode.imgFlag.gameObject:SetActive(true)
+      self.goPreselectionFlag:SetActive(true)
       self._mapNode.imgLevelDB:SetActive(true)
-      NovaAPI.SetTMPText(self._mapNode.txtPreselection, orderedFormat(ConfigTable.GetUIText("Potential_Preselection_Recommend_Level"), nLevel))
+      local txtLabel = self.bPrefer and self._mapNode.txtPreselectionPrefer or self._mapNode.txtPreselection
+      NovaAPI.SetTMPText(txtLabel, orderedFormat(ConfigTable.GetUIText("Potential_Preselection_Recommend_Level"), nLevel))
       if nCurLevel == nil then
         nCurLevel = 0
         if self.nNextLevel ~= nil and self.nNextLevel ~= self.nLevel then
@@ -295,7 +313,8 @@ function PotentialCardItemCtrl:DoSetRecommend(bShow, nLevel, nCurLevel)
       else
         sCurLevel = "<color=#8cac59>" .. nCurLevel .. "</color>"
       end
-      NovaAPI.SetTMPText(self._mapNode.txtPreRecLv, sCurLevel .. "/" .. nLevel)
+      local txtLevel = self.bPrefer and self._mapNode.txtFavoriteLv or self._mapNode.txtPreRecLv
+      NovaAPI.SetTMPText(txtLevel, sCurLevel .. "/" .. nLevel)
     end
   end
 end
@@ -305,14 +324,23 @@ function PotentialCardItemCtrl:ShieldPreselectionAnimator(state)
   if self._mapNode.imgPreselectionAnmator then
     self._mapNode.imgPreselectionAnmator.enabled = state
   end
+  if self._mapNode.imgFavoriteAnimator then
+    self._mapNode.imgFavoriteAnimator.enabled = state
+  end
 end
 
 function PotentialCardItemCtrl:ShieldSpecialPontential(state)
   self.shieldSpecialPontential = state
 end
 
+function PotentialCardItemCtrl:ShowPreselectionBadge(bShow)
+  self._mapNode.imgPreselection:SetActive(bShow and not self.bPrefer)
+  self._mapNode.imgFavorite:SetActive(bShow and self.bPrefer == true)
+end
+
 function PotentialCardItemCtrl:OnSwitchPotentialRecommendChange(isshow)
-  self._mapNode.imgPreselection:SetActive(isshow)
+  self:ShowPreselectionBadge(isshow)
+  self._mapNode.goDummy:SetActive(not isshow)
   self._mapNode.imgReommend:SetActive(false)
 end
 

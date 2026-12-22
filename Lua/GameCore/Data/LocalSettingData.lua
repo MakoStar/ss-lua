@@ -54,6 +54,7 @@ local function LoadBattleData()
     LocalSettingData.mapData.BattleHUD = LoadLocalData("BattleHUD", AllEnum.BattleHudType.Sector)
   end
   LocalSettingData.mapData.HudDamageShow = LoadLocalData("HudDamageShow", AllEnum.BattleHudDamageSetting.Default)
+  LocalSettingData.mapData.StarTowerFastBattleHideSkin = LoadLocalData("StarTowerFastBattleHideSkin", false)
 end
 
 local function LoadNotificationData()

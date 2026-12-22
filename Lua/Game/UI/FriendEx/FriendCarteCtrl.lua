@@ -28,6 +28,7 @@ FriendCarteCtrl._mapNodeConfig = {
     sComponentName = "Animator"
   },
   imgPlayerHead = {sComponentName = "Image"},
+  imgFrame = {sComponentName = "Image"},
   txtWorldClass = {sComponentName = "TMP_Text"},
   txtRankCn = {
     sComponentName = "TMP_Text",
@@ -107,6 +108,11 @@ function FriendCarteCtrl:RefreshInfo()
   local mapCfg = ConfigTable.GetData("PlayerHead", self.mapFriend.nHeadIconId)
   if mapCfg then
     self:SetPngSprite(self._mapNode.imgPlayerHead, mapCfg.Icon)
+  end
+  local nHeadFrameId = self.mapFriend.nHeadFrameId
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgFrame, mapFrameCfg.Icon)
   end
   NovaAPI.SetTMPText(self._mapNode.txtWorldClass, self.mapFriend.nWorldClass)
   NovaAPI.SetTMPText(self._mapNode.txtName, self.mapFriend.sName)

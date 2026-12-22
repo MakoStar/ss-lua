@@ -5,12 +5,12 @@ JointDrillRankRewardItemCtrl._mapNodeConfig = {
   imgBg2 = {},
   txtRanking = {sComponentName = "TMP_Text"},
   btnItem = {
-    nCount = 3,
+    nCount = 5,
     sComponentName = "UIButton",
     callback = "OnBtnClick_Item"
   },
   goItem = {
-    nCount = 3,
+    nCount = 5,
     sNodeName = "btnItem",
     sCtrlName = "Game.UI.TemplateEx.TemplateItemCtrl"
   }
@@ -40,7 +40,7 @@ function JointDrillRankRewardItemCtrl:RefreshItem(nIndex, nSelfRankSection)
   self._mapNode.imgBg1:SetActive(not bSelf)
   self._mapNode.imgBg2:SetActive(bSelf)
   self.tbReward = {}
-  for i = 1, 3 do
+  for i = 1, 5 do
     if mapCfg["AwardItemTid" .. i] ~= nil and mapCfg["AwardItemTid" .. i] ~= 0 then
       self._mapNode.btnItem[i].gameObject:SetActive(true)
       local nTid = mapCfg["AwardItemTid" .. i]

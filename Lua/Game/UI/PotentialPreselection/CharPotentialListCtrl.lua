@@ -57,6 +57,7 @@ function CharPotentialListCtrl:RefreshPotential(nCharId, mapPotential, goPotenti
           self.tbPotentialItemCtrl[nPotentialCount]:InitItem(v.nId, v.nLevel, 0, true)
           self.mapPotentialCtrl[v.nId] = self.tbPotentialItemCtrl[nPotentialCount]
         end
+        self:RefreshPotentialPrefer(v.nId, v.bPrefer == true and 0 < v.nLevel)
         self.nHasCount = self.nHasCount + v.nLevel
         nPotentialCount = nPotentialCount + 1
       end
@@ -115,6 +116,21 @@ function CharPotentialListCtrl:RefreshPotentialLevel(nPotentialId, nLevel, nLast
     self.nHasCount = self.nHasCount - nLastLevel + nLevel
     NovaAPI.SetTMPText(self._mapNode.txtHas, self.nHasCount)
   end
+end
+
+function CharPotentialListCtrl:RefreshPotentialPrefer(nPotentialId, bPrefer)
+  local itemCtrl = self.mapPotentialCtrl[nPotentialId]
+  if itemCtrl == nil then
+    return
+  end
+  if itemCtrl._goPreferFavorite == nil then
+    local trPrefer = itemCtrl.gameObject.transform:Find("btnItem/AnimRoot/recomFavorite")
+    if trPrefer == nil then
+      return
+    end
+    itemCtrl._goPreferFavorite = trPrefer.gameObject
+  end
+  itemCtrl._goPreferFavorite:SetActive(bPrefer == true)
 end
 
 function CharPotentialListCtrl:ShowAllCount(bShowAll)

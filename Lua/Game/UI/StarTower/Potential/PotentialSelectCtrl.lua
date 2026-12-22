@@ -14,6 +14,10 @@ PotentialSelectCtrl._mapNodeConfig = {
   },
   txtCloseTips = {},
   btnMask = {},
+  btnBack = {
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_Back"
+  },
   imgCoinBg = {},
   imgCoin = {sComponentName = "Image"},
   txtCoinCount = {sComponentName = "TMP_Text"},
@@ -27,6 +31,9 @@ PotentialSelectCtrl._mapNodeConfig = {
   },
   imgUpgradeTitle = {},
   imgSelectTitle = {},
+  imgStrengthenTitle = {},
+  imgStrengthenNum = {},
+  txtStrengthenTitle = {sComponentName = "TMP_Text"},
   txtUpgrade = {sComponentName = "TMP_Text"},
   txtTitle = {sComponentName = "TMP_Text"},
   goChangeDesc = {},
@@ -88,6 +95,10 @@ PotentialSelectCtrl._mapNodeConfig = {
   }
 }
 PotentialSelectCtrl._mapEventConfig = {
+  StarTowerExplorationEnding = "OnEvent_ExplorationEnding",
+  StarTowerSettingRequestFailed = "OnEvent_SelectRequestFailed",
+  StarTowerGiveUpFailed = "OnEvent_GiveUpFailed",
+  [EventId.CloseMessageBox] = "OnEvent_ExitDialogClosed",
   StarTowerPotentialSelect = "OnEvent_StarTowerPotentialSelect",
   RefreshStarTowerCoin = "OnEvent_SetCoin",
   GamepadUIChange = "OnEvent_GamepadUIChange",
@@ -97,10 +108,35 @@ PotentialSelectCtrl._mapEventConfig = {
 }
 PotentialSelectCtrl._mapRedDotConfig = {}
 
+function PotentialSelectCtrl:RefreshStrengthenTitle(bExtraLevel)
+  local goTitle = self._mapNode.imgStrengthenTitle
+  if not goTitle then
+    return
+  end
+  local objData = self:GetExplorationData()
+  if not bExtraLevel or not objData then
+    goTitle:SetActive(false)
+    return
+  end
+  local nRemain, nLuckyRemain = objData:GetPotentialRemainCounts()
+  local sTextId = "StarTower_Potential_Remain_Strengthen_1"
+  if self.nPanelType == 2 then
+    nRemain = nLuckyRemain and nLuckyRemain + 1
+    sTextId = "StarTower_Potential_Remain_Strengthen_2"
+  end
+  local bShow = 0 < (nRemain or 0)
+  goTitle:SetActive(bShow)
+  if bShow then
+    NovaAPI.SetTMPText(self._mapNode.txtStrengthenTitle, ConfigTable.GetUIText(sTextId) .. nRemain)
+  end
+end
+
 function PotentialSelectCtrl:Refresh(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, bAfterRoll, tbRecommend, nAutoSelectIdx)
   self.nEventId = nEventId
   self._nAutoSelectIdx = nAutoSelectIdx
   if tbPotential == nil or #tbPotential == 0 then
+    self:RefreshStrengthenTitle(false)
+    
     local function completeFunc(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx)
       self:SelectComplete(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx)
     end
@@ -117,7 +153,7 @@ function PotentialSelectCtrl:Refresh(nEventId, tbPotential, mapPotential, nType,
   if bSpecial and mapRoll then
     mapRoll.CanReRoll = false
   end
-  self.nSelectIdx = 0
+  self:SetSelectedIndex(0)
   self.nPanelType = nType
   self._mapNode.imgUpgradeTitle.gameObject:SetActive(nType == 1)
   self._mapNode.imgSelectTitle.gameObject:SetActive(nType ~= 1)
@@ -202,6 +238,12 @@ function PotentialSelectCtrl:Refresh(nEventId, tbPotential, mapPotential, nType,
       }
     }
   end
+  if self._panel.nStarTowerId ~= 999 then
+    table.insert(tbConfig, {
+      sAction = "Back",
+      sLang = "ActionBar_Back"
+    })
+  end
   self._mapNode.ActionBar:InitActionBar(tbConfig)
 end
 
@@ -214,6 +256,15 @@ function PotentialSelectCtrl:RefreshCoin(nCoin, mapRoll)
   NovaAPI.SetTMPColor(self._mapNode.txtRollCostCount, nCoin < mapRoll.ReRollPrice and Red_Unable or Blue_Normal)
 end
 
+function PotentialSelectCtrl:QueueAutoSelection(nEventId, readyCallback)
+  if readyCallback then
+    readyCallback(function()
+      local presentation = self._mapSettingPresentation
+      return self.bOpen and self.nEventId == nEventId and presentation ~= nil and presentation.bReady and self.nSelectIdx ~= 0 and not self._bSubmitInputBlocked
+    end)
+  end
+end
+
 function PotentialSelectCtrl:ReadySettingPresentationAfter(mapPresentation, nDuration)
   if self._mapSettingPresentation ~= mapPresentation then
     return
@@ -222,6 +273,7 @@ function PotentialSelectCtrl:ReadySettingPresentationAfter(mapPresentation, nDur
     if self._mapSettingPresentation == mapPresentation then
       mapPresentation.bReady = true
       StarTowerSettingGate.Ready(self, mapPresentation.nSerial)
+      self:RefreshBackButton()
     end
   end, true, true, true)
 end
@@ -231,6 +283,7 @@ function PotentialSelectCtrl:RefreshPotentialList(tbPotential, mapPotential, tbN
     nSerial = StarTowerSettingGate.Begin()
   }
   self._mapSettingPresentation = mapPresentation
+  self:RefreshBackButton()
   local tbRecommend = {}
   if 0 < #tbRecommendParam then
     if tbRecommendParam[1].nLevel == nil then
@@ -242,10 +295,12 @@ function PotentialSelectCtrl:RefreshPotentialList(tbPotential, mapPotential, tbN
   self.bSpecialPotential = false
   self.tbPotential = {}
   self.nRecommendIdx = 0
+  local bAnyExtraLevel = false
   for _, v in ipairs(tbPotential) do
     local bNew, bLucky = false, false
     local nCurLevel = mapPotential[v.Id]
     local nAddLevel = v.Count
+    local bExtraLevel = self.nPanelType ~= 2 and nCurLevel == 0 and nAddLevel == 3
     local nNextLevel = nCurLevel + nAddLevel
     local mapCfg = ConfigTable.GetData("Potential", v.Id)
     if mapCfg ~= nil then
@@ -271,14 +326,20 @@ function PotentialSelectCtrl:RefreshPotentialList(tbPotential, mapPotential, tbN
         end
       end
     end
+    if self.nPanelType == 2 then
+      bExtraLevel = bLucky
+    end
+    bAnyExtraLevel = bAnyExtraLevel or bExtraLevel
     table.insert(self.tbPotential, {
       nId = v.Id,
       nLevel = nCurLevel,
       nNextLevel = nNextLevel,
       bNew = bNew,
-      bLucky = bLucky
+      bLucky = bLucky,
+      bExtraLevel = bExtraLevel
     })
   end
+  self:RefreshStrengthenTitle(bAnyExtraLevel)
   local tbCardObj, tbBtnObj = {}, {}
   for k, v in ipairs(self._mapNode.potentialCard) do
     v.gameObject:SetActive(false)
@@ -291,15 +352,7 @@ function PotentialSelectCtrl:RefreshPotentialList(tbPotential, mapPotential, tbN
         local nPotentialAddLv = self._panel.mapPotentialAddLevel[nCharId][nTid] or 0
         local data = self.tbPotential[k]
         local bSpecial = v:SetPotentialItem(nTid, data.nLevel, data.nNextLevel, self.bSimple, true, nPotentialAddLv, AllEnum.PotentialCardType.StarTower, data.bNew, data.bLucky)
-        local bRec = false
-        v:SetRecommend(false)
-        for _, data in ipairs(tbRecommend) do
-          if data.nId == nTid then
-            bRec = true
-            v:SetRecommend(true, data.nLevel)
-            break
-          end
-        end
+        local bRec = v:SetRecommendFromList(tbRecommend)
         if bRec and self.nRecommendIdx == 0 then
           self.nRecommendIdx = k
         end
@@ -349,7 +402,7 @@ function PotentialSelectCtrl:RefreshPotentialList(tbPotential, mapPotential, tbN
       end
     end
     
-    cs_coroutine.start(function()
+    self:StartSelectionCoroutine(function()
       wait()
       local nRollAnimTime = NovaAPI.GetAnimClipLength(self._mapNode.potentialCard[1].animCtrl, {
         "tc_newperk_card_RollEffect"
@@ -387,6 +440,7 @@ function PotentialSelectCtrl:PlayCharVoice(tbPotential)
 end
 
 function PotentialSelectCtrl:SelectComplete(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
+  self._bSelectRequestPending = false
   self._mapSettingPresentation = nil
   StarTowerSettingGate.Begin()
   self:PlaySelectCollect(nEventId == 0, function()
@@ -398,9 +452,7 @@ function PotentialSelectCtrl:SelectComplete(nEventId, tbPotential, mapPotential,
     else
       self._mapNode.cardFinishParticle:SetActive(false)
       self:Refresh(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, false, tbRecommend, nAutoSelectIdx)
-      if type(readyCallback) == "function" then
-        readyCallback()
-      end
+      self:QueueAutoSelection(nEventId, readyCallback)
     end
   end)
 end
@@ -461,10 +513,13 @@ function PotentialSelectCtrl:PlaySelectCollect(bLastSelection, completeCallback)
           completeCallback()
         end
         
-        cs_coroutine.start(wait)
+        self:StartSelectionCoroutine(wait)
       end
       
-      self:SetAnimationCallback(animCtrl, OutAnimFinish)
+      self:StartSelectionCoroutine(function()
+        coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+        self:AddTimer(1, animCtrl:GetCurrentAnimatorStateInfo(0).length, self:GuardSelectionCallback(OutAnimFinish), true, true, true)
+      end)
     else
       ctrlCard.gameObject:SetActive(false)
     end
@@ -472,6 +527,8 @@ function PotentialSelectCtrl:PlaySelectCollect(bLastSelection, completeCallback)
   if bLastSelection then
     self._mapNode.animCtrl:Play("PotentialSelectPanel_out")
     EventManager.Hit("Guide_Potential_SelectComplete")
+  else
+    self:RefreshStrengthenTitle(false)
   end
 end
 
@@ -490,9 +547,10 @@ function PotentialSelectCtrl:HidePanel()
   self._mapSettingPresentation = nil
   StarTowerSettingGate.Begin()
   self.bOpen = false
+  self._bSelectRequestPending = false
   self._nAutoSelectIdx = nil
   if not self.bSkip then
-    PanelManager.InputEnable()
+    self:ReleaseSelectionPause()
     EventManager.Hit("StarTowerSetButtonEnable", true, true)
   end
   self._mapNode.blurBg.gameObject:SetActive(false)
@@ -502,6 +560,9 @@ function PotentialSelectCtrl:HidePanel()
 end
 
 function PotentialSelectCtrl:Awake()
+  self._nSelectionSerial = 0
+  self._bSelectionCancelled = true
+  self._mapNode.btnBack.gameObject:SetActive(self._panel.nStarTowerId ~= 999)
   self.nRecommendIdx = 1
   self._bSubmitInputBlocked = false
   self.canvas = self.gameObject:GetComponent("Canvas")
@@ -531,6 +592,10 @@ function PotentialSelectCtrl:OnEnable()
   else
     self._mapNode.btnDepot.gameObject:SetActive(true)
   end
+end
+
+function PotentialSelectCtrl:OnPreExit()
+  self:CancelSelectionForExit()
 end
 
 function PotentialSelectCtrl:OnDisable()
@@ -571,6 +636,9 @@ function PotentialSelectCtrl:OnBtnClick_ChangeDesc()
 end
 
 function PotentialSelectCtrl:OnBtnClick_Confirm()
+  if self._bExitDialog or self._bExitSubmitting or self._bSelectionCancelled or self._bSelectRequestPending then
+    return
+  end
   if self.nSelectIdx ~= 0 and self.callback ~= nil then
     local function completeFunc(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
       self:SelectComplete(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
@@ -583,11 +651,15 @@ function PotentialSelectCtrl:OnBtnClick_Confirm()
     local bAuto = self._bAutoSubmitting == true
     self._bAutoSubmitting = false
     self:SetSubmitInputBlocked(true)
-    self.callback(self.nSelectIdx, self.nEventId, completeFunc, false, bAuto)
+    self._bSelectRequestPending = true
+    self.callback(self.nSelectIdx, self.nEventId, self:GuardSelectionCallback(completeFunc), false, bAuto)
   end
 end
 
 function PotentialSelectCtrl:OnBtnClick_Roll()
+  if self._bExitDialog or self._bExitSubmitting or self._bSelectionCancelled or self._bSelectRequestPending then
+    return
+  end
   if not (self.callback and self.mapRoll and self.mapRoll.CanReRoll) or self.bSpecialPotential then
     self._bAutoSubmitting = false
     return
@@ -598,17 +670,17 @@ function PotentialSelectCtrl:OnBtnClick_Roll()
   end
   
   local function completeFunc(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
+    self._bSelectRequestPending = false
     self:SetSubmitInputBlocked(false)
     self:Refresh(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, true, tbRecommend, nAutoSelectIdx)
-    if type(readyCallback) == "function" then
-      readyCallback()
-    end
+    self:QueueAutoSelection(nEventId, readyCallback)
   end
   
   local bAuto = self._bAutoSubmitting == true
   self._bAutoSubmitting = false
   self:SetSubmitInputBlocked(true)
-  self.callback(self.nSelectIdx, self.nEventId, completeFunc, true, bAuto)
+  self._bSelectRequestPending = true
+  self.callback(self.nSelectIdx, self.nEventId, self:GuardSelectionCallback(completeFunc), true, bAuto)
 end
 
 function PotentialSelectCtrl:SetSubmitInputBlocked(bBlocked)
@@ -621,6 +693,7 @@ function PotentialSelectCtrl:SetSubmitInputBlocked(bBlocked)
     return
   end
   self._bSubmitInputBlocked = bBlocked
+  self:RefreshBackButton()
   EventManager.Hit(EventId.BlockInput, bBlocked)
 end
 
@@ -628,6 +701,15 @@ function PotentialSelectCtrl:OnBtnSelect_PotentialItem(btn, nIndex)
   local nUIType = GamepadUIManager.GetCurUIType()
   if nUIType ~= AllEnum.GamepadUIType.Other and nUIType ~= AllEnum.GamepadUIType.Mouse or self.bRecommended then
     self:OnBtnClick_PotentialItem(btn, nIndex)
+  end
+end
+
+function PotentialSelectCtrl:SetSelectedIndex(nIndex)
+  self.nSelectIdx = nIndex
+  local goNum = self._mapNode.imgStrengthenNum
+  if goNum then
+    local data = self.tbPotential and self.tbPotential[nIndex]
+    goNum:SetActive(data ~= nil and data.bExtraLevel)
   end
 end
 
@@ -652,11 +734,11 @@ function PotentialSelectCtrl:OnBtnClick_PotentialItem(btn, nIndex)
     end
   end
   self:SelectScroll(nIndex)
-  self.nSelectIdx = nIndex
+  self:SetSelectedIndex(nIndex)
 end
 
 function PotentialSelectCtrl:OnEvent_AutoSelectPotential(nEventId, nIndex, bReRoll)
-  if not self.bOpen or self.nEventId ~= nEventId or self.callback == nil then
+  if not (not self._bExitDialog and not self._bExitSubmitting and self.bOpen) or self.nEventId ~= nEventId or self.callback == nil then
     return
   end
   if not self._mapNode.contentRoot.gameObject.activeSelf then
@@ -684,9 +766,15 @@ function PotentialSelectCtrl:OnEvent_AutoDecisionStateChanged(mapState)
   if bAutoInactive and mapState.bRequesting ~= true then
     self:SetSubmitInputBlocked(false)
   end
+  self:RefreshBackButton()
 end
 
-function PotentialSelectCtrl:OnEvent_StarTowerPotentialSelect(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, callback, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx)
+function PotentialSelectCtrl:OnEvent_StarTowerPotentialSelect(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, callback, mapRoll, nCoin, tbLuckyIds, tbRecommend, nAutoSelectIdx, readyCallback)
+  local objData = self:GetExplorationData()
+  if objData ~= nil and objData.bEnd then
+    return
+  end
+  self._bSelectionCancelled = false
   self.callback = callback
   if tbPotential == nil or #tbPotential == 0 then
     self.bSkip = true
@@ -710,8 +798,10 @@ function PotentialSelectCtrl:OnEvent_StarTowerPotentialSelect(nEventId, tbPotent
       mapPresentation.nSerial = StarTowerSettingGate.Begin()
       if mapPresentation.bReady then
         StarTowerSettingGate.Ready(self, mapPresentation.nSerial)
+        self:RefreshBackButton()
       end
     end
+    self:QueueAutoSelection(nEventId, readyCallback)
     return
   end
   self._panel:SetTop(self.canvas)
@@ -721,6 +811,7 @@ function PotentialSelectCtrl:OnEvent_StarTowerPotentialSelect(nEventId, tbPotent
   local bCloseCamera = false
   if not self.bOpen then
     PanelManager.InputDisable()
+    self._bOwnInputPause = true
     EventManager.Hit("StarTowerSetButtonEnable", false, false)
     bCloseCamera = true
     GamepadUIManager.EnableGamepadUI("PotentialSelectCtrl", self.tbGamepadUINode)
@@ -732,11 +823,11 @@ function PotentialSelectCtrl:OnEvent_StarTowerPotentialSelect(nEventId, tbPotent
   self._mapNode.menuBg.gameObject:SetActive(false)
   self._mapNode.cardFinishParticle:SetActive(false)
   self._mapNode.RollButton:SetActive(false)
-  EventManager.Hit(EventId.BlockInput, true)
+  self:SetPresentationInputBlocked(true)
   
   local function wait()
     coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-    EventManager.Hit(EventId.BlockInput, false)
+    self:SetPresentationInputBlocked(false)
     if bCloseCamera then
       CS.GameCameraStackManager.Instance:CloseMainCamera(0.1)
     end
@@ -745,9 +836,10 @@ function PotentialSelectCtrl:OnEvent_StarTowerPotentialSelect(nEventId, tbPotent
     self:Refresh(nEventId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, nCoin, tbLuckyIds, false, tbRecommend, nAutoSelectIdx)
   end
   
-  cs_coroutine.start(wait)
+  self:StartSelectionCoroutine(wait)
+  self:QueueAutoSelection(nEventId, readyCallback)
   self._mapNode.btnConfirm.gameObject:SetActive(false)
-  self.nSelectIdx = 0
+  self:SetSelectedIndex(0)
   self.bSimple = PlayerData.StarTower:GetPotentialDescSimple()
 end
 
@@ -757,19 +849,20 @@ function PotentialSelectCtrl:OnEvent_CloseStarTowerDepot()
       nSerial = StarTowerSettingGate.Begin()
     }
     self._mapSettingPresentation = mapPresentation
+    self:RefreshBackButton()
     self.bOpenDepot = false
     EventManager.Hit("StarTowerSetButtonEnable", false, false)
     self._mapNode.blurBg.gameObject:SetActive(true)
     local nSelect = self.nSelectIdx ~= 0 and self.nSelectIdx or 1
     GamepadUIManager.SetSelectedUI(self._mapNode.btnPotential[nSelect].gameObject)
-    EventManager.Hit(EventId.BlockInput, true)
+    self:SetPresentationInputBlocked(true)
     
     local function wait()
       coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
       CS.GameCameraStackManager.Instance:CloseMainCamera(0.1)
       self._mapNode.contentRoot.gameObject:SetActive(true)
       coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-      EventManager.Hit(EventId.BlockInput, false)
+      self:SetPresentationInputBlocked(false)
       self:ReadySettingPresentationAfter(mapPresentation, NovaAPI.GetAnimClipLength(self._mapNode.potentialCard[1].animCtrl, {
         "tc_newperk_card_switch_up"
       }))
@@ -777,7 +870,7 @@ function PotentialSelectCtrl:OnEvent_CloseStarTowerDepot()
         v:CloseBgEffect()
       end
       if self.nSelectIdx == 0 and GamepadUIManager.GetCurUIType() ~= AllEnum.GamepadUIType.Other then
-        self.nSelectIdx = self:GetDefaultSelectIndex(1)
+        self:SetSelectedIndex(self:GetDefaultSelectIndex(1))
         self:MoveConfirmButton(self._mapNode.btnPotential[self.nSelectIdx])
       end
       if self.nSelectIdx ~= 0 then
@@ -791,7 +884,7 @@ function PotentialSelectCtrl:OnEvent_CloseStarTowerDepot()
       end
     end
     
-    cs_coroutine.start(wait)
+    self:StartSelectionCoroutine(wait)
   end
 end
 
@@ -807,6 +900,9 @@ function PotentialSelectCtrl:OnEvent_GamepadUIChange(sName, nBeforeType, nAfterT
 end
 
 function PotentialSelectCtrl:OnEvent_Reopen(sName)
+  if self._bSelectionCancelled then
+    return
+  end
   if sName ~= "PotentialSelectCtrl" then
     return
   end
@@ -857,7 +953,7 @@ function PotentialSelectCtrl:GetDefaultSelectIndex(nFallbackIndex)
 end
 
 function PotentialSelectCtrl:ResetSelect(tbUI)
-  self.nSelectIdx = 0
+  self:SetSelectedIndex(0)
   self.bRecommended = self.nRecommendIdx ~= 0
   GamepadUIManager.SetNavigation(tbUI)
   local nCardAnimTime = NovaAPI.GetAnimClipLength(self._mapNode.potentialCard[1].animCtrl, {
@@ -903,6 +999,198 @@ function PotentialSelectCtrl:SelectScroll(nIndex)
   if nIndex then
     NovaAPI.SetComponentEnable(self._mapNode.SpScrollView[nIndex], true)
   end
+end
+
+function PotentialSelectCtrl:GetExplorationData()
+  return self._panel.LevelData or PlayerData.StarTower.LevelData
+end
+
+function PotentialSelectCtrl:CanExitSelection()
+  local objData = self:GetExplorationData()
+  local mapPresentation = self._mapSettingPresentation
+  return self.bOpen and not self.bOpenDepot and not self._bSelectionCancelled and not self._bSubmitInputBlocked and not self._bSelectRequestPending and not self._bExitDialog and not self._bExitSubmitting and self._panel.nStarTowerId ~= 999 and objData ~= nil and not objData.bEnd and mapPresentation ~= nil and mapPresentation.bReady == true and (objData.IsAutoDecisionEnabled == nil or not objData:IsAutoDecisionEnabled()) and (objData.IsAutoDecisionBusy == nil or not objData:IsAutoDecisionBusy())
+end
+
+function PotentialSelectCtrl:RefreshBackButton()
+  self._mapNode.btnBack.interactable = self:CanExitSelection() == true
+end
+
+function PotentialSelectCtrl:SetPresentationInputBlocked(bBlocked)
+  if self._bPresentationInputBlocked == true == bBlocked then
+    return
+  end
+  self._bPresentationInputBlocked = bBlocked
+  EventManager.Hit(EventId.BlockInput, bBlocked)
+end
+
+function PotentialSelectCtrl:ReleaseSelectionPause()
+  if self._bOwnInputPause then
+    self._bOwnInputPause = false
+    PanelManager.InputEnable()
+  end
+end
+
+function PotentialSelectCtrl:GuardSelectionCallback(callback)
+  local nSerial = self._nSelectionSerial
+  return function(...)
+    if not self._bSelectionCancelled and self._nSelectionSerial == nSerial then
+      return callback(...)
+    end
+  end
+end
+
+function PotentialSelectCtrl:StartSelectionCoroutine(callback)
+  local nSerial = self._nSelectionSerial
+  local thread = coroutine.create(callback)
+  cs_coroutine.start(function()
+    while not self._bSelectionCancelled and self._nSelectionSerial == nSerial do
+      local bOk, wait = coroutine.resume(thread)
+      if not bOk then
+        error(wait)
+      end
+      if coroutine.status(thread) == "dead" then
+        return
+      end
+      coroutine.yield(wait)
+    end
+  end)
+end
+
+function PotentialSelectCtrl:CancelSelectionForExit()
+  if self._bSelectionCancelled then
+    return
+  end
+  self._bSelectionCancelled = true
+  self._nSelectionSerial = self._nSelectionSerial + 1
+  self.bOpen = false
+  self.bOpenDepot = false
+  self.callback = nil
+  self._bExitDialog = false
+  self._bExitSubmitting = false
+  self._bSelectRequestPending = false
+  self._mapSettingPresentation = nil
+  self:_RemoveAllTimer()
+  if self.selectTimer ~= nil then
+    self.selectTimer:Cancel()
+    self.selectTimer = nil
+  end
+  StarTowerSettingGate.Clear(self)
+  self:SetSubmitInputBlocked(false)
+  self:SetPresentationInputBlocked(false)
+  self:ReleaseSelectionPause()
+  self._mapNode.contentRoot:SetActive(false)
+  self._mapNode.blurBg:SetActive(false)
+  CS.GameCameraStackManager.Instance:OpenMainCamera()
+  GamepadUIManager.DisableGamepadUI("PotentialSelectCtrl")
+end
+
+function PotentialSelectCtrl:OnEvent_ExplorationEnding(objData)
+  if self:GetExplorationData() ~= objData then
+    return
+  end
+  if self.bOpen and PanelManager.CheckPanelOpen(PanelId.StarTowerShop) then
+    EventManager.Hit(EventId.ClosePanel, PanelId.StarTowerShop)
+  end
+  self:CancelSelectionForExit()
+end
+
+function PotentialSelectCtrl:OnEvent_ExitDialogClosed()
+  if self._bExitDialog then
+    self._bExitDialog = false
+    self:RefreshBackButton()
+  end
+end
+
+function PotentialSelectCtrl:OnEvent_SelectRequestFailed()
+  if not self._bSelectRequestPending or self._bSelectionCancelled then
+    return
+  end
+  self._bSelectRequestPending = false
+  self:SetSubmitInputBlocked(false)
+  local mapPresentation = {
+    nSerial = StarTowerSettingGate.Begin(),
+    bReady = true
+  }
+  self._mapSettingPresentation = mapPresentation
+  StarTowerSettingGate.Ready(self, mapPresentation.nSerial)
+  self:RefreshBackButton()
+end
+
+function PotentialSelectCtrl:OnEvent_GiveUpFailed()
+  if not self._bExitSubmitting or self._bSelectionCancelled then
+    return
+  end
+  self._bExitSubmitting = false
+  self:SetSubmitInputBlocked(false)
+  self._mapSettingPresentation = {
+    nSerial = StarTowerSettingGate.Begin(),
+    bReady = true
+  }
+  StarTowerSettingGate.Ready(self, self._mapSettingPresentation.nSerial)
+  self:RefreshBackButton()
+end
+
+function PotentialSelectCtrl:OnBtnClick_Back()
+  if not self:CanExitSelection() then
+    return
+  end
+  local objData = self:GetExplorationData()
+  local bSweep = self._panel.LevelData ~= nil
+  self._bExitDialog = true
+  self:RefreshBackButton()
+  
+  local function GiveUp()
+    if self._bSelectionCancelled or objData.bEnd or self._bExitSubmitting then
+      return
+    end
+    self._bExitSubmitting = true
+    self:SetSubmitInputBlocked(true)
+    if bSweep then
+      PlayerData.StarTower:GiveUpReconnect(objData.nTowerId, objData.tbTeam, false, function()
+        cs_coroutine.start(function()
+          coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+          EventManager.Hit(EventId.ClosePanel, PanelId.StarTowerFastBattle)
+        end)
+      end, function()
+        objData:EndExploration()
+        if PanelManager.CheckPanelOpen(PanelId.StarTowerFastBattleOption) then
+          EventManager.Hit(EventId.ClosePanel, PanelId.StarTowerFastBattleOption)
+        end
+      end)
+    else
+      objData:OnEvent_AbandonStarTower()
+    end
+  end
+  
+  EventManager.Hit(EventId.OpenMessageBox, {
+    nType = AllEnum.MessageBox.Confirm,
+    sContent = ConfigTable.GetUIText("StarTower_Sweep_BackTips_Content"),
+    sConfirm = ConfigTable.GetUIText("StarTowerMap_Btn_Leave"),
+    sCancel = ConfigTable.GetUIText("StarTowerMap_Btn_GiveUp"),
+    bCloseNoHandler = true,
+    bRedCancel = true,
+    callbackConfirm = function()
+      if self._bSelectionCancelled or objData.bEnd then
+        return
+      end
+      if bSweep then
+        objData:StarTowerLeave()
+        PanelManager.Home()
+      else
+        objData:OnEvent_StarTowerLeave()
+      end
+    end,
+    callbackCancel = function()
+      if self._bSelectionCancelled or objData.bEnd then
+        return
+      end
+      EventManager.Hit(EventId.OpenMessageBox, {
+        nType = AllEnum.MessageBox.Confirm,
+        sContent = ConfigTable.GetUIText(objData.bRanking and "StarTower_Ranking_Abandon_Tip" or "StarTower_Pause_Tips"),
+        callbackConfirm = GiveUp
+      })
+    end
+  })
 end
 
 return PotentialSelectCtrl

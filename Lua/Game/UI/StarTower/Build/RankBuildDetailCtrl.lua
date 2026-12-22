@@ -26,6 +26,10 @@ RankBuildDetailCtrl._mapNodeConfig = {
   btnShare = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Share"
+  },
+  txtBtnShare = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "StarTower_Build_Share"
   }
 }
 RankBuildDetailCtrl._mapEventConfig = {}
@@ -100,7 +104,6 @@ end
 
 function RankBuildDetailCtrl:OnEnable()
   self:InitPanel()
-  self._mapNode.btnShare.gameObject:SetActive(false)
 end
 
 function RankBuildDetailCtrl:OnDisable()
@@ -134,13 +137,22 @@ function RankBuildDetailCtrl:OnBtnClick_Save()
     end
     table.insert(tbCharPotential, {CharId = nCharId, Potentials = tbPotential})
   end
+  local mapBuildData = self:CreateBuildData()
+  local tbDisc = {}
+  for i = 1, 6 do
+    tbDisc[i] = mapBuildData.tbDisc and mapBuildData.tbDisc[i] or 0
+  end
+  local mapDiscData = {
+    tbDisc = tbDisc,
+    tbNote = PlayerData.PotentialPreselection:TrimDiscNote(tbDisc, mapBuildData.tbNotes or {})
+  }
   local sName = ConfigTable.GetUIText("Potential_Preselection_Name_Init")
   
   local function callback()
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Save_Form_Rank"))
   end
   
-  PlayerData.PotentialPreselection:SavePreselectionFromRank(sName, false, tbCharPotential, callback)
+  PlayerData.PotentialPreselection:SavePreselectionFromRank(sName, false, tbCharPotential, callback, mapDiscData)
 end
 
 function RankBuildDetailCtrl:OnBtnClick_Share()
@@ -155,7 +167,7 @@ function RankBuildDetailCtrl:OnBtnClick_Share()
     return
   end
   CS.UnityEngine.GUIUtility.systemCopyBuffer = sCode
-  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Potential_Preselection_Share_Suc"))
+  EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("BuildGenerator_CodePackSuc"))
 end
 
 return RankBuildDetailCtrl

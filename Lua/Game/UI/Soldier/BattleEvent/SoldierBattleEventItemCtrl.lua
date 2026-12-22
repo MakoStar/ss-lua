@@ -16,6 +16,7 @@ SoldierBattleEventItemCtrl._mapNodeConfig = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BattleEventItem_RewardItem"
   },
+  sv_reward = {sComponentName = "ScrollRect"},
   gridCoin = {
     sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
   },
@@ -23,6 +24,9 @@ SoldierBattleEventItemCtrl._mapNodeConfig = {
     sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
   },
   gridBuff = {
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  },
+  gridProp = {
     sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
   },
   RewardRoot = {}
@@ -76,11 +80,16 @@ function SoldierBattleEventItemCtrl:SetItemData(tbItem)
     NovaAPI.SetTMPText(self._mapNode.TextDes, cfg.Name or "")
   end
   self:SetPngSprite(self._mapNode.imgBgNormal, "Icon/SoldierOtherIcon/EventBattleQuality_0" .. cfg.LevelName)
-  self:RefreshCharItems(cfg.coin, cfg.CharacterCount, cfg.StrategyCardCount)
+  self:RefreshCharItems(cfg.coin, cfg.CharacterCount, cfg.StrategyCardCount, cfg.SpecialItem1, cfg.SpecialItemCount1)
 end
 
-function SoldierBattleEventItemCtrl:RefreshCharItems(nCoinCount, nCharCount, nStrategyCardCount)
-  if nCoinCount <= 0 and nCharCount <= 0 and nStrategyCardCount <= 0 then
+function SoldierBattleEventItemCtrl:RefreshCharItems(nCoinCount, nCharCount, nStrategyCardCount, nPropId, nPropCount)
+  local scroll = self._mapNode.sv_reward
+  local content = scroll.content
+  scroll:StopMovement()
+  content.anchoredPosition = Vector2(0, content.anchoredPosition.y)
+  if nCoinCount <= 0 and nCharCount <= 0 and nStrategyCardCount <= 0 and nPropCount <= 0 then
+    scroll.horizontal = false
     self._mapNode.RewardRoot.gameObject:SetActive(false)
     return
   end
@@ -106,6 +115,33 @@ function SoldierBattleEventItemCtrl:RefreshCharItems(nCoinCount, nCharCount, nSt
     self._mapNode.gridBuff.gameObject:SetActive(true)
     self._mapNode.gridBuff:SetItem(1, self.nStrategyCardCount, "Icon/SoldierOtherIcon/icon_soldier_random_strategycard", 2701002)
   end
+  local bEquipUnlock = PlayerData.SoldierData:GetCurLevelData():CheckEquipmentUnlock()
+  if not bEquipUnlock then
+    self._mapNode.gridProp.gameObject:SetActive(false)
+  else
+    self.nPropCount = nPropCount
+    self.nPropId = nPropId
+    if not (0 < nPropCount) or nPropId == nil or not (0 < nPropId) then
+      self._mapNode.gridProp.gameObject:SetActive(false)
+    else
+      self._mapNode.gridProp.gameObject:SetActive(true)
+      
+      local function Callback()
+        EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPropsTipsPanel, self._mapNode.gridProp.gameObject.transform, nPropId, self.nPropCount)
+      end
+      
+      self._mapNode.gridProp:SetSpecialItem(self.nPropId, self.nPropCount, Callback)
+    end
+  end
+  local grid = content:GetComponent("GridLayoutGroup")
+  grid:CalculateLayoutInputHorizontal()
+  local nViewportWidth = scroll.viewport.rect.width
+  local nRewardWidth = grid.preferredWidth
+  local bCanScroll = nViewportWidth < nRewardWidth
+  content.sizeDelta = Vector2(math.max(nRewardWidth, nViewportWidth), content.sizeDelta.y)
+  grid.childAlignment = bCanScroll and CS.UnityEngine.TextAnchor.UpperLeft or CS.UnityEngine.TextAnchor.UpperCenter
+  scroll.horizontal = bCanScroll
+  CS.UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(content)
   self:SetButtonInit()
 end
 

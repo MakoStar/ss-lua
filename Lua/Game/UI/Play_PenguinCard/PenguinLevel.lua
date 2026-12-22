@@ -143,6 +143,7 @@ function PenguinLevel:ClearLevelData()
   self.nGetPenguinCardCount = 0
   self.mapSnapshot = nil
   self.bRestoreSnapshot = false
+  self:ResetAuraResults()
   local mapFieldMap = self:GetAuraFieldMap()
   for _, sField in pairs(mapFieldMap) do
     self[sField] = 0
@@ -367,7 +368,14 @@ function PenguinLevel:CreateBuff(nId)
   return mapBuff
 end
 
+function PenguinLevel:ResetAuraResults()
+  self.mapCardAuraResult = {}
+  self.mapBuffAuraResult = {}
+  self.mapAideAuraResult = {}
+end
+
 function PenguinLevel:ClearTurnData()
+  self:ResetAuraResults()
   self.nTurnScore = 0
   self.tbHandRankCount = {}
   self.nCheckRoundCount = 0
@@ -1341,7 +1349,7 @@ function PenguinLevel:TriggerEffect(nTriggerPhase, mapTriggerSource, fCollector)
   
   local nBuffCount = #self.tbBuff
   for i = nBuffCount, 1, -1 do
-    local bTriggered = self.tbBuff[i]:Trigger(nTriggerPhase, mapTriggerSource, callback)
+    local bTriggered = self.tbBuff[i]:Trigger(nTriggerPhase, mapTriggerSource, callback, self.mapBuffAuraResult)
     if bTriggered then
       local bAble = self.tbBuff[i]:AddDuration_Count()
       if not bAble then
@@ -1352,7 +1360,7 @@ function PenguinLevel:TriggerEffect(nTriggerPhase, mapTriggerSource, fCollector)
   end
   for _, v in ipairs(self.tbPenguinCard) do
     if v ~= 0 then
-      v:Trigger(nTriggerPhase, mapTriggerSource, callback)
+      v:Trigger(nTriggerPhase, mapTriggerSource, callback, self.mapCardAuraResult)
       v:Growth(nTriggerPhase, mapTriggerSource)
     end
   end

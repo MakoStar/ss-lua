@@ -1,5 +1,6 @@
 local GuideGroup_510 = class("GuideGroup_510")
 local mapEventConfig = {}
+local tipsContentPath = "SoldierSandtablePanel/SoldierCharCardTipsPanel/----CharTipsSafeArea----/rtContent/rtTipsPoint/imgTipsBg/TipsView/Viewport/TipsContent/"
 local groupId = 510
 local totalStep = 3
 local current = 1
@@ -85,13 +86,12 @@ end
 
 function GuideGroup_510:Step_2()
   self.msg = {
-    BindIcon = "SoldierCharCardTipsPanel/----SafeAreaRoot----/rtContent/rtTipsPoint/imgTipsBg/TipsView/Viewport/TipsContent/goBaseInfo",
+    BindIcon = tipsContentPath .. "goBaseInfo",
     Size = {600, 300},
     Deviation = {0, -350},
     Desc = "Guide_510_2",
     DescDeviation = {-860, -160},
-    Type = GameEnum.guidetype.Introductory,
-    isUITop = true
+    Type = GameEnum.guidetype.Introductory
   }
   self.parent:ActiveHide(true)
   current = 2
@@ -109,15 +109,14 @@ end
 
 function GuideGroup_510:Step_3()
   self.msg = {
-    BindIcon = "SoldierCharCardTipsPanel/----SafeAreaRoot----/rtContent/rtTipsPoint/imgTipsBg/TipsView/Viewport/TipsContent/srDesc",
+    BindIcon = tipsContentPath .. "srDesc",
     Size = {600, 300},
     Deviation = {0, -250},
     Desc = "Guide_510_3",
     DescDeviation = {-860, -160},
-    Type = GameEnum.guidetype.Introductory,
-    isUITop = true
+    Type = GameEnum.guidetype.Introductory
   }
-  local tempRoot = GameObject.Find("---- UI TOP ----").transform
+  local tempRoot = GameObject.Find("---- UI ----").transform
   local objTemp = tempRoot:Find(self.msg.BindIcon .. "/ScrollView"):GetComponent("ScrollRect")
   NovaAPI.SetVerticalNormalizedPosition(objTemp, 0)
   self.parent:ActiveHide(true)

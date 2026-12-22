@@ -12,7 +12,7 @@ OptionMultiSelect._mapNodeConfig = {
 }
 OptionMultiSelect._mapEventConfig = {}
 
-function OptionMultiSelect:Init(tbTextList, sTitle, callback)
+function OptionMultiSelect:Init(tbTextList, sTitle, callback, nTipIndex, onTipClick)
   NovaAPI.SetTMPText(self._mapNode.txtOptionTitle, sTitle)
   self.callback = callback
   self.tbCurSelect = {}
@@ -33,6 +33,17 @@ function OptionMultiSelect:Init(tbTextList, sTitle, callback)
     local ctrl = self:BindCtrlByNode(item, "Game.UI.Settings.OptionMultiSelectGrid")
     if ctrl ~= nil then
       ctrl:Init(tbTextList[i])
+      local trTip = item.transform:Find("root_normal/btnTip")
+      if trTip then
+        local btnTip = trTip:GetComponent("UIButton")
+        btnTip.onClick:RemoveAllListeners()
+        trTip.gameObject:SetActive(i == nTipIndex)
+        if i == nTipIndex then
+          btnTip.onClick:AddListener(function()
+            onTipClick(trTip)
+          end)
+        end
+      end
       local btn = item:GetComponent("UIButton")
       btn.onClick:RemoveAllListeners()
       btn.onClick:AddListener(function()

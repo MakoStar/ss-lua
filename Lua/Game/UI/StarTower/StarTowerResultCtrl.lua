@@ -88,6 +88,8 @@ StarTowerResultCtrl._mapNodeConfig = {
   imgSweepResultTitle = {}
 }
 StarTowerResultCtrl._mapEventConfig = {
+  StarTowerFastBattleApplyFailed = "OnHostingApplyFailed",
+  StarTowerHostingSaveFailed = "OnHostingSaveFailed",
   CloseRewardGacha = "OnEvent_CloseGacha"
 }
 
@@ -259,6 +261,16 @@ function StarTowerResultCtrl:OnEnable()
   self.bRanking = mapResult.bRanking
   self.bSweep = mapResult.bSweep
   self.tbTowerRewards = mapResult.tbRewards
+  if mapResult.mapHosting then
+    local mapHosting = mapResult.mapHosting
+    mapResult.mapHosting = nil
+    self.tbBonus = mapResult.tbBonus
+    self.bProcessingClose = false
+    self:AddTimer(1, 0.01, function()
+      self:FinishHostingRound(mapResult.nRoguelikeId, mapHosting)
+    end, true, true, true)
+    return
+  end
   self._mapNode.imgBlurredBg.gameObject:SetActive(false)
   if not ModuleManager.GetIsAdventure() then
     self._mapNode.goRoot:SetActive(false)
@@ -281,7 +293,59 @@ function StarTowerResultCtrl:OnEnable()
   self.bProcessingClose = false
 end
 
+function StarTowerResultCtrl:FinishHostingRound(nTowerId, mapHosting)
+  if not (not (mapHosting.nRound >= mapHosting.nTotal) and self.mapBuild) or not self.mapBuild.Brief then
+    self:ClosePanel()
+    return
+  end
+  PlayerData.Build:GetBuildCount(function(nBuildCount)
+    if not self.gameObject or not self.gameObject.activeInHierarchy then
+      return
+    end
+    local sTip
+    if nBuildCount + 1 >= ConfigTable.GetConfigNumber("StarTowerBuildNumberMax") then
+      sTip = PlayerData.StarTower:GetSweepBuildLimitTip()
+    elseif 1 > PlayerData.StarTower:GetSweepTicketCount() then
+      local sTicket = ConfigTable.GetData_Item(AllEnum.CoinItemId.StarTowerSweepTick).Title
+      sTip = orderedFormat(ConfigTable.GetUIText("StarTower_Sweep_Tickets_NotEnough"), sTicket)
+    end
+    if sTip then
+      self:ClosePanel()
+      EventManager.Hit(EventId.OpenMessageBox, sTip)
+      return
+    end
+    PlayerData.Build:CacheRogueBuild(self.mapBuild)
+    local mapBuild = PlayerData.Build:GetBuildData(self.mapBuild.Brief.Id)
+    self.bSavingHosting = true
+    PlayerData.Build:SaveBuild(mapBuild.nBuildId, false, mapBuild.bLock, mapBuild.bPreference, mapBuild.bDislike, mapBuild.sName, function()
+      if not self.bSavingHosting then
+        return
+      end
+      self.bSavingHosting = false
+      mapHosting.nRound = mapHosting.nRound + 1
+      self.bStartingHosting = true
+      self.mapBuild = nil
+      PlayerData.StarTower:EnterTowerFastBattle(nTowerId, mapHosting.nTeamIdx, mapHosting)
+    end)
+  end)
+end
+
+function StarTowerResultCtrl:OnHostingApplyFailed()
+  if self.bStartingHosting then
+    self.bStartingHosting = false
+    EventManager.Hit(EventId.ClosePanel, PanelId.StarTowerResult)
+  end
+end
+
+function StarTowerResultCtrl:OnHostingSaveFailed()
+  if self.bSavingHosting then
+    self.bSavingHosting = false
+    self:ClosePanel()
+  end
+end
+
 function StarTowerResultCtrl:OnDisable()
+  self.bSavingHosting = false
 end
 
 function StarTowerResultCtrl:PlayAnim()

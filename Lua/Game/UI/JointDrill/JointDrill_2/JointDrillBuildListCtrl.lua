@@ -30,6 +30,10 @@ JointDrillBuildListCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_DelBuild"
   },
+  btnDelSearch = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_BuildDetail"
+  },
   txtScoreCn = {
     sComponentName = "TMP_Text",
     sLanguageId = "JointDrill_Build_Score_Text"
@@ -94,14 +98,17 @@ function JointDrillBuildListCtrl:RefreshBuildList()
 end
 
 function JointDrillBuildListCtrl:SetSelectBuildItem()
-  local nCurSelectBuildId = self:GetJointDrillPlayerData():GetCachedBuild()
+  local jointDrillData = self:GetJointDrillPlayerData()
+  local nCurSelectBuildId = jointDrillData:GetCachedBuild()
   if nCurSelectBuildId == 0 then
     self._mapNode.btnSelectBuild.gameObject:SetActive(true)
     self._mapNode.goBuild.gameObject:SetActive(false)
   else
     local function callback(mapBuildData)
+      if jointDrillData:GetCachedBuild() ~= nCurSelectBuildId then
+        return
+      end
       self._mapNode.btnSelectBuild.gameObject:SetActive(mapBuildData == nil)
-      
       self._mapNode.goBuild.gameObject:SetActive(mapBuildData ~= nil)
       if mapBuildData ~= nil then
         for k, mapChar in ipairs(mapBuildData.tbChar) do
@@ -109,6 +116,9 @@ function JointDrillBuildListCtrl:SetSelectBuildItem()
         end
         local sScore = "Icon/BuildRank/BuildRank_" .. mapBuildData.mapRank.Id
         self:SetPngSprite(self._mapNode.imgBuildScore, sScore)
+      else
+        jointDrillData:SetSelBuildId(0)
+        EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("RegionBoss_Team_Delete"))
       end
     end
     
@@ -204,6 +214,22 @@ end
 function JointDrillBuildListCtrl:OnBtnClick_DelBuild()
   self:GetJointDrillPlayerData():SetSelBuildId(0)
   self:SetSelectBuildItem()
+end
+
+function JointDrillBuildListCtrl:OnBtnClick_BuildDetail()
+  local jointDrillData = self:GetJointDrillPlayerData()
+  local nBuildId = jointDrillData:GetCachedBuild()
+  if nBuildId == nil or nBuildId == 0 then
+    return
+  end
+  
+  local function callback(mapBuildData)
+    if mapBuildData ~= nil and jointDrillData:GetCachedBuild() == nBuildId then
+      EventManager.Hit(EventId.OpenPanel, PanelId.StarTowerBuildDetail, mapBuildData)
+    end
+  end
+  
+  PlayerData.Build:GetBuildDetailData(callback, nBuildId)
 end
 
 function JointDrillBuildListCtrl:OnBtnClick_Start()

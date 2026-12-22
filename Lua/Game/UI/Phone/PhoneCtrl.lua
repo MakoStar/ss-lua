@@ -382,13 +382,13 @@ function PhoneCtrl:BuildAffinityCharList()
       table.insert(tbCharList, {
         nCharId = nCharId,
         affinityData = mapAffinity,
-        bTop = PlayerData.Phone:IsAffinityCharTop(nCharId)
+        nTopOrder = PlayerData.Phone:GetAffinityCharTopOrder(nCharId) or -1
       })
     end
   end
   table.sort(tbCharList, function(mapLeft, mapRight)
-    if mapLeft.bTop ~= mapRight.bTop then
-      return mapLeft.bTop
+    if mapLeft.nTopOrder ~= mapRight.nTopOrder then
+      return mapLeft.nTopOrder > mapRight.nTopOrder
     end
     if mapLeft.affinityData.Level ~= mapRight.affinityData.Level then
       return mapLeft.affinityData.Level > mapRight.affinityData.Level
@@ -417,6 +417,9 @@ function PhoneCtrl:RefreshAffinityCharList(bTrackSelection, bKeepDetail, bKeepSc
   end
   if self.nSelectIndex == nil and #self.mapCharList > 0 then
     self.nSelectIndex = 1
+    if bTrackSelection == nil then
+      bTrackSelection = nPreviousCharId ~= nil
+    end
   end
   local mapSelected = self.mapCharList[self.nSelectIndex]
   self._panel.nSelectCharId = mapSelected and mapSelected.nCharId or nil
@@ -476,7 +479,7 @@ function PhoneCtrl:OnBtnClick_Filter()
   }
   EventManager.Hit(EventId.OpenPanel, PanelId.FilterPopupPanel, tbOption, self._panel._objAffinityFilter, function()
     if self._bAffinityViewActive then
-      self:RefreshAffinityCharList(true, true)
+      self:RefreshAffinityCharList(nil, true, true)
     end
   end)
 end
@@ -487,9 +490,11 @@ function PhoneCtrl:OnEvent_AffinityCharTopChanged(nCharId)
   end
   local bTrackSelection = nCharId ~= nil and nCharId == self._panel.nSelectCharId
   local bKeepScrollPos
-  if self._panel.nCurTog == tog_Dating and nCharId ~= nil then
+  local bGift = self._panel.nCurTog == tog_Gift
+  if (bGift or self._panel.nCurTog == tog_Dating) and nCharId ~= nil then
     if not PlayerData.Phone:IsAffinityCharTop(nCharId) then
-      self._mapNode.trDatingLSV:Find("Viewport/Content"):DOKill(false)
+      local trList = bGift and self._mapNode.trGiftLSV or self._mapNode.trDatingLSV
+      trList:Find("Viewport/Content"):DOKill(false)
       self:RefreshAffinityCharList(false, true, false)
       return
     elseif bTrackSelection then

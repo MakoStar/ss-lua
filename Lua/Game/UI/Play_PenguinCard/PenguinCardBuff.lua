@@ -140,14 +140,14 @@ function PenguinCardBuff:ResetTurnTrigger()
   end
 end
 
-function PenguinCardBuff:Trigger(nTriggerPhase, mapTriggerSource, callback)
+function PenguinCardBuff:Trigger(nTriggerPhase, mapTriggerSource, callback, mapAuraResult)
   if not PenguinCardUtils.CheckTriggerLimit(self.nTriggerLimit, self.tbTriggerLimitParam, self.nTriggerCount, self.nRoundTriggerCount) then
     return false
   end
   if nTriggerPhase ~= self.nTriggerPhase then
     return false
   end
-  local bAble = PenguinCardUtils.CheckTriggerAble(self.nTriggerType, self.tbTriggerParam, self.nTriggerProbability, mapTriggerSource, self.nEffectType)
+  local bAble = PenguinCardUtils.CheckTriggerAble(self, mapTriggerSource, mapAuraResult, self.nId)
   if not bAble then
     return false
   end

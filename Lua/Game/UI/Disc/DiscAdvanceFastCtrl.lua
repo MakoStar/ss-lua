@@ -122,6 +122,22 @@ function DiscAdvanceFastCtrl:RefreshProperty()
       end
     end
   end
+  local mapDisc = PlayerData.Disc:GetDiscById(self.nId)
+  if mapDisc then
+    local nEftBefore = mapDisc:GetCompositeEffectByLevel(mapPreview.nCurPhase, mapPreview.nCurLevel)
+    local nEftAfter = mapDisc:GetCompositeEffectByLevel(mapPreview.nTargetPhase, mapPreview.nTargetLevel)
+    if 0 < nEftBefore or 0 < nEftAfter then
+      local goItemObj = instantiate(self._mapNode.goPropertyLong, self.trPropertyContent)
+      goItemObj:SetActive(true)
+      local ctrlItem = self:BindCtrlByNode(goItemObj, "Game.UI.TemplateEx.TemplatePropertyCtrl")
+      table.insert(self.tbPropertyCtrl, ctrlItem)
+      if nEftBefore ~= nEftAfter then
+        ctrlItem:SetEffectProperty(nEftBefore, nEftAfter)
+      else
+        ctrlItem:SetEffectProperty(nEftBefore)
+      end
+    end
+  end
   for _, v in ipairs(mapPreview.tbUpgradeNote or {}) do
     local goItemObj = instantiate(self._mapNode.goPropertyLongNote, self.trPropertyContent)
     goItemObj:SetActive(true)
@@ -325,6 +341,8 @@ function DiscAdvanceFastCtrl:OnBtnClick_Fast()
       nLevelMax = mapDisc.nMaxLv,
       mapAttrBefore = mapPreview.mapAttrBefore,
       mapAttrAfter = mapPreview.mapAttrAfter,
+      nCompositeEftBefore = mapDisc:GetCompositeEffectByLevel(mapPreview.nCurPhase, mapPreview.nCurLevel),
+      nCompositeEftAfter = mapDisc:GetCompositeEffectByLevel(mapPreview.nTargetPhase, mapPreview.nTargetLevel),
       tbDesc = mapPreview.tbDesc,
       nPhase = mapDisc.nPhase,
       nMaxPhase = mapDisc.nMaxPhase,

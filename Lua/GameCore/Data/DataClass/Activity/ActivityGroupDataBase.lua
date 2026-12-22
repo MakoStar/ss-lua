@@ -301,6 +301,8 @@ function ActivityGroupDataBase:OpenActivityEntrance(nActivityId, nPanelId, nMini
     local miniGameData = PlayerData.Activity:GetActivityDataById(nActivityId)
     if miniGameData ~= nil and miniGameData:GetActType() == GameEnum.activityType.Mining then
       miniGameData:RequestLevelData(0, OpenMiniGamePanel)
+    elseif miniGameData ~= nil and miniGameData:GetActType() == GameEnum.activityType.Gingerbread then
+      miniGameData:EnterGame(OpenMiniGamePanel)
     else
       OpenMiniGamePanel()
     end

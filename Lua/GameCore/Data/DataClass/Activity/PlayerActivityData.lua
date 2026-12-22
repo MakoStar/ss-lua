@@ -46,6 +46,7 @@ local MailBindActData = require("GameCore.Data.DataClass.Activity.MailBindActDat
 local MallCheckInActData = require("GameCore.Data.DataClass.Activity.MallCheckInActData")
 local UnchartedMap_10113Data = require("GameCore.Data.DataClass.Activity.UnchartedMap_10113Data")
 local MapleLeaf_10114Data = require("GameCore.Data.DataClass.Activity.MapleLeaf_10114Data")
+local XmasSuspect_20105Data = require("GameCore.Data.DataClass.Activity.XmasSuspect_20105Data")
 local GingerbreadData = require("GameCore.Data.DataClass.Activity.GingerbreadData")
 
 function PlayerActivityData:Init()
@@ -184,7 +185,7 @@ function PlayerActivityData:CacheAllActivityData(mapNetMsg)
         elseif actCfg.ActivityType == GameEnum.activityType.MallLogin then
           self:RefreshMallLoginActData(nActId, v.MallLogin)
         elseif actCfg.ActivityType == GameEnum.activityType.Gingerbread then
-          self:RefreshGingerbreadActData(nActId, v.Gingerbread)
+          self:RefreshGingerbreadActData(nActId, v.GingerBread)
         end
       end
     end
@@ -526,6 +527,8 @@ function PlayerActivityData:CreateActivityGroupIns(actData)
       actIns = UnchartedMap_10113Data.new(actData)
     elseif actCfg.ActivityThemeType == GameEnum.activityThemeType.MapleLeaf_10114 then
       actIns = MapleLeaf_10114Data.new(actData)
+    elseif actCfg.ActivityThemeType == GameEnum.activityThemeType.XmasSuspect_20105 then
+      actIns = XmasSuspect_20105Data.new(actData)
     end
     self.tbAllActivityGroup[actData.Id] = actIns
     PlayerData.ActivityAvg:RefreshAvgRedDot()

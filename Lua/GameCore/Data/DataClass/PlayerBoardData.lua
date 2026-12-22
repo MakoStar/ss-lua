@@ -2,7 +2,10 @@ local Actor2DManager = require("Game.Actor2D.Actor2DManager")
 local PlayerBoardData = class("PlayerBoardData")
 local PlayerHandbookData = PlayerData.Handbook
 local LocalData = require("GameCore.Data.LocalData")
-local max_select_count = 5
+local RapidJson = require("rapidjson")
+local TimerManager = require("GameCore.Timer.TimerManager")
+local WwiseAudioMgr = CS.WwiseAudioManager.Instance
+local max_select_count = 10
 
 function PlayerBoardData:Init()
   self.tbSelectBoardList = {}
@@ -13,6 +16,7 @@ function PlayerBoardData:Init()
   self.nCurBoardIdx = 1
   self.bRandomBoard = false
   self.bRandomSwitched = false
+  self:InitData_BoardBGM()
 end
 
 function PlayerBoardData:CacheBoardData(mapMagData)
@@ -366,6 +370,373 @@ function PlayerBoardData:ChooseBoardList()
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.player_board_set_req, msgData, nil, callbackFunc)
+end
+
+function PlayerBoardData:InitData_BoardBGM()
+  self.tbBGMLocalData = {Apply = false, Random = false}
+  self.tbMyBGMList = {}
+  self.tbBGMPlayOrder = {}
+  self.nCurPlayBGMIdx = 0
+  self.mapBGMData = {
+    nId = 0,
+    nBGMType = 0,
+    sVoFile = "",
+    nVoBegin = 0,
+    nVoLoop = 0,
+    nRemain = 0
+  }
+end
+
+function PlayerBoardData:CacheBoardBGMData(MusicList, MusicInfo)
+  self:LoadLocalData_BGMData()
+  if type(MusicList) == "table" then
+    for i, nBGM_Id in ipairs(MusicList) do
+      if table.indexof(self.tbMyBGMList, nBGM_Id) <= 0 then
+        table.insert(self.tbMyBGMList, nBGM_Id)
+      end
+    end
+  end
+  self:ArrangeBGMOrder()
+  self:TempCacheMusicInfo(MusicInfo)
+end
+
+function PlayerBoardData:TempCacheMusicInfo(MusicInfo)
+  if type(MusicInfo) ~= "number" then
+    MusicInfo = 0
+  end
+  local nBGMId = self.tbMyBGMList[1]
+  if type(nBGMId) ~= "number" then
+    nBGMId = MusicInfo
+    self.tbMyBGMList[1] = nBGMId
+  end
+  if nBGMId == 0 then
+    WwiseAudioMgr.DiscUIBgm = ""
+  else
+    local mapCfg = ConfigTable.GetData("DiscIP", nBGMId)
+    if mapCfg ~= nil then
+      WwiseAudioMgr.DiscUIBgm = mapCfg.VoFile
+    else
+      WwiseAudioMgr.DiscUIBgm = ""
+    end
+  end
+end
+
+function PlayerBoardData:GetBGMDisc()
+  return self.tbMyBGMList[1] or 0
+end
+
+function PlayerBoardData:Send_PlayerMusicSetReq(nBGMId, callback)
+  local function success_Callback(_, mapMainData)
+    self.tbMyBGMList[1] = nBGMId
+    
+    if nBGMId == 0 then
+      WwiseAudioMgr.DiscUIBgm = ""
+    else
+      local mapCfg = ConfigTable.GetData("DiscIP", nBGMId)
+      if mapCfg ~= nil then
+        WwiseAudioMgr.DiscUIBgm = mapCfg.VoFile
+      else
+        WwiseAudioMgr.DiscUIBgm = ""
+      end
+    end
+    callback()
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.player_music_set_req, {
+    MusicList = {nBGMId}
+  }, nil, success_Callback)
+end
+
+function PlayerBoardData:LoadLocalData_BGMData()
+  local sJson = LocalData.GetPlayerLocalData("BGMData")
+  local tb = decodeJson(sJson)
+  if type(tb) ~= "table" then
+    return
+  end
+  local _bApply = tb.Apply
+  if type(_bApply) == "boolean" then
+    self.tbBGMLocalData.Apply = _bApply
+  end
+  local _bRandom = tb.Random
+  if type(_bRandom) == "boolean" then
+    self.tbBGMLocalData.Random = _bRandom
+  end
+end
+
+function PlayerBoardData:SaveLocalData_BGMData()
+  local sJson = RapidJson.encode(self.tbBGMLocalData)
+  LocalData.SetPlayerLocalData("BGMData", sJson)
+end
+
+function PlayerBoardData:Get_BGMApplyToAll()
+  return self.tbBGMLocalData.Apply == true
+end
+
+function PlayerBoardData:Set_BGMApplyToAll(bApply)
+  if type(bApply) == "boolean" then
+    self.tbBGMLocalData.Apply = bApply
+    self:SaveLocalData_BGMData()
+  end
+end
+
+function PlayerBoardData:Get_BGMRandom()
+  return self.tbBGMLocalData.Random == true
+end
+
+function PlayerBoardData:Set_BGMRandom(bRandom)
+  if type(bRandom) == "boolean" then
+    self.tbBGMLocalData.Random = bRandom
+    self:SaveLocalData_BGMData()
+    self:ArrangeBGMOrder()
+  end
+end
+
+function PlayerBoardData:ChangeMyBGMList(tbNew, callback)
+  if type(tbNew) ~= "table" then
+    return
+  end
+  if #tbNew <= 0 then
+    return
+  end
+  
+  local function successCallback()
+    local n = #self.tbMyBGMList
+    for i = n, 1, -1 do
+      self.tbMyBGMList[i] = nil
+    end
+    for i, v in ipairs(tbNew) do
+      table.insert(self.tbMyBGMList, v)
+    end
+    self:ArrangeBGMOrder()
+    if type(callback) == "function" then
+      callback()
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.player_music_set_req, {MusicList = tbNew}, nil, successCallback)
+end
+
+function PlayerBoardData:GetPlaying()
+  return self.mapBGMData.nId
+end
+
+function PlayerBoardData:IsPlaying(nBGMId)
+  return self.mapBGMData.nId == nBGMId
+end
+
+function PlayerBoardData:ArrangeBGMOrder()
+  self.tbBGMPlayOrder = {}
+  for i, nBGMId in ipairs(self.tbMyBGMList) do
+    table.insert(self.tbBGMPlayOrder, nBGMId)
+  end
+  if self.tbBGMLocalData.Random == true then
+    math.randomseed(os.time())
+    shuffleTable(self.tbBGMPlayOrder)
+  end
+  local nIdx = table.indexof(self.tbBGMPlayOrder, self.mapBGMData.nId)
+  if 0 < nIdx then
+    self.nCurPlayBGMIdx = nIdx
+  end
+end
+
+function PlayerBoardData:PlayMyList(nPanelId)
+  do return end
+  local tbPlayMyListPanelIds = {
+    PanelId.MainView,
+    PanelId.ChooseHomePageRolePanel,
+    PanelId.MainViewDiscPanel
+  }
+  if table.indexof(tbPlayMyListPanelIds, nPanelId) > 0 then
+    if self.BGM_Timer_Update == nil then
+      self:OnBGMTimer_Done()
+    end
+  else
+    self:StopMyList()
+  end
+end
+
+function PlayerBoardData:SetBGMTimerCallback(objCtrl, func_update, func_done)
+  self._BGM_Timer_CtrlObj = objCtrl
+  self._BGM_Timer_Callback_Update = func_update
+  self._BGM_Timer_Callback_Done = func_done
+end
+
+function PlayerBoardData:SetBGMTimer()
+  if self.BGM_Timer_Update ~= nil then
+    self.BGM_Timer_Update:Cancel()
+    self.BGM_Timer_Update = nil
+  end
+  self.BGM_Timer_Update = TimerManager.Add(0, 0.034, self, self.OnBGMTimer_Update, true, true, false)
+  if self.BGM_Timer_Done ~= nil then
+    self.BGM_Timer_Done:Cancel()
+    self.BGM_Timer_Done = nil
+  end
+  self.BGM_Timer_Done = TimerManager.Add(1, self.mapBGMData.nVoBegin + self.mapBGMData.nVoLoop, self, self.OnBGMTimer_Done, true, true, false)
+end
+
+function PlayerBoardData:OnBGMTimer_Update()
+  local nSldV
+  self.mapBGMData.nRemain = self.mapBGMData.nRemain - 0.034
+  if self.mapBGMData.nRemain >= 0 then
+    nSldV = (self.mapBGMData.nVoBegin + self.mapBGMData.nVoLoop - self.mapBGMData.nRemain) * 10
+  else
+    local nSum = math.abs(self.mapBGMData.nRemain)
+    self.mapBGMData.nRemain = self.mapBGMData.nVoLoop - nSum
+  end
+  local nTxt = self.mapBGMData.nVoBegin + self.mapBGMData.nVoLoop - self.mapBGMData.nRemain
+  if self._BGM_Timer_CtrlObj ~= nil and self._BGM_Timer_Callback_Update ~= nil then
+    self._BGM_Timer_Callback_Update(self._BGM_Timer_CtrlObj, nTxt, nSldV)
+  end
+end
+
+function PlayerBoardData:OnBGMTimer_Done()
+  self.nCurPlayBGMIdx = self.nCurPlayBGMIdx + 1
+  if self.nCurPlayBGMIdx > #self.tbBGMPlayOrder then
+    self:ArrangeBGMOrder()
+    self.nCurPlayBGMIdx = 1
+  end
+  local nBGMId = self.tbBGMPlayOrder[self.nCurPlayBGMIdx]
+  if nBGMId == nil or nBGMId == 0 then
+    nBGMId = ConfigTable.GetConfigNumber("DefaultBGMId")
+  end
+  local tbData = self:ParseData(nBGMId)
+  if type(tbData) == "table" then
+    self:SwitchMusic(tbData)
+    self:SetBGMTimer()
+    if self._BGM_Timer_CtrlObj ~= nil and self._BGM_Timer_Callback_Done ~= nil then
+      self._BGM_Timer_Callback_Done(self._BGM_Timer_CtrlObj, nBGMId)
+    end
+    printLog(string.format("歌单(自选):id %d, type %d, sVoFile %s, time %f", self.mapBGMData.nId, self.mapBGMData.nBGMType, self.mapBGMData.sVoFile, self.mapBGMData.nRemain))
+  else
+    self:StopMyList()
+  end
+end
+
+function PlayerBoardData:ParseData(nBGMId)
+  local cfg = ConfigTable.GetData("MainScreenBGM", nBGMId)
+  if cfg == nil then
+    return nil
+  end
+  local tbData = {
+    nId = nBGMId,
+    nBGMType = cfg.BGMType,
+    sVoFile = cfg.BGMVoFile,
+    nVoBegin = cfg.VoBegin,
+    nVoLoop = cfg.VoLoop,
+    nRemain = 0
+  }
+  if cfg.BGMType == GameEnum.BGMType.Disc then
+    cfg = ConfigTable.GetData("DiscIP", nBGMId)
+    tbData.sVoFile = cfg.VoFile
+    tbData.nVoBegin = cfg.VoBegin1
+    tbData.nVoLoop = cfg.VoLoop1
+  end
+  tbData.nRemain = tbData.nVoBegin + tbData.nVoLoop
+  return tbData
+end
+
+function PlayerBoardData:SwitchMusic(tbData)
+  self:StopMusic()
+  self.mapBGMData.nId = tbData.nId
+  self.mapBGMData.nBGMType = tbData.nBGMType
+  self.mapBGMData.sVoFile = tbData.sVoFile
+  self.mapBGMData.nVoBegin = tbData.nVoBegin
+  self.mapBGMData.nVoLoop = tbData.nVoLoop
+  self.mapBGMData.nRemain = tbData.nRemain
+  self:PlayMusic()
+end
+
+function PlayerBoardData:InsertMusic(nBGMId)
+  if self.mapBGMData.nId == nBGMId then
+    return
+  end
+  local tbData = self:ParseData(nBGMId)
+  if type(tbData) == "table" then
+    local nIndex = table.indexof(self.tbBGMPlayOrder, nBGMId)
+    if 0 < nIndex then
+      self.nCurPlayBGMIdx = nIndex
+    end
+    self:SwitchMusic(tbData)
+    self:SetBGMTimer()
+    if self._BGM_Timer_CtrlObj ~= nil and self._BGM_Timer_Callback_Done ~= nil then
+      self._BGM_Timer_Callback_Done(self._BGM_Timer_CtrlObj, nBGMId)
+    end
+    printLog(string.format("歌单(插播):id %d, type %d, sVoFile %s, time %f", self.mapBGMData.nId, self.mapBGMData.nBGMType, self.mapBGMData.sVoFile, self.mapBGMData.nRemain))
+  end
+end
+
+function PlayerBoardData:StopMyList()
+  if self.BGM_Timer_Update ~= nil then
+    self.BGM_Timer_Update:Cancel()
+    self.BGM_Timer_Update = nil
+    self:StopMusic()
+    printLog("歌单(停止)")
+  end
+  if self.BGM_Timer_Done ~= nil then
+    self.BGM_Timer_Done:Cancel()
+    self.BGM_Timer_Done = nil
+  end
+end
+
+function PlayerBoardData:PauseMyList()
+  if self.BGM_Timer_Update ~= nil then
+    self.BGM_Timer_Update:Pause(true)
+    self:PauseMusic()
+  end
+  if self.BGM_Timer_Done ~= nil then
+    self.BGM_Timer_Done:Pause(true)
+  end
+end
+
+function PlayerBoardData:ResumeMyList()
+  if self.BGM_Timer_Update ~= nil then
+    self.BGM_Timer_Update:Pause(false)
+    self:ResumeMusic()
+  end
+  if self.BGM_Timer_Done ~= nil then
+    self.BGM_Timer_Done:Pause(false)
+  end
+end
+
+function PlayerBoardData:PlayMusic()
+  if self.mapBGMData.nBGMType == 0 then
+    return
+  end
+  local sGroupName = "system"
+  if self.mapBGMData.nBGMType == GameEnum.BGMType.Disc then
+    sGroupName = "outfit"
+    WwiseAudioMgr.DiscUIBgm = self.mapBGMData.sVoFile
+  else
+    WwiseAudioMgr.DiscUIBgm = ""
+  end
+  WwiseAudioMgr:SetState_Custom(sGroupName, self.mapBGMData.sVoFile)
+end
+
+function PlayerBoardData:StopMusic()
+  self.mapBGMData.nId = 0
+  self.mapBGMData.nBGMType = 0
+end
+
+function PlayerBoardData:PauseMusic()
+  if self.mapBGMData.nBGMType == 0 then
+    return
+  end
+  if self.mapBGMData.nBGMType == GameEnum.BGMType.Disc then
+    WwiseAudioMgr:PostEvent("music_outfit_pause")
+  else
+    WwiseAudioMgr:PostEvent("music_pause")
+  end
+end
+
+function PlayerBoardData:ResumeMusic()
+  if self.mapBGMData.nBGMType == 0 then
+    return
+  end
+  if self.mapBGMData.nBGMType == GameEnum.BGMType.Disc then
+    WwiseAudioMgr:PostEvent("music_outfit_resume")
+  else
+    WwiseAudioMgr:PostEvent("music_resume")
+  end
 end
 
 return PlayerBoardData

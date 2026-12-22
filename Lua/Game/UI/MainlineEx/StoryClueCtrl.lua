@@ -46,11 +46,11 @@ function StoryClueCtrl:RefreshPanel()
   self._mapNode.anit_window:Play("t_window_04_t_in")
   self._mapNode.got_fullscreen:SetActive(true)
   self.tbEvidence = {}
-  for k, v in pairs(AvgData.CFG_StoryEvidence) do
-    if v.visible == 1 then
-      table.insert(self.tbEvidence, v)
+  ForEachTableLine(DataTable.StoryEvidence, function(mapEvidence)
+    if mapEvidence.visible == true or mapEvidence.visible == 1 then
+      table.insert(self.tbEvidence, mapEvidence.Id)
     end
-  end
+  end)
   table.sort(self.tbEvidence, function(a, b)
     return a < b
   end)

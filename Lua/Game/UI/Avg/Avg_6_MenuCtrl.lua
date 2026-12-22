@@ -139,7 +139,54 @@ Avg_6_MenuCtrl._mapNodeConfig = {
   sprFace = {
     sNodeName = "face",
     sComponentName = "SpriteRenderer"
-  }
+  },
+  goRootNewCharIntro_dark = {
+    sNodeName = "----NewCharIntro_dark----"
+  },
+  cgNewCharIntro_dark = {
+    sNodeName = "----NewCharIntro_dark----",
+    sComponentName = "CanvasGroup"
+  },
+  animChar_dark = {
+    sNodeName = "----NewCharIntro_dark----",
+    sComponentName = "Animator"
+  },
+  rtCharXYS_dark = {
+    sNodeName = "char_x_y_s_dark",
+    sComponentName = "RectTransform"
+  },
+  rtRawImgChar_dark = {
+    sNodeName = "rawImgChar_dark",
+    sComponentName = "RectTransform"
+  },
+  rawImgChar_dark = {
+    sNodeName = "rawImgChar_dark",
+    sComponentName = "RawImage"
+  },
+  tmpRoleName_dark = {sComponentName = "TMP_Text"},
+  tmpRoleTitle_dark = {sComponentName = "TMP_Text"},
+  trOffscreenRenderer_dark = {
+    sNodeName = "offscreen_renderer_dark",
+    sComponentName = "Transform"
+  },
+  Camera_dark = {
+    sNodeName = "Camera_dark",
+    sComponentName = "Camera"
+  },
+  sprBody_dark = {
+    sNodeName = "body_dark",
+    sComponentName = "SpriteRenderer"
+  },
+  sprFace_dark = {
+    sNodeName = "face_dark",
+    sComponentName = "SpriteRenderer"
+  },
+  btnOpenClue = {
+    sComponentName = "NaviButton",
+    callback = "OnBtnClick_OpenCluePanel"
+  },
+  tmpClueTitle = {sComponentName = "TMP_Text"},
+  redDot_Clue = {}
 }
 Avg_6_MenuCtrl._mapEventConfig = {
   [EventId.AvgAllMenuBtnEnable] = "OnEvent_AvgAllMenuBtnEnable",
@@ -149,12 +196,20 @@ Avg_6_MenuCtrl._mapEventConfig = {
   [EventId.AvgSpeedUp] = "OnEvent_AvgSpeedUp",
   [EventId.AvgResetSpeed] = "OnEvent_AvgResetSpeed",
   [EventId.AvgRefreshActionBar] = "OnEvent_AvgRefreshActionBar",
-  AvgCheckAutoOnOff = "OnEvent_CheckAutoOnOff"
+  AvgCheckAutoOnOff = "OnEvent_CheckAutoOnOff",
+  [EventId.AvgOpenClueListBtnEnable] = "OnEvent_AvgOpenClueListBtnEnable",
+  [EventId.AvgClueListUIOpened] = "OnEvent_ClueListUIOpened"
+}
+Avg_6_MenuCtrl._mapRedDotConfig = {
+  [RedDotDefine.AvgClue] = {
+    sNodeName = "redDot_Clue"
+  }
 }
 
 function Avg_6_MenuCtrl:Awake()
   local _nScale = 1 / Settings.CANVAS_SCALE
   self._mapNode.trOffscreenRenderer.localScale = Vector3(_nScale, _nScale, _nScale)
+  self._mapNode.trOffscreenRenderer_dark.localScale = Vector3(_nScale, _nScale, _nScale)
   self:InitActionBarConfig()
   self:SetAutoLineWrap(true)
   self.mapIntroData = {}
@@ -212,6 +267,9 @@ function Avg_6_MenuCtrl:OnEnable()
       NovaAPI.SetTMPText(self._mapNode.txtBtnCancel[i], AvgUIText.AVG_BtnCancel)
       NovaAPI.SetTMPText(self._mapNode.txtBtnConfirm1_[i], AvgUIText.AVG_BtnConfim)
     end
+    NovaAPI.SetTMPText(self._mapNode.tmpClueTitle, AvgUIText.Clue)
+    local bOpenClueListBtnVisible = PlayerData.Avg:IsClueListVisible()
+    self._mapNode.btnOpenClue.gameObject:SetActive(bOpenClueListBtnVisible == true)
   end
   local nInOutAnimLength = NovaAPI.GetAnimClipLength(self._mapNode.aniTime, {"time_in", "time_out"})
   self.nTimeHeadingDuration = nInOutAnimLength - 0.3
@@ -219,6 +277,7 @@ function Avg_6_MenuCtrl:OnEnable()
     self.nTimeHeadingDuration = 0
   end
   self._mapNode.Camera.enabled = false
+  self._mapNode.Camera_dark.enabled = false
   self:AddGamepadUINode()
 end
 
@@ -228,6 +287,12 @@ function Avg_6_MenuCtrl:OnDisable()
     NovaAPI.SetTexture(self._mapNode.rawImgChar, nil)
     GameUIUtils.ReleaseRenderTexture(self.RT)
     self.RT = nil
+  end
+  if self.RT_dark ~= nil then
+    self._mapNode.Camera_dark.targetTexture = nil
+    NovaAPI.SetTexture(self._mapNode.rawImgChar_dark, nil)
+    GameUIUtils.ReleaseRenderTexture(self.RT_dark)
+    self.RT_dark = nil
   end
   self.mapIntroData = nil
   self.bALL = false
@@ -281,6 +346,7 @@ function Avg_6_MenuCtrl:_ResetAllMenuBtn()
   self:_SetMenuBtnEnable(self.bALL == true, self._mapNode.btnFoldMenu, nil, nil)
   self:_SetMenuBtnEnable(self.bALL == true, self._mapNode.btnAutoPlayOnOff, nil, nil)
   self:_SetMenuBtnEnable(self.bALL == true and self.bSetSpeed == true and self.bUnfoldMenu == true, self._mapNode.btnSpeedUp, self._mapNode.imgBtnIcon_SpeedUp1, nil)
+  self:_SetMenuBtnEnable(self.bALL == true, self._mapNode.btnOpenClue)
 end
 
 function Avg_6_MenuCtrl:SetUIOnOff()
@@ -319,7 +385,7 @@ end
 function Avg_6_MenuCtrl:UnfoldMenu(bSkipPlayAnim)
   self:_ResetAllMenuBtn()
   self:RefreshActionBar()
-  local nTargetWidth = 0
+  local nTargetWidth = 114
   local nTargetAlpha = 0
   local sEase = "InBack"
   if self.bUnfoldMenu == true then
@@ -462,6 +528,7 @@ function Avg_6_MenuCtrl:OnEvent_AvgSpeedUp(nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.aniTime, nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.acWindow, nRate)
   NovaAPI.SetAnimatorSpeed(self._mapNode.animChar, nRate)
+  NovaAPI.SetAnimatorSpeed(self._mapNode.animChar_dark, nRate)
 end
 
 function Avg_6_MenuCtrl:OnEvent_AvgResetSpeed(bReset)
@@ -486,6 +553,10 @@ end
 
 function Avg_6_MenuCtrl:OnEvent_CheckAutoOnOff()
   NovaAPI.SetScreenSleepTimeout(self.bAutoPlayOn == true)
+end
+
+function Avg_6_MenuCtrl:OnEvent_AvgOpenClueListBtnEnable()
+  self._mapNode.btnOpenClue.gameObject:SetActive(true)
 end
 
 function Avg_6_MenuCtrl:SetSceneHeading(tbParam)
@@ -585,12 +656,16 @@ function Avg_6_MenuCtrl:OnEvent_AvgSkipCheckIntro()
 end
 
 function Avg_6_MenuCtrl:NewCharIntro(tbParam)
+  if tbParam[10] == 1 then
+    return self:NewCharIntro_dark(tbParam)
+  end
   self.bALL = false
   self:_ResetAllMenuBtn()
   self._mapNode.Camera.enabled = true
   local sAvgCharId = tbParam[1]
   local sName = tbParam[2]
   local sTitle = tbParam[3]
+  sTitle = string.gsub(sTitle, "==RT==", "\n")
   local sBody = tbParam[4]
   local sFace = tbParam[5]
   local nPosX = tbParam[6] or 0
@@ -628,9 +703,70 @@ function Avg_6_MenuCtrl:_delayHideNewChar()
   self:_ResetAllMenuBtn()
 end
 
+function Avg_6_MenuCtrl:NewCharIntro_dark(tbParam)
+  self.bALL = false
+  self:_ResetAllMenuBtn()
+  self._mapNode.Camera_dark.enabled = true
+  local sAvgCharId = tbParam[1]
+  local sName = tbParam[2]
+  local sTitle = tbParam[3]
+  sTitle = string.gsub(sTitle, "==RT==", "\n")
+  local sBody = tbParam[4]
+  local sFace = tbParam[5]
+  local nPosX = tbParam[6] or 0
+  local nPosY = tbParam[7] or 0
+  local nScale = tbParam[8] or 1
+  local sAnimName = "animNewCharIntro_dark_" .. tostring(tbParam[9])
+  local sResAvgCharId = self._panel:GetAvgCharReuseRes(sAvgCharId)
+  local spBody, spFace, v3OffsetPos, v3OffsetScale, spBlackBody = self:GetAvgPortrait(sResAvgCharId, sBody, sFace)
+  NovaAPI.SetSpriteRendererSprite(self._mapNode.sprBody_dark, spBody)
+  NovaAPI.SetSpriteRendererSprite(self._mapNode.sprFace_dark, spFace)
+  self._mapNode.rtRawImgChar_dark.anchoredPosition3D = Vector3(v3OffsetPos.x, v3OffsetPos.y - Settings.DESIGN_SCREEN_RESOLUTION_HEIGHT * 0.5, 0)
+  self._mapNode.rtRawImgChar_dark.localScale = v3OffsetScale
+  self._mapNode.rtCharXYS_dark.anchoredPosition = Vector2(nPosX, nPosY)
+  self._mapNode.rtCharXYS_dark.localScale = Vector3(nScale, nScale, nScale)
+  if self.RT_dark == nil then
+    local n = math.floor(2048 * Settings.RENDERTEXTURE_SIZE_FACTOR)
+    self.RT_dark = GameUIUtils.GenerateRenderTextureFor2D(n, n)
+    self.RT_dark.name = "Avg6NewChar_dark"
+    self._mapNode.Camera_dark.targetTexture = self.RT_dark
+    NovaAPI.SetTexture(self._mapNode.rawImgChar_dark, self.RT_dark)
+  end
+  NovaAPI.SetTMPText(self._mapNode.tmpRoleName_dark, sName)
+  NovaAPI.SetTMPText(self._mapNode.tmpRoleTitle_dark, sTitle)
+  self._mapNode.animChar_dark:Play(sAnimName, 0, 0)
+  local nDuration = NovaAPI.GetAnimClipLength(self._mapNode.animChar_dark, {sAnimName})
+  self:AddTimer(1, nDuration, "_delayHideNewChar_dark", true, true, true, true)
+  WwiseAudioMgr:PlaySound("Mode_20105_story_inter_charInfo")
+  EventManager.Hit(EventId.TemporaryBlockInput, nDuration)
+  return nDuration - 0.2
+end
+
+function Avg_6_MenuCtrl:_delayHideNewChar_dark()
+  self._mapNode.Camera_dark.enabled = false
+  self.bALL = true
+  self:_ResetAllMenuBtn()
+end
+
+function Avg_6_MenuCtrl:OnBtnClick_OpenCluePanel(btn)
+  EventManager.Hit(EventId.AvgOpenClueListUI)
+end
+
+function Avg_6_MenuCtrl:OnEvent_ClueListUIOpened()
+  if self.bAutoPlayOn == true then
+    self.bAutoPlayOn = false
+    self:SetAutoPlayOnOff()
+  end
+  if self.nSpeedIdx ~= 1 then
+    self.nSpeedIdx = 1
+    self:SetSpeedUp()
+  end
+end
+
 function Avg_6_MenuCtrl:RestoreAll(bActive)
   self.gameObject:SetActive(bActive == true)
   NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgNewCharIntro, 0)
+  NovaAPI.SetCanvasGroupAlpha(self._mapNode.cgNewCharIntro_dark, 0)
 end
 
 function Avg_6_MenuCtrl:InitActionBarConfig()
@@ -664,6 +800,11 @@ function Avg_6_MenuCtrl:InitActionBarConfig()
       mapNode = self._mapNode.btnSpeedUp,
       sComponentName = "NaviButton",
       sAction = "FastForward"
+    },
+    [7] = {
+      mapNode = self._mapNode.btnOpenClue,
+      sComponentName = "NaviButton",
+      sAction = "DpadUp"
     }
   }
   self.tbIntroNode = {

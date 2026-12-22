@@ -40,6 +40,7 @@ function InfinityTowerSelectTowerSeasonItem:InitSeasonMsg()
   local isUnLock = PlayerData.InfinityTower:CheckTowerUnLock(self.towerId, prevLevelId)
   local isOpen = isUnLock and 0 < PlayerData.InfinityTower:GetOpenSeasonCount()
   self._mapNode.obj_New:SetActive(self.seasonId ~= 0 and isUnLock)
+  self._mapNode.tex_Name.gameObject:SetActive(isUnLock)
   if isOpen then
     NovaAPI.SetTMPColor(self._mapNode.tex_Name, texNameColor[1])
     NovaAPI.SetImageColor(self._mapNode.bg_1, Color(1, 1, 1, 1))

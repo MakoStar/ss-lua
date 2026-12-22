@@ -27,7 +27,8 @@ StarTowerAutoDecision.PotentialRule = {
   PresetNotOwned = 5,
   LevelAdd2 = 6,
   LevelAdd3 = 7,
-  RarePotential = 8
+  RarePotential = 8,
+  MarkedPreset = 9
 }
 StarTowerAutoDecision.ShopMode = {BuyFirst = 1, UpgradeFirst = 2}
 StarTowerAutoDecision.ShopRule = {
@@ -320,6 +321,21 @@ local function _GetAssistCharId(mapContext, nIndex)
   return 0
 end
 
+local function _MatchesPresetTeam(tbTeam, tbCharPotential)
+  if not (tbTeam and tbCharPotential) or #tbTeam ~= #tbCharPotential or not tbCharPotential[1] then
+    return false
+  end
+  if tbTeam[1] ~= tbCharPotential[1].nCharId then
+    return false
+  end
+  for i = 2, #tbCharPotential do
+    if 1 >= table.indexof(tbTeam, tbCharPotential[i].nCharId) then
+      return false
+    end
+  end
+  return true
+end
+
 local function _IsRarePotential(mapContext, nPotentialId, mapItemCfg, bSpecial)
   if bSpecial == true then
     return true
@@ -383,6 +399,11 @@ end
 local function _CompareCandidatePriority(mapCandidateA, mapCandidateB)
   if mapCandidateA.nScore ~= mapCandidateB.nScore then
     return mapCandidateA.nScore > mapCandidateB.nScore
+  end
+  local rankA = mapCandidateA.nNoteRank or math.huge
+  local rankB = mapCandidateB.nNoteRank or math.huge
+  if rankA ~= rankB then
+    return rankA < rankB
   end
   local mapPriorityA = mapCandidateA.mapMatchedPriority or {}
   local mapPriorityB = mapCandidateB.mapMatchedPriority or {}
@@ -497,7 +518,7 @@ function StarTowerAutoDecision:DecidePotential(mapContext, tbPotential, mapPoten
   local nAssistCharId1 = _GetAssistCharId(mapContext, 1)
   local nAssistCharId2 = _GetAssistCharId(mapContext, 2)
   local bPreferPreset = bHasPreset and mapPlan.bPreferPresetPotential ~= false
-  local bPresetOnly = bPreferPreset and mapPlan.bPresetOnly == true
+  local bPresetOnly = bPreferPreset and mapPlan.bPresetOnly == true and _MatchesPresetTeam(mapContext.tbTeam, mapContext.mapPreselectionData.tbCharPotential)
   local bHasSpecialPotential = false
   for _, mapCandidate in ipairs(tbCandidates) do
     local nPotentialId = mapCandidate.nTargetId
@@ -531,10 +552,22 @@ function StarTowerAutoDecision:DecidePotential(mapContext, tbPotential, mapPoten
     if mapRecommendData ~= nil and nCurLevel <= 0 then
       _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.PotentialRule.PresetNotOwned, "PresetNotOwned")
     end
-    if mapCandidate.nOptionLevel == 2 then
+    if mapRecommendData and mapRecommendData.bPrefer == true then
+      _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.PotentialRule.MarkedPreset, "MarkedPreset")
+    end
+    local nLevelGain = mapCandidate.nOptionLevel
+    if mapPlan.bPotentialNoOverflow then
+      local nMaxLevel = mapContext.mapPotentialMaxLevel and mapContext.mapPotentialMaxLevel[nPotentialId]
+      local nTargetLevel = math.min(nCurLevel + nLevelGain, nMaxLevel or math.huge)
+      if mapRecommendData ~= nil then
+        nTargetLevel = math.min(nTargetLevel, nRecommendLevel)
+      end
+      nLevelGain = math.max(0, nTargetLevel - nCurLevel)
+    end
+    if nLevelGain == 2 then
       _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.PotentialRule.LevelAdd2, "LevelAdd2")
     end
-    if mapCandidate.nOptionLevel == 3 then
+    if nLevelGain == 3 then
       _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.PotentialRule.LevelAdd3, "LevelAdd3")
     end
     if _IsRarePotential(mapContext, nPotentialId, mapItemCfg, mapCandidate.mapRawData.bSpecial) then
@@ -572,7 +605,8 @@ function StarTowerAutoDecision:DecidePotential(mapContext, tbPotential, mapPoten
     local bCanReroll = not bHasSpecialPotential and _IsTable(mapRoll) and mapRoll.CanReRoll == true
     local nRerollPrice = _ToNumber(_IsTable(mapRoll) and mapRoll.ReRollPrice or 0, 0)
     local nRerollCoinMin = _ToNumber(mapPlan.nPotentialRerollCoinMin, 0)
-    if mapPlan.bPotentialReroll == true and bCanReroll and nCoin >= nRerollPrice and nCoin > nRerollCoinMin then
+    local nRerollCount = _ToNumber(mapRoll and mapRoll.nAutoRerollCount, 0)
+    if mapPlan.bPotentialReroll == true and bCanReroll and nRerollCount < _ToNumber(mapPlan.nPotentialRerollLimit, 5) and nCoin >= nRerollPrice and nCoin > nRerollCoinMin then
       return _AttachTokenCheck(mapContext, _MakeSuccess(StarTowerAutoDecision.ActionType.PotentialReroll, {
         bReRoll = true,
         bNeedToken = false,
@@ -749,29 +783,39 @@ local function _CanShopReroll(mapPlan, mapContext, mapRoll, nCoin)
   return bAllowReroll and bCanReroll and nCoin >= nRerollPrice and (bFinalFloor or nCoin > nRerollCoinMin), nRerollPrice
 end
 
+local function _FindNoteRule(mapPlan, nNoteId)
+  for nRank, rule in ipairs(mapPlan.tbNoteRules or {}) do
+    if rule.nNoteId == nNoteId then
+      return nRank, rule.nMode
+    end
+  end
+end
+
 function StarTowerAutoDecision:DecideShop(mapContext, tbShopData, mapRoll, nCoin)
   if not self:IsEnabled(mapContext) then
     return _MakeFail(StarTowerAutoDecision.FailReason.Disabled, "AutoDisabled")
   end
+  local mapPlan = _GetPlan(mapContext)
+  local bFinalSpendAll = mapContext.bFinalFloor == true and mapPlan.bShopSpendAllWhenFinalNoTarget == true
   if _IsArrayEmpty(tbShopData) then
     local mapDecision = _MakeFail(StarTowerAutoDecision.FailReason.NoOption, "NoShopGoods")
-    mapDecision.bShopExhausted = not _HasShopReroll(mapRoll)
+    mapDecision.bShopExhausted = bFinalSpendAll or not _HasShopReroll(mapRoll)
     return mapDecision
   end
-  local mapPlan = _GetPlan(mapContext)
   local mapPriority = _BuildPriorityMap(mapPlan.tbShopRulePriority, false)
   if next(mapPriority) == nil then
     mapPriority = _BuildPriorityMap(mapPlan.mapShopRulePriority, true)
   end
   local nCurCoin = _ToNumber(nCoin or mapContext.nCoin, 0)
   local tbCandidates = {}
+  local bFilteredAffordable = false
   for nIndex, mapGood in ipairs(tbShopData) do
     local nPrice = _GetGoodPrice(mapGood)
     if mapGood.bSoldOut ~= true and nCurCoin >= nPrice then
       local mapItemCfg = _ToNumber(mapGood.nType, 0) == 2 and _GetItemCfg(mapGood.nGoodsId) or nil
       local bDiscount = _IsDiscountGood(mapGood)
       local bNote = _IsNoteGood(mapGood, mapItemCfg)
-      local bNeedNote = bNote
+      local bNeedNote = bNote and not mapPlan.bOnlyBuyNeededNotes
       if _IsTable(mapContext.mapNeedNote) then
         bNeedNote = bNote and mapContext.mapNeedNote[mapGood.nGoodsId] == true
       end
@@ -791,7 +835,14 @@ function StarTowerAutoDecision:DecideShop(mapContext, tbShopData, mapRoll, nCoin
         tbReasons = {},
         mapRawData = mapGood
       }
-      if bNeedNote then
+      local nRank, nMode
+      if bNote then
+        nRank, nMode = _FindNoteRule(mapPlan, mapGood.nGoodsId)
+      end
+      local modes = AllEnum.StarTowerNoteRuleMode
+      local bAvoid = nMode == modes.Avoid
+      local bRequiresDiscount = nMode == modes.Discount and not bDiscount
+      if bNeedNote and not bAvoid and not bRequiresDiscount then
         _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.ShopRule.NeedNote, "NeedNote")
       end
       if bMainPotential and not bDiscount then
@@ -800,7 +851,7 @@ function StarTowerAutoDecision:DecideShop(mapContext, tbShopData, mapRoll, nCoin
       if bRandomPotential and not bDiscount then
         _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.ShopRule.RandomPotentialNoDiscount, "RandomPotentialNoDiscount")
       end
-      if bNote and bDiscount then
+      if bNote and bDiscount and not bAvoid and (not mapPlan.bOnlyBuyNeededNotes or bNeedNote) then
         _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.ShopRule.DiscountNote, "DiscountNote")
       end
       if bMainPotential and bDiscount then
@@ -809,7 +860,14 @@ function StarTowerAutoDecision:DecideShop(mapContext, tbShopData, mapRoll, nCoin
       if bRandomPotential and bDiscount then
         _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.ShopRule.DiscountRandomPotential, "DiscountRandomPotential")
       end
-      table.insert(tbCandidates, mapCandidate)
+      if not bRequiresDiscount or bFinalSpendAll then
+        if 0 < mapCandidate.nScore then
+          mapCandidate.nNoteRank = nRank
+        end
+        table.insert(tbCandidates, mapCandidate)
+      else
+        bFilteredAffordable = true
+      end
     end
   end
   if _IsArrayEmpty(tbCandidates) then
@@ -822,8 +880,11 @@ function StarTowerAutoDecision:DecideShop(mapContext, tbShopData, mapRoll, nCoin
         tbDebug = {nCoin = nCurCoin, nRerollPrice = nRerollPrice}
       })
     end
+    if bFilteredAffordable then
+      return _MakeFail(StarTowerAutoDecision.FailReason.NoOption, "NoMatchedShopGoods")
+    end
     local mapDecision = _MakeFail(StarTowerAutoDecision.FailReason.CoinNotEnough, "NoAffordableGoods", {nCoin = nCurCoin})
-    mapDecision.bShopExhausted = not _HasShopReroll(mapRoll)
+    mapDecision.bShopExhausted = bFinalSpendAll or not _HasShopReroll(mapRoll)
     return mapDecision
   end
   _SortShopCandidates(tbCandidates)
@@ -839,7 +900,7 @@ function StarTowerAutoDecision:DecideShop(mapContext, tbShopData, mapRoll, nCoin
         tbDebug = {nCoin = nCurCoin, nRerollPrice = nRerollPrice}
       })
     end
-    if bFinalFloor and mapPlan.bShopSpendAllWhenFinalNoTarget == true then
+    if bFinalSpendAll then
       local mapDecision = _DecideUpgradeBeforeShopSpendAll(mapContext, mapContext, nCurCoin)
       if mapDecision ~= nil then
         return mapDecision
@@ -948,6 +1009,7 @@ function StarTowerAutoDecision:DecideEvent(mapContext, tbOption, tbUnabledOption
     [StarTowerAutoDecision.EventTendency.Aggressive] = "Aggresive"
   }
   local tbCandidates = {}
+  local bFilteredNote = false
   for nIndex, nOptionId in ipairs(tbOption) do
     if mapDisabled[nIndex - 1] ~= true then
       local mapOptionCfg = _GetEventOptionCfg(nOptionId)
@@ -978,6 +1040,23 @@ function StarTowerAutoDecision:DecideEvent(mapContext, tbOption, tbUnabledOption
         [StarTowerAutoDecision.EventRule.NormalPotential] = "PotentialCommon",
         [StarTowerAutoDecision.EventRule.RandomNote] = "NoteRandom"
       }
+      local bExcluded = false
+      local nRank
+      local tbNoteRules = mapPlan.tbNoteRules or {}
+      local modes = AllEnum.StarTowerNoteRuleMode
+      for i, rule in ipairs(tbNoteRules) do
+        if _HasEventOptionTag(mapTags, "Note" .. tostring(rule.nNoteId)) then
+          if rule.nMode == modes.Prefer then
+            nRank = i
+            break
+          elseif rule.nMode == modes.Discount then
+            nRank = nRank or #tbNoteRules + i
+          elseif rule.nMode == modes.Avoid then
+            bExcluded = true
+          end
+        end
+      end
+      bExcluded = bExcluded and nRank == nil
       if _HasNeededNoteTag(mapContext, mapTags) then
         _AddCandidatePriorityScore(mapCandidate, mapPriority, StarTowerAutoDecision.EventRule.NeedNote, "NeedNote")
       end
@@ -986,11 +1065,22 @@ function StarTowerAutoDecision:DecideEvent(mapContext, tbOption, tbUnabledOption
           _AddCandidatePriorityScore(mapCandidate, mapPriority, nRule, "EventRule" .. tostring(nRule))
         end
       end
-      table.insert(tbCandidates, mapCandidate)
+      local bestPriority = PRIORITY_BASE_SCORE - mapCandidate.nPriorityScore
+      local bNotePriority = bestPriority == mapPriority[self.EventRule.NeedNote] or bestPriority == mapPriority[self.EventRule.RandomNote]
+      if bNotePriority then
+        mapCandidate.nNoteRank = nRank
+      end
+      local bNoteFallback = mapCandidate.nPriorityScore == 0 and (mapPriority[self.EventRule.NeedNote] or mapPriority[self.EventRule.RandomNote])
+      if not (bExcluded and (bNotePriority or bNoteFallback)) or _HasEventOptionTag(mapTags, "Correct") then
+        table.insert(tbCandidates, mapCandidate)
+      else
+        bFilteredNote = true
+      end
     end
   end
   if _IsArrayEmpty(tbCandidates) then
-    return _MakeFail(StarTowerAutoDecision.FailReason.NoMatchedTarget, "NoEnabledEventOption", {nEventId = nEventId})
+    local reason = bFilteredNote and "NoMatchedEventNote" or "NoEnabledEventOption"
+    return _MakeFail(StarTowerAutoDecision.FailReason.NoMatchedTarget, reason, {nEventId = nEventId})
   end
   _SortCandidates(tbCandidates)
   local mapBest = tbCandidates[1]

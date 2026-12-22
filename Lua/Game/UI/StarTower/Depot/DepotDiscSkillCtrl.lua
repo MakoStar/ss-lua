@@ -61,6 +61,8 @@ function DepotDiscSkillCtrl:RefreshDiscSkill(mapNote, tbActiveSecondaryIds)
   for i = 1, 9 do
     self._mapNode.imgNote[i].gameObject:SetActive(false)
   end
+  local LevelData = self._panel.LevelData or PlayerData.StarTower.LevelData
+  local mapNoteTarget = PlayerData.StarTower:GetPreselectionNoteTarget(LevelData and LevelData.mapPreselectionData)
   for nIdx, sNoteId in ipairs(self._panel.tbShowNote) do
     if nIdx <= #self._mapNode.imgNote then
       self._mapNode.imgNote[nIdx].gameObject:SetActive(true)
@@ -75,7 +77,7 @@ function DepotDiscSkillCtrl:RefreshDiscSkill(mapNote, tbActiveSecondaryIds)
         sIconPath = noteCfg.Icon .. AllEnum.DiscSkillIconSurfix.Small
       end
       self:SetPngSprite(self._mapNode.imgNote[nIdx], sIconPath)
-      NovaAPI.SetTMPText(self._mapNode.txtNoteCount[nIdx], nNoteCount)
+      NovaAPI.SetTMPText(self._mapNode.txtNoteCount[nIdx], PlayerData.StarTower:GetNoteCountText(nNoteId, nNoteCount, mapNoteTarget))
     end
   end
   local nSubSkillCount = 0

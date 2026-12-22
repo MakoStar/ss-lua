@@ -254,20 +254,30 @@ function ItemTipsCtrl:OnEnable()
     local titleTra = self._mapNode.TMPItemTitle:GetComponent("RectTransform")
     titleTra.sizeDelta = Vector2(textTitleWidth, titleTra.sizeDelta.y)
   end
-  if mapItemCfgData.Stype == GameEnum.itemStype.DormFurniture then
-    self.mapData.bShowDepot = false
-  end
   if self.mapData.bShowDepot and not mapItemCfgData.DisHaving then
-    local nItemDepotCount = 0
-    if self.mapData.nHasCount ~= nil then
-      nItemDepotCount = self.mapData.nHasCount
-    elseif self.mapData.nTid == AllEnum.CoinItemId.FREESTONE or self.mapData.nTid == AllEnum.CoinItemId.STONE then
-      nItemDepotCount = PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.FREESTONE) + PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.STONE)
+    if mapItemCfgData.Stype == GameEnum.itemStype.DormFurniture then
+      self._mapNode.TMPItemCount.gameObject:SetActive(false)
+      
+      local function callback(nCount)
+        self._mapNode.TMPItemCount.gameObject:SetActive(true)
+        NovaAPI.SetTMPText(self._mapNode.TMPItemCount, orderedFormat(ConfigTable.GetUIText("ItemTip_DepotCount"), nCount))
+      end
+      
+      PlayerData.PlayerDormData:GetDormFurnitureCount(self.mapData.nTid, callback)
+    elseif mapItemCfgData.Stype == GameEnum.itemStype.DormSkin or mapItemCfgData.Stype == GameEnum.itemStype.DormScene then
+      self._mapNode.TMPItemCount.gameObject:SetActive(false)
     else
-      nItemDepotCount = PlayerData.Item:GetItemCountByID(self.mapData.nTid)
+      local nItemDepotCount = 0
+      if self.mapData.nHasCount ~= nil then
+        nItemDepotCount = self.mapData.nHasCount
+      elseif self.mapData.nTid == AllEnum.CoinItemId.FREESTONE or self.mapData.nTid == AllEnum.CoinItemId.STONE then
+        nItemDepotCount = PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.FREESTONE) + PlayerData.Item:GetItemCountByID(AllEnum.CoinItemId.STONE)
+      else
+        nItemDepotCount = PlayerData.Item:GetItemCountByID(self.mapData.nTid)
+      end
+      self._mapNode.TMPItemCount.gameObject:SetActive(true)
+      NovaAPI.SetTMPText(self._mapNode.TMPItemCount, orderedFormat(ConfigTable.GetUIText("ItemTip_DepotCount"), nItemDepotCount))
     end
-    self._mapNode.TMPItemCount.gameObject:SetActive(true)
-    NovaAPI.SetTMPText(self._mapNode.TMPItemCount, orderedFormat(ConfigTable.GetUIText("ItemTip_DepotCount"), nItemDepotCount))
   else
     self._mapNode.TMPItemCount.gameObject:SetActive(false)
   end

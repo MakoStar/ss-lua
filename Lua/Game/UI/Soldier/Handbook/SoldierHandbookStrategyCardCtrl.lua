@@ -45,8 +45,10 @@ end
 
 function SoldierHandbookStrategyCardCtrl:Clear()
   if self.tbCardItemCtrl ~= nil then
-    for _, v in ipairs(self.tbCardItemCtrl) do
-      self:UnbindCtrlByNode(v)
+    for _, v in pairs(self.tbCardItemCtrl) do
+      if v.gameObject ~= nil then
+        self:UnbindCtrlByNode(v)
+      end
     end
     self.tbCardItemCtrl = {}
   end
@@ -62,13 +64,20 @@ end
 function SoldierHandbookStrategyCardCtrl:InitCardList()
   self.tbAllCard = {}
   self.mapCardByRarity = {}
+  local nSeasonId = PlayerData.SoldierData:GetCurSelectSeasonId()
+  local seasonConfig = ConfigTable.GetData("SoldierSeason", nSeasonId)
+  if seasonConfig == nil then
+    return
+  end
   
   local function func_ForEach_Card(mapCardData)
-    table.insert(self.tbAllCard, mapCardData)
-    if self.mapCardByRarity[mapCardData.Rarity] == nil then
-      self.mapCardByRarity[mapCardData.Rarity] = {}
+    if seasonConfig.StrategyGroupId == mapCardData.GroupId and mapCardData.IsBookHide == false then
+      table.insert(self.tbAllCard, mapCardData)
+      if self.mapCardByRarity[mapCardData.Rarity] == nil then
+        self.mapCardByRarity[mapCardData.Rarity] = {}
+      end
+      table.insert(self.mapCardByRarity[mapCardData.Rarity], mapCardData)
     end
-    table.insert(self.mapCardByRarity[mapCardData.Rarity], mapCardData)
   end
   
   ForEachTableLine(DataTable.SoldierStrategyCard, func_ForEach_Card)
@@ -105,7 +114,7 @@ function SoldierHandbookStrategyCardCtrl:SwitchToTab(nTab, bForce)
 end
 
 function SoldierHandbookStrategyCardCtrl:RefreshCardList()
-  self.tbCardItemCtrl = {}
+  self:Clear()
   self.tbCurCardList = {}
   self.nSelectIndex = 1
   if self.nCurTab == tabType.All then

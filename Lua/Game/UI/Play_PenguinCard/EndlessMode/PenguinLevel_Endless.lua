@@ -213,11 +213,6 @@ function PenguinLevel_Endless:EnterNextLevel()
         
         actData:SendActivityPenguinCardEndlessLevelSaveReq(self.nLevelId, nScore, sCompress, callback)
         return
-      else
-        EventManager.Hit(EventId.OpenMessageBox, {
-          nType = AllEnum.MessageBox.Alert,
-          sContent = ConfigTable.GetUIText("Activity_Invalid_Tip_3")
-        })
       end
     end
   end
@@ -308,10 +303,7 @@ function PenguinLevel_Endless:UpgradeAide(nIndex, nGroup)
     return
   end
   local bUpgrade = mapAide:SetUpgradeGroup(nGroup)
-  self.mapAideLevel[tostring(mapAide.nId)] = {
-    nLevel = mapAide.nLevel,
-    mapUpgradeCount = clone(mapAide.mapUpgradeCount)
-  }
+  self.mapAideLevel[tostring(mapAide.nId)] = mapAide:GetLevelData()
   self.bSelectedPenguinCard = true
   self:RefreshAura()
   if bUpgrade then
@@ -346,6 +338,7 @@ end
 function PenguinLevel_Endless:SaleAide(nIndex)
   local mapAide = self.tbAide[nIndex]
   local nCharId = mapAide.nCharId
+  self.mapAideLevel[tostring(mapAide.nId)] = mapAide:GetLevelData()
   self:RecycleAide(mapAide)
   self.tbAide[nIndex] = 0
   self:RefreshAura()
@@ -435,6 +428,13 @@ function PenguinLevel_Endless:RunState_Prepare()
       mapData:ResetAllTrigger()
       self:AddBuff(mapData)
     end
+    for _, v in ipairs(self.tbAide) do
+      if v ~= 0 then
+        local nAdd = v:GetScore()
+        nAdd = self:GetAideScore(nAdd)
+        self:ChangeScore(nAdd)
+      end
+    end
   end)
   sequence:AppendInterval(nAuraInTime)
   sequence:SetUpdate(true)
@@ -446,13 +446,6 @@ function PenguinLevel_Endless:RunState_Prepare()
   end)
   sequence:OnComplete(callback)
   self:ChangeScore(self.nAdditionScore)
-  for _, v in ipairs(self.tbAide) do
-    if v ~= 0 then
-      local nAdd = v:GetScore()
-      nAdd = self:GetAideScore(nAdd)
-      self:ChangeScore(nAdd)
-    end
-  end
   self:FreeRollAide()
   self:FreeRollPenguinCard()
   EventManager.Hit("PenguinCard_RunState_Prepare")
@@ -960,7 +953,7 @@ end
 function PenguinLevel_Endless:TriggerModeEffect(nTriggerPhase, mapTriggerSource, callback)
   for _, v in ipairs(self.tbAide) do
     if v ~= 0 then
-      v:Trigger(nTriggerPhase, mapTriggerSource, callback)
+      v:Trigger(nTriggerPhase, mapTriggerSource, callback, self.mapAideAuraResult)
       v:Growth(nTriggerPhase, mapTriggerSource)
     end
   end

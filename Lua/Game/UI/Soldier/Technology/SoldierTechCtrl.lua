@@ -1,4 +1,5 @@
 local SoldierTechCtrl = class("SoldierTechCtrl", BaseCtrl)
+local sBossSkillIconRoot = "UI/Soldier/SpriteAtlas/Common/"
 SoldierTechCtrl._mapNodeConfig = {
   TopBar = {
     sNodeName = "TopBarPanel",
@@ -52,12 +53,12 @@ SoldierTechCtrl._mapNodeConfig = {
   imgSkill = {sComponentName = "Image"},
   txtSkillName = {sComponentName = "TMP_Text"},
   txtSkillDetail = {sComponentName = "TMP_Text"},
-  imgSkillInitiative = {},
+  imgSkillInitiative = {sComponentName = "Image"},
   txtSkillInitiative = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Active"
   },
-  imgSkillPassive = {},
+  imgSkillPassive = {sComponentName = "Image"},
   txtSkillPassive = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Passive"
@@ -86,7 +87,8 @@ SoldierTechCtrl._mapNodeConfig = {
   txtActived = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_Tech_Node_Actived"
-  }
+  },
+  svInfo = {sComponentName = "ScrollRect"}
 }
 SoldierTechCtrl._mapEventConfig = {
   SoldierTechNodeSelect = "OnEvent_SelectNode"
@@ -273,16 +275,14 @@ end
 
 function SoldierTechCtrl:OnEnable()
   self._mapNode.goInfo:SetActive(false)
-  PlayerData.SoldierData:SendSoldierTechDetailReq(function()
-    self:RefreshNodeList()
-    local nInitCloumn = self:_GetMaxActiveColumn()
-    if nInitCloumn then
-      cs_coroutine.start(function()
-        coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
-        self:ScrollToColumn(nInitCloumn, false)
-      end)
-    end
-  end)
+  self:RefreshNodeList()
+  local nInitCloumn = self:_GetMaxActiveColumn()
+  if nInitCloumn then
+    cs_coroutine.start(function()
+      coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
+      self:ScrollToColumn(nInitCloumn, false)
+    end)
+  end
 end
 
 function SoldierTechCtrl:ClearCtrl()
@@ -370,6 +370,7 @@ function SoldierTechCtrl:RefreshReqActive(mapCfg, bActive)
 end
 
 function SoldierTechCtrl:RefreshInfo(nId)
+  NovaAPI.SetVerticalNormalizedPosition(self._mapNode.svInfo, 1)
   local mapCfg = ConfigTable.GetData("SoldierTechNode", nId)
   if not mapCfg then
     return
@@ -388,12 +389,17 @@ function SoldierTechCtrl:RefreshInfo(nId)
       NovaAPI.SetTMPText(self._mapNode.txtSkillName, mapBoss.Title or "")
       NovaAPI.SetTMPText(self._mapNode.txtDesc[2], mapBoss.Desc)
       local nSkillType = mapBoss.SoldierRoleSkillType
-      self._mapNode.imgSkillPassive.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_1 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_3)
-      self._mapNode.imgSkillInitiative.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_2 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_4)
+      local skillTypes = GameEnum.SoldierRoleSkillType
+      local bPassive = nSkillType == skillTypes.SoldierRoleSkillType_1 or nSkillType == skillTypes.SoldierRoleSkillType_3
+      local bInitiative = nSkillType == skillTypes.SoldierRoleSkillType_2 or nSkillType == skillTypes.SoldierRoleSkillType_4
       local showCfg = AllEnum.SoldierBossSkillType[nSkillType]
       if showCfg ~= nil then
+        local imgBackground = bPassive and self._mapNode.imgSkillPassive or self._mapNode.imgSkillInitiative
+        self:SetPngSprite(imgBackground, sBossSkillIconRoot .. showCfg.sIcon)
         NovaAPI.SetTMPText(self._mapNode.txtSkillDetail, ConfigTable.GetUIText(showCfg.sLanguageId))
       end
+      self._mapNode.imgSkillPassive.gameObject:SetActive(bPassive)
+      self._mapNode.imgSkillInitiative.gameObject:SetActive(bInitiative)
       for i = 1, 3 do
         local nType = 0
         if i == 1 then

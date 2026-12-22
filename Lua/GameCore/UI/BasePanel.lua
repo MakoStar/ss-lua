@@ -177,6 +177,7 @@ function BasePanel:_Exit()
 end
 
 function BasePanel:_Enter(bPlayFadeIn)
+  PlayerData.Board:PlayMyList(self._nPanelId)
   self:_BindEventCallback()
   for i, objCtrl in ipairs(self._tbObjCtrl) do
     local canvas = objCtrl.gameObject:GetComponent("Canvas")

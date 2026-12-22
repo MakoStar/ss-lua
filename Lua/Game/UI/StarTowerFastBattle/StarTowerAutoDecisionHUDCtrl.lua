@@ -1,5 +1,6 @@
 local StarTowerAutoDecisionHUDCtrl = class("StarTowerAutoDecisionHUDCtrl", BaseCtrl)
 local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
+local AutoSpeed = require("Game.Adventure.StarTower.StarTowerAutoSpeed")
 local Time = CS.UnityEngine.Time
 local TimerManager = require("GameCore.Timer.TimerManager")
 local StarTowerSettingGate = require("Game.Adventure.StarTower.StarTowerSettingGate")
@@ -37,6 +38,11 @@ StarTowerAutoDecisionHUDCtrl._mapNodeConfig = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_AutoOn"
   },
+  btnForward = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_Forward"
+  },
+  imgForward = {sComponentName = "Image"},
   btnStop = {
     sComponentName = "UIButton",
     callback = "OnBtnClick_Stop"
@@ -77,10 +83,12 @@ function StarTowerAutoDecisionHUDCtrl:OnEnable()
   NovaAPI.SetCanvasOverrideSorting(self.canvas, true)
   NovaAPI.SetCanvasSortingName(self.canvas, AllEnum.SortingLayerName.UI_Top)
   NovaAPI.SetCanvasSortingOrder(self.canvas, AllEnum.UI_SORTING_ORDER.StarTowerAutoDecisionHUD)
+  self:RefreshForwardIcon()
   self:Refresh()
 end
 
 function StarTowerAutoDecisionHUDCtrl:OnDisable()
+  self.mapHostingRequest = nil
   TimerManager.Remove(self._timerAutoOpenHide, false)
   TimerManager.Remove(self._timerAutoBattleHide, false)
   TimerManager.Remove(self._timerAutoSwitch, false)
@@ -132,6 +140,7 @@ function StarTowerAutoDecisionHUDCtrl:RefreshButtonInteractable()
   local bAutoOpenInteractable = self:CanUseAutoOpenButtons()
   self._mapNode.btnAutoOn.interactable = bAutoOpenInteractable
   self._mapNode.btnOpenSetting.interactable = self:CanUseAutoOpenButtons(true)
+  self._mapNode.btnForward.interactable = self._bInputLocked and not self._bDepotOpen and not self._bSettingOpen
   self._mapNode.btnStop.interactable = bInteractable and self._bInputLocked
   self._mapNode.rtAutoBattleShortcut.interactable = bInteractable and self._bInputLocked
 end
@@ -156,6 +165,12 @@ function StarTowerAutoDecisionHUDCtrl:Refresh(bEnabled)
   self:RefreshAutoNode("rtAutoOpen", "animAutoOpen", "StarTowerAutoOpen", "_timerAutoOpenHide", bOpen)
   self:RefreshAutoNode("rtAutoBattle", "animAutoBattle", "StarTowerAutoBattle", "_timerAutoBattleHide", bBattle)
   if bEnabled then
+    local mapHosting = self._panel.LevelData.mapHosting
+    local sText = ConfigTable.GetUIText("AutoDecision_Ongoing")
+    if mapHosting then
+      sText = sText .. orderedFormat(ConfigTable.GetUIText("AutoDecision_MultiBattle_Count"), mapHosting.nRound, mapHosting.nTotal)
+    end
+    NovaAPI.SetTMPText(self._mapNode.txtAutoSearch, sText)
     self:SetInputLocked(true)
   end
   self:RefreshButtonInteractable()
@@ -221,16 +236,58 @@ function StarTowerAutoDecisionHUDCtrl:OnEvent_AutoDecisionSettingStateChanged(bO
 end
 
 function StarTowerAutoDecisionHUDCtrl:OnBtnClick_AutoOn()
-  if not (self._mapNode.btnAutoOn.interactable and self:CanUseAutoOpenButtons()) or PanelManager.CheckPanelOpen(PanelId.StarTowerAutoDecisionSettingPanel) then
+  local objData = self._panel.LevelData
+  if not (self._mapNode.btnAutoOn.interactable and self:CanOpenHosting(objData)) or PanelManager.CheckPanelOpen(PanelId.StarTowerAutoBattleHostingPopup) then
     return
   end
+  local mapRequest = {}
+  self.mapHostingRequest = mapRequest
+  PanelManager.OpenPanelWithContext(PanelId.StarTowerAutoBattleHostingPopup, {
+    nSortingOrderBase = AllEnum.UI_SORTING_ORDER.StarTowerAutoDecisionSetting
+  }, function(nCount)
+    if not self:CanOpenHosting(objData) then
+      return
+    end
+    PlayerData.Build:GetBuildCount(function(nBuildCount)
+      if self.mapHostingRequest ~= mapRequest then
+        return
+      end
+      self.mapHostingRequest = nil
+      if not self:CanOpenHosting(objData) then
+        return
+      end
+      if nBuildCount >= ConfigTable.GetConfigNumber("StarTowerBuildNumberMax") then
+        EventManager.Hit(EventId.OpenMessageBox, PlayerData.StarTower:GetSweepBuildLimitTip())
+        return
+      end
+      self:StartHosting(nCount)
+    end)
+  end)
+end
+
+function StarTowerAutoDecisionHUDCtrl:CanOpenHosting(objData)
+  local _, bShopActive = PanelManager.CheckPanelOpen(PanelId.StarTowerShop)
+  local _, bNoteActive = PanelManager.CheckPanelOpen(PanelId.NoteSkillInfo)
+  local _, bEventActive = PanelManager.CheckPanelOpen(PanelId.NpcOptionPanel)
+  return self._panel and self._panel.LevelData == objData and StarTowerSettingGate.CanOpen(objData, bShopActive or bNoteActive or bEventActive or self._panel.bDiscSkillStageReady) and self:CanUseAutoOpenButtons() and not PanelManager.CheckNextPanelOpening() and not PanelManager.CheckPanelOpen(PanelId.StarTowerAutoDecisionSettingPanel) and not PanelManager.CheckPanelOpen(PanelId.StarTowerFastBattleLog)
+end
+
+function StarTowerAutoDecisionHUDCtrl:StartHosting(nCount)
   self:StartSwitchCooldown()
   if PlayerData.StarTowerAutoPlan:GetTokenCount() <= 0 then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("AutoDecision_InsufficientToken"))
     return
   end
-  local bSuccess = self._panel.LevelData:SetAutoDecisionEnabled(true)
+  local objData = self._panel.LevelData
+  local mapTower = ConfigTable.GetData("StarTower", objData.nTowerId)
+  objData.mapHosting = {
+    nTotal = nCount,
+    nRound = 1,
+    nTeamIdx = PlayerData.StarTower:GetGroupFormation(mapTower.GroupId)
+  }
+  local bSuccess = objData:SetAutoDecisionEnabled(true)
   if not bSuccess then
+    objData.mapHosting = nil
     TimerManager.Remove(self._timerAutoSwitch, false)
     self._timerAutoSwitch = nil
     self:RefreshButtonInteractable()
@@ -240,6 +297,21 @@ function StarTowerAutoDecisionHUDCtrl:OnBtnClick_AutoOn()
     local sPlanName = PlayerData.StarTowerAutoPlan:GetPlanById(nCurPlanId).sName
     local sTip = orderedFormat(ConfigTable.GetUIText("AutoDecision_PlanActivatedTip"), sPlanName)
     EventManager.Hit(EventId.OpenMessageBox, sTip)
+  end
+end
+
+function StarTowerAutoDecisionHUDCtrl:RefreshForwardIcon()
+  local imgForward = self._mapNode.imgForward
+  local sSprite = AutoSpeed.IsEnabled() and "btn_avg_quickplay_1" or "btn_avg_quickplay_2"
+  if self:SetAtlasSprite(imgForward, "06_btn", sSprite) then
+    imgForward:SetNativeSize()
+  end
+end
+
+function StarTowerAutoDecisionHUDCtrl:OnBtnClick_Forward()
+  if self._mapNode.btnForward.interactable and self._panel.LevelData:IsAutoDecisionEnabled() then
+    AutoSpeed.SetEnabled(not AutoSpeed.IsEnabled())
+    self:RefreshForwardIcon()
   end
 end
 

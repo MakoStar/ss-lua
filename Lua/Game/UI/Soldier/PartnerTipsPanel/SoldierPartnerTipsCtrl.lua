@@ -1,6 +1,7 @@
 local SoldierAttrData = require("GameCore.Data.DataClass.Soldier.SoldierAttrData")
 local CommonTipsBaseCtrl = require("Game.UI.CommonTipsEx.CommonTipsBaseCtrl")
 local SoldierPartnerTipsCtrl = class("SoldierPartnerTipsCtrl", CommonTipsBaseCtrl)
+local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
 SoldierPartnerTipsCtrl._mapNodeConfig = {
   btnCloseTips = {
     sComponentName = "Button",
@@ -61,6 +62,10 @@ SoldierPartnerTipsCtrl._mapNodeConfig = {
     sNodeName = "tc_char_small",
     sComponentName = "Transform"
   },
+  go_BadgeItem = {
+    sNodeName = "tc_item_small",
+    sComponentName = "Transform"
+  },
   goPartnerTitle = {
     sComponentName = "RectTransform"
   },
@@ -91,9 +96,10 @@ function SoldierPartnerTipsCtrl:Awake()
     self.partnerType = tbParam[2]
     self.activityLevel = tbParam[3]
     self.bTrace = tbParam[4]
-    self.tbChars = tbParam[5]
-    self.bCanCheckCharTips = tbParam[6] or true
+    self.tbChars = tbParam[5] or nil
+    self.bCanCheckCharTips = tbParam[6] ~= false
     self.bShowTrace = tbParam[7] or true
+    self.bShowBattleEquipment = tbParam[8] == true
   end
   self._tbCharItemCtrl = {}
 end
@@ -103,7 +109,9 @@ function SoldierPartnerTipsCtrl:OnEnable()
   self._mapNode.imgWordTipBg:SetActive(false)
   self._mapNode.btnTrace.gameObject:SetActive(not self.bTrace and self.tbChars == nil and self.bShowTrace)
   self._mapNode.btnCancel.gameObject:SetActive(self.bTrace and self.tbChars == nil and self.bShowTrace)
-  self:EnableGamepadUI(self._mapNode.btnShortcutClose, true)
+  if GamepadUIManager.GetInputState() then
+    GamepadUIManager.EnableGamepadUI("SoldierPartnerTipsCtrl", self:GetGamepadUINode(), nil, true)
+  end
   self:RefreshPanel()
   
   local function wait()
@@ -142,7 +150,9 @@ function SoldierPartnerTipsCtrl:OnEnable()
 end
 
 function SoldierPartnerTipsCtrl:OnDisable()
-  self:DisableGamepadUI()
+  if GamepadUIManager.GetInputState() then
+    GamepadUIManager.DisableGamepadUI("SoldierPartnerTipsCtrl")
+  end
   if self._tbTargetOriginPos ~= nil and not self.rtTarget:IsNull() then
     local rtTargetRect = self.rtTarget:GetComponent("RectTransform")
     rtTargetRect.anchoredPosition = self._tbTargetOriginPos
@@ -200,72 +210,157 @@ end
 
 function SoldierPartnerTipsCtrl:RefreshCharItems()
   self._mapNode.go_Char.gameObject:SetActive(false)
+  self._mapNode.go_BadgeItem.gameObject:SetActive(false)
   local partnerGroupCfg = CacheTable.GetData("_SoldierPartnerGroup", self.partnerType)
   if partnerGroupCfg == nil then
     return
   end
-  local tbChars = {}
-  for k, v in ipairs(partnerGroupCfg.ChessCharacterIds) do
-    table.insert(tbChars, v)
+  local tbEntries = {}
+  for _, nId in ipairs(partnerGroupCfg.ChessCharacterIds) do
+    table.insert(tbEntries, {nId = nId})
   end
-  table.sort(tbChars, function(a, b)
-    local charCfgA = ConfigTable.GetData("SoldierCharacter", a)
-    local charCfgB = ConfigTable.GetData("SoldierCharacter", b)
+  table.sort(tbEntries, function(a, b)
+    local charCfgA = ConfigTable.GetData("SoldierCharacter", a.nId)
+    local charCfgB = ConfigTable.GetData("SoldierCharacter", b.nId)
     if charCfgA.Rarity ~= charCfgB.Rarity then
       return charCfgA.Rarity > charCfgB.Rarity
     end
-    return a < b
+    return a.nId < b.nId
   end)
-  for i = 1, #tbChars do
-    if self._tbCharItemCtrl[i] ~= nil then
-      self:RefreshCharInfo(self._tbCharItemCtrl[i].itemCtrl, tbChars[i], self._tbCharItemCtrl[i].goItem)
-      self._tbCharItemCtrl[i].goItem.gameObject:SetActive(true)
-    else
-      local charItem = instantiate(self._mapNode.go_Char, self._mapNode.goCharItem)
-      local charItemCtrl = self:BindCtrlByNode(charItem, "Game.UI.Soldier.Template.Character.SoldierCharItemCtrl")
-      self:RefreshCharInfo(charItemCtrl, tbChars[i], charItem)
-      charItem.gameObject:SetActive(true)
-      table.insert(self._tbCharItemCtrl, {itemCtrl = charItemCtrl, goItem = charItem})
+  local nBadgeTid = self:_CollectAffinityBadgeEntries(tbEntries)
+  for i = 1, #tbEntries do
+    local itemCtrl = self._tbCharItemCtrl[i]
+    if itemCtrl == nil then
+      local goItem = instantiate(self._mapNode.go_Char, self._mapNode.goCharItem)
+      itemCtrl = self:BindCtrlByNode(goItem, "Game.UI.Soldier.Template.Character.SoldierCharItemCtrl")
+      self._tbCharItemCtrl[i] = itemCtrl
+    end
+    self:RefreshCharInfo(itemCtrl, tbEntries[i])
+    itemCtrl.gameObject.gameObject:SetActive(true)
+  end
+  for i = #tbEntries + 1, #self._tbCharItemCtrl do
+    self._tbCharItemCtrl[i].gameObject.gameObject:SetActive(false)
+  end
+  self:_RefreshBadgeIcon(nBadgeTid)
+end
+
+function SoldierPartnerTipsCtrl:_CollectAffinityBadgeEntries(tbEntries)
+  local function IsMatchingBadge(cfg)
+    return cfg ~= nil and cfg.EquipType == GameEnum.SoldierEquipType.AffinityBadge and cfg.PartnerType == self.partnerType
+  end
+  
+  local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+  local bEquipUnlock
+  if curLevelData ~= nil then
+    bEquipUnlock = curLevelData:CheckEquipmentUnlock()
+  else
+    bEquipUnlock = PlayerData.SoldierData:CheckEquipSystemUnlock()
+  end
+  if not bEquipUnlock then
+    return nil
+  end
+  local bAnyAttached = false
+  local tbDeployChess, tbWaitingChess
+  if curLevelData ~= nil then
+    tbDeployChess, tbWaitingChess = curLevelData:GetDeploy()
+  else
+    tbDeployChess = self.tbChars
+    tbWaitingChess = {}
+  end
+  
+  local function ScanAttached(tbChessList, bDeployed)
+    for _, chess in ipairs(tbChessList or {}) do
+      if chess.nId and chess.nId ~= 0 and chess.tbEquips then
+        for _, equip in ipairs(chess.tbEquips) do
+          if IsMatchingBadge(ConfigTable.GetData("SoldierEquipment", equip.nTid)) then
+            table.insert(tbEntries, {
+              nId = chess.nId,
+              nStar = chess.nStar,
+              nUid = chess.nUid,
+              bBadge = true,
+              nEquipTid = equip.nTid,
+              bInBattle = bDeployed,
+              bInWaiting = not bDeployed
+            })
+            bAnyAttached = true
+            break
+          end
+        end
+      end
     end
   end
-  for i = #tbChars + 1, #self._tbCharItemCtrl do
-    if self._tbCharItemCtrl[i] ~= nil then
-      self._tbCharItemCtrl[i].goItem.gameObject:SetActive(false)
+  
+  ScanAttached(tbDeployChess, true)
+  ScanAttached(tbWaitingChess, false)
+  if bAnyAttached then
+    return nil
+  end
+  return CacheTable.GetData("_SoldierAffinityBadgeTid", self.partnerType)
+end
+
+function SoldierPartnerTipsCtrl:_RefreshBadgeIcon(nEquipTid)
+  local bShow = nEquipTid ~= nil
+  if self._badgeItemCtrl == nil then
+    if not bShow then
+      return
     end
+    local goItem = instantiate(self._mapNode.go_BadgeItem, self._mapNode.goCharItem)
+    self._badgeItemCtrl = self:BindCtrlByNode(goItem, "Game.UI.Soldier.Template.SoldierItemGridCtrl")
+  end
+  self._badgeItemCtrl.gameObject.gameObject:SetActive(bShow)
+  if bShow then
+    self._badgeItemCtrl:SetEquipItem(nEquipTid, nil, function()
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierEquipmentTips, self._badgeItemCtrl.gameObject.transform, nEquipTid, 0, nil)
+    end)
   end
 end
 
-function SoldierPartnerTipsCtrl:RefreshCharInfo(itemCtrl, charId, goChar)
-  local tbDeployChess = {}
-  local tbWaitingChess = {}
-  if self.tbChars == nil or #self.tbChars <= 0 then
-    local curLevelData = PlayerData.SoldierData:GetCurLevelData()
-    if curLevelData ~= nil then
-      tbDeployChess, tbWaitingChess = curLevelData:GetDeploy()
-    end
+function SoldierPartnerTipsCtrl:RefreshCharInfo(itemCtrl, entry)
+  local charId = entry.nId
+  local bInBattle, bInWaiting, nStar, nChessUid
+  if entry.bBadge then
+    bInBattle = entry.bInBattle
+    bInWaiting = entry.bInWaiting
+    nStar = entry.nStar or 0
+    nChessUid = entry.nUid
   else
-    tbDeployChess = self.tbChars
+    bInBattle = false
+    bInWaiting = false
+    nStar = 0
+    local tbDeployChess = {}
+    local tbWaitingChess = {}
+    if self.tbChars == nil or 0 >= #self.tbChars then
+      local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+      if curLevelData ~= nil then
+        tbDeployChess, tbWaitingChess = curLevelData:GetDeploy()
+      end
+    else
+      tbDeployChess = self.tbChars
+    end
+    for _, char in ipairs(tbDeployChess) do
+      if char.nId == charId then
+        bInBattle = true
+        nStar = math.max(nStar, char.nStar)
+        nChessUid = char.nUid
+        break
+      end
+    end
+    for _, char in ipairs(tbWaitingChess) do
+      if char.nId == charId then
+        bInWaiting = true
+        nStar = math.max(nStar, char.nStar)
+        break
+      end
+    end
   end
-  local bInBattle = false
-  local bInWaiting = false
-  local nStar = 0
   itemCtrl:SetItemData(charId)
-  for _, char in ipairs(tbDeployChess) do
-    if char.nId == charId then
-      bInBattle = true
-      nStar = math.max(nStar, char.nStar)
-      break
-    end
+  if entry.bBadge then
+    itemCtrl:SetItemState(bInBattle, false)
+  else
+    itemCtrl:SetItemState(bInBattle, not bInWaiting and not bInBattle)
   end
-  for _, char in ipairs(tbWaitingChess) do
-    if char.nId == charId then
-      bInWaiting = true
-      nStar = math.max(nStar, char.nStar)
-      break
-    end
-  end
-  itemCtrl:SetItemState(bInBattle, not bInWaiting and not bInBattle)
   itemCtrl:SetCharLevel(nStar)
+  itemCtrl:SetEquipBadge(entry.nEquipTid)
   if self.bCanCheckCharTips then
     itemCtrl:SetCharItemBtnFunc(function()
       local chessData = {
@@ -273,13 +368,30 @@ function SoldierPartnerTipsCtrl:RefreshCharInfo(itemCtrl, charId, goChar)
         nId = charId,
         nStar = math.max(nStar, 1)
       }
-      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self._mapNode.charDetialRoot, chessData)
-      EventManager.Hit("OnSetTipsPosition", self.skillTipsPos, self.potentialTipsPos, self.partnerTipsPos)
+      local tbEquipment
+      if bInBattle and nChessUid ~= nil then
+        local curLevelData = PlayerData.SoldierData:GetCurLevelData()
+        if curLevelData ~= nil then
+          if self.bShowBattleEquipment then
+            chessData.nBattleChessUid = nChessUid
+            tbEquipment = curLevelData:GetBattleChessEquips(nChessUid)
+          end
+          if tbEquipment == nil then
+            tbEquipment = curLevelData:GetChessEquipTipsList(nChessUid)
+          end
+        end
+      end
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self._mapNode.charDetialRoot, chessData, {}, {}, {}, false, tbEquipment)
+      EventManager.Hit("OnSetTipsPosition", self.skillTipsPos, self.potentialTipsPos, self.partnerTipsPos, self.equipListPos)
     end)
   end
 end
 
 function SoldierPartnerTipsCtrl:OnBtnClick_ClosePanel()
+  local guide = PlayerData.Guide
+  if (guide:CheckInGuideGroup(505) or guide:CheckInGuideGroup(508)) and CS.InputManager.Instance:GetKeyDown(CS.UnityEngine.InputSystem.Key.Escape) then
+    return
+  end
   EventManager.Hit(EventId.ClosePanel, PanelId.SoldierPartnerTips)
 end
 
@@ -310,7 +422,7 @@ function SoldierPartnerTipsCtrl:OnEvent_ShowBg()
   self._mapNode.imgBG.enabled = true
 end
 
-function SoldierPartnerTipsCtrl:OnEvent_SetParnterTipsPosition(charTipsPos, skillTipsPos, pontentialTipsPos, partnerTipsPos)
+function SoldierPartnerTipsCtrl:OnEvent_SetParnterTipsPosition(charTipsPos, skillTipsPos, pontentialTipsPos, partnerTipsPos, equipListPos)
   self.bSetTipsPos = true
   if charTipsPos ~= nil and self._mapNode.charDetialRoot ~= nil then
     self._mapNode.charDetialRoot.position = charTipsPos
@@ -323,6 +435,9 @@ function SoldierPartnerTipsCtrl:OnEvent_SetParnterTipsPosition(charTipsPos, skil
   end
   if partnerTipsPos ~= nil then
     self.partnerTipsPos = partnerTipsPos
+  end
+  if equipListPos ~= nil then
+    self.equipListPos = equipListPos
   end
 end
 

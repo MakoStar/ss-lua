@@ -238,6 +238,7 @@ function Avg_8_LogCtrl:OnEnable()
 end
 
 function Avg_8_LogCtrl:OnDisable()
+  self:ResetAvgLog()
 end
 
 function Avg_8_LogCtrl:OnDestroy()
@@ -307,7 +308,6 @@ function Avg_8_LogCtrl:OnEvent_AvgMarkLog(tbParam)
 end
 
 function Avg_8_LogCtrl:OnEvent_Skip()
-  self:ResetAvgLog()
 end
 
 function Avg_8_LogCtrl:OnEvent_AvgShowHideLog(bShow)

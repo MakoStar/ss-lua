@@ -7,14 +7,20 @@ local leftSafeEdge = 30
 CommonTipsBaseCtrl.minTipHeight = 300
 CommonTipsBaseCtrl.maxTipHeight = 770
 
-function CommonTipsBaseCtrl:EnableGamepadUI(btn, bEnableVirtualMouse)
+function CommonTipsBaseCtrl:EnableGamepadUI(btn, bEnableVirtualMouse, bSkip)
+  if bSkip then
+    return
+  end
   if GamepadUIManager.GetInputState() then
     btn.gameObject:SetActive(true)
     GamepadUIManager.EnableGamepadUI("CommonTipsBaseCtrl", self:GetGamepadUINode(), nil, bEnableVirtualMouse, nil, AllEnum.UI_SORTING_ORDER.Tips)
   end
 end
 
-function CommonTipsBaseCtrl:DisableGamepadUI()
+function CommonTipsBaseCtrl:DisableGamepadUI(bSkip)
+  if bSkip then
+    return
+  end
   if GamepadUIManager.GetInputState() then
     GamepadUIManager.DisableGamepadUI("CommonTipsBaseCtrl")
   end

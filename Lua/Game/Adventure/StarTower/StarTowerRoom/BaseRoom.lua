@@ -155,6 +155,7 @@ function BaseRoom:Enter()
 end
 
 function BaseRoom:Exit()
+  self._bExited = true
   EventManager.Hit("ShowStarTowerRoomInfo", false)
   EventManager.Hit("FRRoomEnd")
   self:_RemoveAllTimer()
@@ -436,13 +437,19 @@ function BaseRoom:GetBattleCase()
 end
 
 function BaseRoom:HandleCases()
+  if self._bExited or self.parent.bEnd then
+    return false
+  end
+  
   local function wait_case(callback)
     EventManager.Hit(EventId.BlockInput, true)
     
     local function wait()
       coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
       EventManager.Hit(EventId.BlockInput, false)
-      callback()
+      if not self._bExited and not self.parent.bEnd then
+        callback()
+      end
     end
     
     cs_coroutine.start(wait)
@@ -545,9 +552,12 @@ function BaseRoom:HandleCases()
 end
 
 function BaseRoom:OpenSelectPotential(nCaseId, bSpecial)
+  if self._bExited or self.parent.bEnd then
+    return
+  end
+  
   local function ProcessSpecialPotentialData(nId)
     local mapCaseData = self.mapCases[self.EnumCase.SelectSpecialPotential][nId]
-    
     local tbPotential = {}
     local mapPotential = {}
     for _, nPotentialId in ipairs(mapCaseData.Ids) do
@@ -601,10 +611,10 @@ function BaseRoom:OpenSelectPotential(nCaseId, bSpecial)
     return tbPotential, mapPotential, mapCaseData.Type, mapCaseData.TeamLevel, mapCaseData.NewIds, mapRoll, mapCaseData.LuckyIds
   end
   
-  local function GetUnfinishedSelect()
+  local function GetUnfinishedSelect(nRerolledId)
     if self.mapCases[self.EnumCase.SelectSpecialPotential] ~= nil then
       for nId, mapData in pairs(self.mapCases[self.EnumCase.SelectSpecialPotential]) do
-        if mapData.bFinish ~= true then
+        if mapData.bFinish ~= true and (nRerolledId == nil or nId == nRerolledId) then
           local tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll = ProcessSpecialPotentialData(nId)
           return nId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll
         end
@@ -612,7 +622,7 @@ function BaseRoom:OpenSelectPotential(nCaseId, bSpecial)
     end
     if self.mapCases[self.EnumCase.PotentialSelect] ~= nil then
       for nId, mapData in pairs(self.mapCases[self.EnumCase.PotentialSelect]) do
-        if mapData.bFinish ~= true then
+        if mapData.bFinish ~= true and (nRerolledId == nil or nId == nRerolledId) then
           local tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, tbLuckyIds = ProcessPotentialData(nId)
           return nId, tbPotential, mapPotential, nType, nLevel, tbNewIds, mapRoll, tbLuckyIds
         end
@@ -658,7 +668,7 @@ function BaseRoom:OpenSelectPotential(nCaseId, bSpecial)
           self.mapCases[self.EnumCase.PotentialSelect][Id].bFinish = true
         end
       end
-      local caseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, mapRoll, tbLuckyIds = GetUnfinishedSelect()
+      local caseId, tbPotential, mapPotential, nType, nTeamLevel, tbNewIds, mapRoll, tbLuckyIds = GetUnfinishedSelect(bReRoll and Id or nil)
       local nCoin = self.parent._mapItem[AllEnum.CoinItemId.FixedRogCurrency] or 0
       if panelCallback ~= nil and type(panelCallback) == "function" then
         local tbRecommend = self.parent:GetRecommondPotential(tbPotential)

@@ -198,8 +198,7 @@ function StarTowerTokenBuyConfirmCtrl:OnBtnClick_Confirm()
       end
       local nRatio = math.floor(nCountTemp)
       EventManager.Hit(EventId.OpenMessageBox, orderedFormat(ConfigTable.GetUIText("TokenBuy_Success"), nRatio))
-      EventManager.Hit("RefreshTokenItemList")
-      EventManager.Hit("CloseTokenBuyPanel")
+      self._panel:OnTokenRestored()
     end
   end
   

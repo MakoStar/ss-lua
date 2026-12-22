@@ -18,7 +18,15 @@ SoldierCharCardItemCtrl._mapNodeConfig = {
   imgRecommend = {sComponentName = "Image"},
   img_Position = {sComponentName = "Image"},
   imgAttribute = {sComponentName = "Image"},
-  animRoot = {sNodeName = "AnimRoot", sComponentName = "Animator"}
+  animRoot = {sNodeName = "AnimRoot", sComponentName = "Animator"},
+  goEquip = {},
+  equipItem = {
+    nCount = 3,
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  },
+  goEquipSuc = {
+    sCtrlName = "Game.UI.Soldier.Template.SoldierItemGridCtrl"
+  }
 }
 SoldierCharCardItemCtrl._mapEventConfig = {
   SoldierCharCardItemClicked = "OnEvent_SoldierCharCardItemClicked",
@@ -80,6 +88,29 @@ function SoldierCharCardItemCtrl:SetItemData(nCharId, bInSandland)
   local skinConfig = ConfigTable.GetData("SoldierSkin", soldierCharConfig.Skin)
   if skinConfig then
     self:SetPngSprite(self._mapNode.imageIcon, skinConfig.Icon .. AllEnum.SoldierChessIconSurfix.M)
+  end
+end
+
+function SoldierCharCardItemCtrl:SetEquip(tbEquipment)
+  tbEquipment = tbEquipment or {}
+  for i = 1, #self._mapNode.equipItem do
+    local ctrl = self._mapNode.equipItem[i]
+    local info = tbEquipment[i]
+    if info ~= nil then
+      ctrl.gameObject:SetActive(true)
+      ctrl:SetEquipItem(info.nTid, info.nLayer)
+    else
+      ctrl.gameObject:SetActive(false)
+    end
+  end
+  self._mapNode.goEquip:SetActive(0 < #tbEquipment)
+end
+
+function SoldierCharCardItemCtrl:SetRecommendEquip(nTid)
+  local bShow = nTid ~= nil and nTid ~= 0
+  self._mapNode.goEquipSuc.gameObject:SetActive(bShow)
+  if bShow then
+    self._mapNode.goEquipSuc:SetEquipItem(nTid)
   end
 end
 
@@ -207,7 +238,7 @@ end
 
 function SoldierCharCardItemCtrl:GetAnimator()
   if self._mapNode.animRoot == nil then
-    self._mapNode.animRoot = self.gameObejct.transform:GetChild(0):GetChild(0):GetComponent("Animator")
+    self._mapNode.animRoot = self.gameObject.transform:GetChild(0):GetChild(0):GetComponent("Animator")
     if self._mapNode.animRoot == nil then
       return nil
     end

@@ -49,11 +49,13 @@ function MallShopCtrl:RefreshData(tbList)
     if tbGoodsToPage[v.Id] then
       table.insert(self.tbGoodsPage, tbGoodsToPage[v.Id])
       local mapSample = tbGoodsToPage[v.Id][1]
+      local bShowCloseTime = v.RefreshTimeType == 0 and v.DeListTime ~= ""
       table.insert(self.tbPages, {
         Id = v.Id,
         Name = v.Name,
         ShopCoin = v.ShopCoin,
-        RefreshTime = mapSample.nNextRefreshTime
+        RefreshTime = bShowCloseTime and PlayerData.Shop:ChangeToTimeStamp(v.DeListTime) or mapSample.nNextRefreshTime,
+        bShowCloseTime = bShowCloseTime
       })
     end
   end
@@ -143,6 +145,7 @@ function MallShopCtrl:RefreshList(bResetPos)
   end
   if self.nRemainTime > 0 then
     self._mapNode.goRefresh:SetActive(true)
+    NovaAPI.SetTMPText(self._mapNode.txtRefreshCn, ConfigTable.GetUIText(mapShop.bShowCloseTime and "Shop_NextClose" or "Shop_NextRefresh"))
     self:RefreshTime()
     self.timerCountDown:Pause(false)
   else
@@ -175,7 +178,6 @@ function MallShopCtrl:RefreshTime()
   self._mapNode.goRefresh:SetActive(true)
   self.nRemainTime = self.nRemainTime - 1
   if self.nRemainTime > 0 then
-    NovaAPI.SetTMPText(self._mapNode.txtRefreshCn, ConfigTable.GetUIText("Shop_NextRefresh"))
     local sTime = ""
     if self.nRemainTime <= 60 then
       local sec = math.floor(self.nRemainTime)

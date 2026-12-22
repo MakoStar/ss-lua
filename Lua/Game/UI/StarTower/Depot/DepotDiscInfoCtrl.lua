@@ -92,14 +92,19 @@ function DepotDiscInfoCtrl:RefreshDiscInfo(discData)
       self._mapNode.goCommonNone[i]:SetActive(true)
     end
   end
+  local nCompositeEftId = self.mapDisc:GetCompositeEffect()
+  local nAttrCount = 0 < nCompositeEftId and 1 or 2
   local tbAttr = self.mapDisc.mapAttrBase
   local i = 1
   for _, mapAttachAttr in pairs(AllEnum.AttachAttr) do
     local mapAttr = tbAttr[mapAttachAttr.sKey]
-    if 0 < mapAttr.Value then
+    if nAttrCount >= i and 0 < mapAttr.Value then
       self._mapNode.goProperty[i]:SetItemProperty(mapAttr.Key, mapAttr.Value, nil, true)
       i = i + 1
     end
+  end
+  if 0 < nCompositeEftId then
+    self._mapNode.goProperty[2]:SetEffectProperty(nCompositeEftId)
   end
   local mapCfg = ConfigTable.GetData("Disc", discData.nId)
   if not mapCfg then

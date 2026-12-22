@@ -282,15 +282,31 @@ function FormationDisc_ListCtrl:OpenList(nType, tbMainDisc, tbSubDisc, nSubCount
   self:Refresh()
 end
 
+function FormationDisc_ListCtrl:RestoreSelection(tbMainDisc, tbSubDisc)
+  self.tbMainDisc = clone(tbMainDisc)
+  self.tbSubDisc = clone(tbSubDisc)
+  self.mapNoteNeed = {}
+  for _, nDiscId in ipairs(self.tbMainDisc) do
+    local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
+    if mapDiscData ~= nil then
+      for _, mapNeedNote in ipairs(mapDiscData.tbSkillNeedNote) do
+        self.mapNoteNeed[mapNeedNote.nId] = (self.mapNoteNeed[mapNeedNote.nId] or 0) + mapNeedNote.nCount
+      end
+    end
+  end
+  self.mapNoteCur = {}
+  for _, nDiscId in ipairs(self.tbSubDisc) do
+    local mapDiscData = PlayerData.Disc:GetDiscById(nDiscId)
+    if mapDiscData ~= nil then
+      for _, mapNeedNote in ipairs(mapDiscData.tbSubNoteSkills) do
+        self.mapNoteCur[mapNeedNote.nId] = (self.mapNoteCur[mapNeedNote.nId] or 0) + mapNeedNote.nCount
+      end
+    end
+  end
+  self:Refresh()
+end
+
 function FormationDisc_ListCtrl:SyncFormation()
-  local tbDisc = {}
-  for i = 1, 3 do
-    table.insert(tbDisc, self.tbMainDisc[i] == nil and 0 or self.tbMainDisc[i])
-  end
-  for i = 1, 3 do
-    table.insert(tbDisc, self.tbSubDisc[i] == nil and 0 or self.tbSubDisc[i])
-  end
-  self._panel.mapDisc = tbDisc
 end
 
 function FormationDisc_ListCtrl:RefreshOrderState()
@@ -329,7 +345,7 @@ function FormationDisc_ListCtrl:CloseList()
     end
   end
   if bDirty then
-    local TipsTime = LocalData.GetPlayerLocalData("FormationListTipDay")
+    local TipsTime = LocalData.GetPlayerLocalData("BuildGeneratorDiscListTipDay")
     local _tipDay = 0
     if TipsTime ~= nil then
       _tipDay = tonumber(TipsTime)
@@ -353,7 +369,7 @@ function FormationDisc_ListCtrl:CloseList()
           local _nMonth = tonumber(os.date("!%m", _fixedTimeStamp))
           local _nDay = tonumber(os.date("!%d", _fixedTimeStamp))
           local _nowD = _nYear * 366 + _nMonth * 31 + _nDay
-          LocalData.SetPlayerLocalData("FormationListTipDay", tostring(_nowD))
+          LocalData.SetPlayerLocalData("BuildGeneratorDiscListTipDay", tostring(_nowD))
         end
         confirmCallback()
       end
@@ -593,6 +609,9 @@ function FormationDisc_ListCtrl:OnBtnClick_Cancel()
 end
 
 function FormationDisc_ListCtrl:RefreshByFilter()
+  if not (self._panel.nPanelState == 3 and self.bOpen) or self._panel._panelType ~= 2 then
+    return
+  end
   self:Refresh()
 end
 

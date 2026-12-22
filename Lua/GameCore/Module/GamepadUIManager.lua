@@ -459,6 +459,17 @@ function GamepadUIManager.AddGamepadUINode(sCtrlName, tbNode)
   end
 end
 
+function GamepadUIManager.SetVirtualMouseEnabled(sCtrlName, bEnabled)
+  local mapConfig = mapMouseConfig[sCtrlName]
+  if not mapConfig then
+    return
+  end
+  mapConfig.VirtualMouse = bEnabled == true
+  if sCurUIName == sCtrlName then
+    InputManager.Instance.IsVirtualMouseEnabled = mapConfig.VirtualMouse
+  end
+end
+
 function GamepadUIManager.SetSelectedUI(goSelected)
   NovaAPI.SetSelectedUI(goSelected)
 end

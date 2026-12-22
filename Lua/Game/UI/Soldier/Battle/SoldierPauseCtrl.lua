@@ -1,4 +1,5 @@
 local SoldierPauseCtrl = class("SoldierPauseCtrl", BaseCtrl)
+local sBossSkillIconRoot = "UI/Soldier/SpriteAtlas/Common/"
 local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
 local SoldierAttrData = require("GameCore.Data.DataClass.Soldier.SoldierAttrData")
 SoldierPauseCtrl._mapNodeConfig = {
@@ -101,12 +102,12 @@ SoldierPauseCtrl._mapNodeConfig = {
     callback = "OnBtnClick_SkillDetail"
   },
   imgSkill = {sComponentName = "Image"},
-  imgSkillInitiative = {},
+  imgSkillInitiative = {sComponentName = "Image"},
   txtSkillInitiative = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Active"
   },
-  imgSkillPassive = {},
+  imgSkillPassive = {sComponentName = "Image"},
   txtSkillPassive = {
     sComponentName = "TMP_Text",
     sLanguageId = "Soldier_BossSkill_Passive"
@@ -115,7 +116,8 @@ SoldierPauseCtrl._mapNodeConfig = {
 }
 SoldierPauseCtrl._mapEventConfig = {
   OpenSoldierPause = "OnEvent_OpenSoldierPause",
-  RefreshSoldierCoin = "OnEvent_RefreshCoin"
+  RefreshSoldierCoin = "OnEvent_RefreshCoin",
+  SoldierBattleEquipmentChanged = "_RefreshBattleEquips"
 }
 SoldierPauseCtrl._mapRedDotConfig = {}
 local iconPath = "Icon/SoldierOtherIcon/"
@@ -129,6 +131,7 @@ function SoldierPauseCtrl:OpenUI()
     coroutine.yield(CS.UnityEngine.WaitForEndOfFrame())
     if self.bShow then
       self._mapNode.safeAreaRoot:SetActive(true)
+      self.AnimRootAni:Play("t_window_04_t_in", 0, 0)
     end
   end
   
@@ -149,9 +152,10 @@ function SoldierPauseCtrl:Refresh()
   NovaAPI.SetTMPText(self._mapNode.txtExp, string.format("%s/%s", nExp, nNeedExp))
   local nHp = self.levelData:GetHp()
   NovaAPI.SetTMPText(self._mapNode.txtHp, nHp)
-  local nCount = self.levelData:GetItem(AllEnum.CoinItemId.SoldierCurrency)
+  local nCount = self.levelData:GetRes(AllEnum.CoinItemId.SoldierCurrency)
   NovaAPI.SetTMPText(self._mapNode.txtCoin, tostring(nCount))
   if self.isRefreshMSg then
+    self:_RefreshBattleEquips()
     return
   end
   self:RefreshShopLv()
@@ -224,6 +228,7 @@ function SoldierPauseCtrl:RefreshCharList()
     end
   end
   local tbActivePartner, tbPartner = SoldierAttrData.CalcActivePartners(self.tChess)
+  local levelData = PlayerData.SoldierData:GetCurLevelData()
   for i, v in pairs(tabMain) do
     local goChar = instantiate(self._mapNode.goCharItem, self._mapNode.goCharList[1])
     goChar:SetActive(true)
@@ -231,15 +236,18 @@ function SoldierPauseCtrl:RefreshCharList()
       self.tbMainCtrl[v.nIndex] = self:BindCtrlByNode(goChar, "Game.UI.Soldier.Template.Character.SoldierCharCardItemCtrl")
       if v.nId > 0 then
         self.tbMainCtrl[v.nIndex]:SetItemData(v.nId, GameEnum.SoldierPositionType.FightPosition)
+        self.tbMainCtrl[v.nIndex]:SetEquip(v.tbBattleEquips or v.tbEquips)
         self.tbMainCtrl[v.nIndex]:SetStar(v.nStar)
         self.tbMainCtrl[v.nIndex]:SetAttribute(v.nIndex)
         self.tbMainCtrl[v.nIndex]:SetClickCallback(_, function()
           local chessData = {
             nPositionType = GameEnum.SoldierPositionType.FightPosition,
             nId = v.nId,
-            nStar = math.max(v.nStar, 1)
+            nStar = math.max(v.nStar, 1),
+            nBattleChessUid = v.nUid,
+            tbEquips = v.tbBattleEquips or v.tbEquips
           }
-          self:ClickCharactorTips(v.nUId, v.nId, goChar, chessData, self.tChess, tbActivePartner)
+          self:ClickCharactorTips(v.nBattleUId, v.nUid, v.nId, goChar, chessData, self.tChess, tbActivePartner)
         end)
       else
         self.tbMainCtrl[v.nIndex]:SetItemData(nil)
@@ -253,15 +261,18 @@ function SoldierPauseCtrl:RefreshCharList()
       self.tbSubCtrl[v.nIndex] = self:BindCtrlByNode(goChar, "Game.UI.Soldier.Template.Character.SoldierCharCardItemCtrl")
       if 0 < v.nId then
         self.tbSubCtrl[v.nIndex]:SetItemData(v.nId, GameEnum.SoldierPositionType.SupportPosition)
+        self.tbSubCtrl[v.nIndex]:SetEquip(v.tbBattleEquips or v.tbEquips)
         self.tbSubCtrl[v.nIndex]:SetStar(v.nStar)
         self.tbSubCtrl[v.nIndex]:SetAttribute(0)
         self.tbSubCtrl[v.nIndex]:SetClickCallback(_, function()
           local chessData = {
             nPositionType = GameEnum.SoldierPositionType.SupportPosition,
             nId = v.nId,
-            nStar = math.max(v.nStar, 1)
+            nStar = math.max(v.nStar, 1),
+            nBattleChessUid = v.nUid,
+            tbEquips = v.tbBattleEquips or v.tbEquips
           }
-          self:ClickCharactorTips(v.nUId, v.nId, goChar, chessData, self.tChess, tbActivePartner)
+          self:ClickCharactorTips(v.nBattleUId, v.nUid, v.nId, goChar, chessData, self.tChess, tbActivePartner)
         end)
       else
         self.tbSubCtrl[v.nIndex]:SetItemData(nil)
@@ -275,9 +286,9 @@ function SoldierPauseCtrl:RefreshCharList()
   self:RefreshPartnerList(tbPartner)
 end
 
-function SoldierPauseCtrl:ClickCharactorTips(nUId, nId, obj, chessData, tbChess, tbActivePartner)
-  local tmpEnergy = self.tabCacheSoldierEnergy[nUId]
-  if tmpEnergy.death == true then
+function SoldierPauseCtrl:ClickCharactorTips(nBattleUId, nChessUid, nId, obj, chessData, tbChess, tbActivePartner)
+  local tmpEnergy = self.tabCacheSoldierEnergy ~= nil and nBattleUId ~= nil and self.tabCacheSoldierEnergy[nBattleUId] or nil
+  if tmpEnergy ~= nil and tmpEnergy.death == true then
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("Soldier_Death_Tips"))
     return
   end
@@ -301,8 +312,10 @@ function SoldierPauseCtrl:ClickCharactorTips(nUId, nId, obj, chessData, tbChess,
   tab.nEnergy = tmpEnergy ~= nil and tmpEnergy.energy or 0
   tab.nMaxEnergy = tmpEnergy ~= nil and tmpEnergy.maxEnergy or 0
   tab.nRecoverRate = tmpEnergy ~= nil and tmpEnergy.recoverRate or 0
-  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self._mapNode.charDetialRoot, chessData, tbChess, tbActivePartner, tab)
-  EventManager.Hit("OnSetTipsPosition", self._mapNode.charDetialRoot:GetChild(0).position, self._mapNode.charDetialRoot:GetChild(1).position, self._mapNode.charDetialRoot:GetChild(2).position)
+  EventManager.Hit(EventId.OpenPanel, PanelId.SoldierCharCardTips, self._mapNode.charDetialRoot, chessData, tbChess, tbActivePartner, tab, false, chessData.tbEquips)
+  local trRoot = self._mapNode.charDetialRoot
+  local trEquip = trRoot:Find("equipRoot")
+  EventManager.Hit("OnSetTipsPosition", trRoot:GetChild(0).position, trRoot:GetChild(1).position, trRoot:GetChild(2).position, trEquip ~= nil and trEquip.position or nil)
   EventManager.Hit("SoldierCharTips_ShowBg")
 end
 
@@ -337,7 +350,9 @@ function SoldierPauseCtrl:RefreshPartnerList(tbPartner)
       local function clickCb()
         local bTrace = PlayerData.SoldierData:GetCurLevelData():CheckPartnerTrace(v.nType)
         EventManager.Hit(EventId.OpenPanel, PanelId.SoldierPartnerTips, self._mapNode.parnterDetialRoot, v.nType, v.nActiveLevel, bTrace)
-        EventManager.Hit("OnSetParnterTipsPosition", self._mapNode.parnterDetialRoot:GetChild(0).position, self._mapNode.parnterDetialRoot:GetChild(1).position, self._mapNode.parnterDetialRoot:GetChild(2).position)
+        local trRoot = self._mapNode.parnterDetialRoot
+        local trEquip = trRoot:Find("recEquipListRoot")
+        EventManager.Hit("OnSetParnterTipsPosition", trRoot:GetChild(0).position, trRoot:GetChild(1).position, trRoot:GetChild(2).position, nil, trEquip ~= nil and trEquip.position or nil)
         EventManager.Hit("SoldierCharTips_ShowBg")
       end
       
@@ -390,7 +405,11 @@ function SoldierPauseCtrl:CloseUI(callback)
   if self._mapNode == nil then
     return
   end
-  self:AddTimer(1, 0.2, "ClosePanel", true, true, true, callback)
+  local animator = self.AnimRootAni
+  local outClip = "t_window_04_t_out"
+  animator:Play(outClip)
+  local duration = NovaAPI.GetAnimClipLength(animator, {outClip})
+  self:AddTimer(1, duration, "ClosePanel", true, true, true, callback)
 end
 
 function SoldierPauseCtrl:ClosePanel(_, callback)
@@ -412,6 +431,7 @@ function SoldierPauseCtrl:OnPanelClose(callback)
 end
 
 function SoldierPauseCtrl:Awake()
+  self.AnimRootAni = self.gameObject.transform:Find("----SafeAreaRoot----/AnimRoot"):GetComponent("Animator")
   self.nAllChallengeTime = ConfigTable.GetConfigNumber("JointDrill_Challenge_Time_Max")
   self.nTotalTime = self._panel.nTotalTime
   self._mapNode.safeAreaRoot:SetActive(false)
@@ -547,6 +567,21 @@ function SoldierPauseCtrl:OnBtnClick_Setting()
   EventManager.Hit(EventId.OpenPanel, PanelId.BattleSettings)
 end
 
+function SoldierPauseCtrl:_RefreshBattleEquips(nChessUid)
+  if not self.bShow then
+    return
+  end
+  for _, chess in ipairs(self.tChess or {}) do
+    if chess.nId > 0 and (nChessUid == nil or chess.nUid == nChessUid) then
+      local items = chess.nPositionType == GameEnum.SoldierPositionType.FightPosition and self.tbMainCtrl or self.tbSubCtrl
+      local item = items[chess.nIndex]
+      if item ~= nil then
+        item:SetEquip(chess.tbBattleEquips or chess.tbEquips)
+      end
+    end
+  end
+end
+
 function SoldierPauseCtrl:OnEvent_OpenSoldierPause(tabChess, tabCacheSoldierEnergy)
   self.tChess = tabChess
   self.tabCacheSoldierEnergy = tabCacheSoldierEnergy
@@ -567,11 +602,19 @@ function SoldierPauseCtrl:SetBossTemplateMsg()
     local tId = self.levelData:GetBossTemplateId()
     local mapCfg = ConfigTable.GetData("SoldierBossTemplate", tId)
     if mapCfg then
-      if mapCfg == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_3 or mapCfg == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_4 then
+      local nSkillType = mapCfg.SoldierRoleSkillType
+      local skillTypes = GameEnum.SoldierRoleSkillType
+      if nSkillType == skillTypes.SoldierRoleSkillType_3 or nSkillType == skillTypes.SoldierRoleSkillType_4 then
         self:SetPngSprite(self._mapNode.imgSkill, mapCfg.SoldierRoleSkillIcon)
-        local nSkillType = mapCfg.SoldierRoleSkillType
-        self._mapNode.imgSkillPassive.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_1 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_3)
-        self._mapNode.imgSkillInitiative.gameObject:SetActive(nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_2 or nSkillType == GameEnum.SoldierRoleSkillType.SoldierRoleSkillType_4)
+        local bPassive = nSkillType == skillTypes.SoldierRoleSkillType_3
+        local bInitiative = not bPassive
+        local showCfg = AllEnum.SoldierBossSkillType[nSkillType]
+        if showCfg ~= nil then
+          local imgBackground = bPassive and self._mapNode.imgSkillPassive or self._mapNode.imgSkillInitiative
+          self:SetPngSprite(imgBackground, sBossSkillIconRoot .. showCfg.sIcon)
+        end
+        self._mapNode.imgSkillPassive.gameObject:SetActive(bPassive)
+        self._mapNode.imgSkillInitiative.gameObject:SetActive(bInitiative)
         NovaAPI.SetTMPText(self._mapNode.txtSkillName, mapCfg.Name)
         self._mapNode.goSkill:SetActive(true)
       else

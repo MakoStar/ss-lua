@@ -1,5 +1,6 @@
 local StarTowerFastBattleCtrl = class("StarTowerFastBattleCtrl", BaseCtrl)
 local StarTowerSettingGate = require("Game.Adventure.StarTower.StarTowerSettingGate")
+local StarTowerAutoDecision = require("Game.Adventure.StarTower.StarTowerAutoDecision")
 local LocalSettingData = require("GameCore.Data.LocalSettingData")
 local Actor2DManager = require("Game.Actor2D.Actor2DManager")
 local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
@@ -161,11 +162,16 @@ function StarTowerFastBattleCtrl:FadeIn()
   local bL2d = LocalSettingData.mapData.UseLive2D
   self._mapNode.trRoot.gameObject:SetActive(bL2d)
   self._mapNode.trActor2D_PNG.gameObject:SetActive(not bL2d)
+  local nCharId = self._panel.tbTeam[1]
+  local nSkinId
+  if LocalSettingData.GetLocalSettingData("StarTowerFastBattleHideSkin") then
+    nSkinId = ConfigTable.GetData_Character(nCharId).DefaultSkinId
+  end
   if bL2d then
-    Actor2DManager.SetActor2DInUI(self:GetPanelId(), self._mapNode.trRoot, self._panel.tbTeam[1], nil, true)
+    Actor2DManager.SetActor2DInUI(self:GetPanelId(), self._mapNode.trRoot, nCharId, nSkinId, true)
     self._mapNode.SlipInOutAnim:Play("Actor2D_right_in")
   else
-    Actor2DManager.SetActor2D_PNG(self._mapNode.trActor2D_PNG, self:GetPanelId(), self._panel.tbTeam[1], nil)
+    Actor2DManager.SetActor2D_PNG(self._mapNode.trActor2D_PNG, self:GetPanelId(), nCharId, nSkinId)
     self._mapNode.actor2DPNGAnim:Play("Actor2D_PNG_right_in")
   end
 end
@@ -249,7 +255,17 @@ function StarTowerFastBattleCtrl:StartFastBattle()
   self.Animator:Play("StarTowerFastBattlePanel_open")
   CS.WwiseAudioManager.Instance:PlaySound("ui_startower_fastBattle_elevator_door")
   self:AddTimer(1, 0.3, function()
-    self._panel.LevelData:HandleCases()
+    local mapHosting = self:GetPanelParam()[2]
+    local objData = self._panel.LevelData
+    if mapHosting then
+      self:GetPanelParam()[2] = nil
+      objData.mapHosting = mapHosting
+      if objData:SetAutoDecisionEnabled(true) then
+        return
+      end
+      objData.mapHosting = nil
+    end
+    objData:HandleCases()
   end, true, true, true)
 end
 
@@ -378,6 +394,7 @@ end
 function StarTowerFastBattleCtrl:RefreshNoteCount()
   local goLastNoteObj
   local LevelData = self._panel.LevelData
+  local mapNoteTarget = PlayerData.StarTower:GetPreselectionNoteTarget(LevelData.mapPreselectionData)
   for i = 1, 9 do
     local nNoteId = self._panel.tbShowNote[i]
     self._mapNode.imgNote[i].gameObject:SetActive(false)
@@ -390,7 +407,7 @@ function StarTowerFastBattleCtrl:RefreshNoteCount()
           sIconPath = noteCfg.Icon .. AllEnum.DiscSkillIconSurfix.S_Light
         end
         self:SetPngSprite(self._mapNode.imgNote[i], sIconPath)
-        NovaAPI.SetTMPText(self._mapNode.textNote[i], LevelData._mapNote[nNoteId] or 0)
+        NovaAPI.SetTMPText(self._mapNode.textNote[i], PlayerData.StarTower:GetNoteCountText(nNoteId, LevelData._mapNote[nNoteId], mapNoteTarget, true))
         self._mapNode.imgNote[i].gameObject:SetActive(true)
         goLastNoteObj = self._mapNode.imgNote[i].gameObject
       end
@@ -814,6 +831,11 @@ end
 
 function StarTowerFastBattleCtrl:OnEvent_AutoDecisionStateChanged(mapState)
   if self._panel.LevelData.bEnd then
+    return
+  end
+  if type(mapState) == "table" and mapState.nFailReason == StarTowerAutoDecision.FailReason.TokenNotEnough then
+    self.bPause = true
+    self:RefreshPauseStatus()
     return
   end
   if type(mapState) ~= "table" or mapState.bEnabled ~= true or mapState.bPaused == true then

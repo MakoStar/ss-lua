@@ -10,7 +10,9 @@ SideBannerCtrl._mapNodeConfig = {
   goReward = {},
   goFavour = {},
   goAchievement = {},
-  goItem = {}
+  goItem = {},
+  goClue = {},
+  goClue_ex = {}
 }
 SideBannerCtrl._mapEventConfig = {}
 
@@ -42,7 +44,7 @@ function SideBannerCtrl:Popup(tbList)
     self.sequence:AppendInterval(0.45)
   end
   self.sequence.onComplete = dotween_callback_handler(self, function()
-    EventManager.Hit("CloseSideBanner")
+    EventManager.Hit("CloseSideBanner", true)
   end)
 end
 
@@ -65,6 +67,10 @@ function SideBannerCtrl:CreateBanner(mapData)
     return self:CreateAchievement(mapData)
   elseif mapData.nType == AllEnum.SideBaner.Item then
     return self:CreateItem(mapData)
+  elseif mapData.nType == AllEnum.SideBaner.Clue then
+    return self:CreateClue(mapData)
+  elseif mapData.nType == AllEnum.SideBaner.Clue_ex then
+    return self:CreateClue_ex(mapData)
   end
 end
 
@@ -241,6 +247,44 @@ function SideBannerCtrl:CreateItem(mapData)
   end
   NovaAPI.SetTMPText(txtItemCount, "×" .. mapData.mapReward.count)
   NovaAPI.SetTMPText(txtTitle, ConfigTable.GetUIText("GachaItemTIpsTitle"))
+  local mapAfter = {
+    animator = aniItem,
+    transform = trRoot,
+    height = 140
+  }
+  return mapAfter
+end
+
+function SideBannerCtrl:CreateClue(mapData)
+  local goItem = instantiate(self._mapNode.goClue, self._mapNode.rtContent)
+  goItem:SetActive(true)
+  local trRoot = goItem.transform:Find("AnimRoot")
+  local aniItem = trRoot:GetComponent("Animator")
+  local imgIcon = trRoot:Find("imgBg/ImageIcon"):GetComponent("Image")
+  local txtTitle = trRoot:Find("imgBg/txtTitle"):GetComponent("TMP_Text")
+  local txtTitle2 = trRoot:Find("imgBg/txtTitle2"):GetComponent("TMP_Text")
+  self:SetPngSprite(imgIcon, Avg_ProcRes_M_F(mapData.sIcon))
+  NovaAPI.SetTMPText(txtTitle, ConfigTable.GetUIText("SideBanner_GetClue"))
+  NovaAPI.SetTMPText(txtTitle2, mapData.sName)
+  local mapAfter = {
+    animator = aniItem,
+    transform = trRoot,
+    height = 140
+  }
+  return mapAfter
+end
+
+function SideBannerCtrl:CreateClue_ex(mapData)
+  local goItem = instantiate(self._mapNode.goClue, self._mapNode.rtContent)
+  goItem:SetActive(true)
+  local trRoot = goItem.transform:Find("AnimRoot")
+  local aniItem = trRoot:GetComponent("Animator")
+  local imgIcon = trRoot:Find("imgBg/ImageIcon"):GetComponent("Image")
+  local txtTitle = trRoot:Find("imgBg/txtTitle"):GetComponent("TMP_Text")
+  local txtTitle2 = trRoot:Find("imgBg/txtTitle2"):GetComponent("TMP_Text")
+  self:SetPngSprite(imgIcon, Avg_ProcRes_M_F(mapData.sIcon))
+  NovaAPI.SetTMPText(txtTitle, ConfigTable.GetUIText("SideBanner_GetClue"))
+  NovaAPI.SetTMPText(txtTitle2, mapData.sName)
   local mapAfter = {
     animator = aniItem,
     transform = trRoot,

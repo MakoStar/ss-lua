@@ -4,6 +4,7 @@ ScoreBossRankingGridCtrl._mapNodeConfig = {
   TMPRank = {sComponentName = "TMP_Text"},
   TMPScore = {sComponentName = "TMP_Text"},
   imgHead = {sComponentName = "Image"},
+  imgHeadFrame = {sComponentName = "Image"},
   TMPPlayerName = {sComponentName = "TMP_Text"},
   TMPPlayerTitle = {sComponentName = "TMP_Text"},
   TMPTitle = {
@@ -72,6 +73,11 @@ function ScoreBossRankingGridCtrl:Refresh(nIdx, bFixed)
     if mapHeadCfg ~= nil then
       self:SetPngSprite(self._mapNode.imgHead, mapHeadCfg.Icon)
     end
+    local nHeadFrameId = PlayerData.Base:GetPlayerHeadFrameId()
+    local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+    if mapFrameCfg ~= nil then
+      self:SetPngSprite(self._mapNode.imgHeadFrame, mapFrameCfg.Icon)
+    end
     local nPre, nSuf = PlayerData.Base:GetPlayerTitle()
     if nPre == 0 or nSuf == 0 then
       NovaAPI.SetTMPText(self._mapNode.TMPPlayerTitle, "")
@@ -107,6 +113,11 @@ function ScoreBossRankingGridCtrl:Refresh(nIdx, bFixed)
   local mapCfg = ConfigTable.GetData("PlayerHead", mapRanking.HeadIcon)
   if mapCfg ~= nil then
     self:SetPngSprite(self._mapNode.imgHead, mapCfg.Icon)
+  end
+  local nHeadFrameId = mapRanking.AvatarFrame
+  local mapFrameCfg = ConfigTable.GetData("PlayerHeadFrame", nHeadFrameId)
+  if mapFrameCfg ~= nil then
+    self:SetPngSprite(self._mapNode.imgHeadFrame, mapFrameCfg.Icon)
   end
   self:RefreshHonorTitle(mapRanking.Honors)
 end

@@ -93,12 +93,24 @@ function BuildModifierNoteSkillListCtrl:OnDiscSkillInfoGridClick(goGrid, nIdx)
   end
   nIdx = nIdx + 1
   local nId = self.tbShowSkill[nIdx]
-  local nDiscId = self.mapOriginSkillInfo[nId].nDiscId
+  local nSkillDiscId = self.mapOriginSkillInfo[nId].nDiscId
+  local tbDisc = {}
   local mapDiscData = {}
-  for _, nDiscId in pairs(self.tbAllDisc) do
-    mapDiscData[nDiscId] = PlayerData.Disc:GetDiscById(nDiscId)
+  for i = 1, 6 do
+    local nDiscId = self.tbAllDisc[i]
+    local mapDisc = nDiscId ~= nil and nDiscId ~= 0 and PlayerData.Disc:GetDiscById(nDiscId) or nil
+    if mapDisc ~= nil then
+      tbDisc[i] = nDiscId
+      mapDiscData[nDiscId] = mapDisc
+    else
+      tbDisc[i] = 0
+    end
   end
-  EventManager.Hit(EventId.OpenPanel, PanelId.DiscSkill, self.tbAllDisc, self.mapNoteCountAfter, mapDiscData, nDiscId)
+  if mapDiscData[nSkillDiscId] == nil then
+    EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("DiscFormation_Unget"))
+    return
+  end
+  EventManager.Hit(EventId.OpenPanel, PanelId.DiscSkill, tbDisc, self.mapNoteCountAfter, mapDiscData, nSkillDiscId)
 end
 
 function BuildModifierNoteSkillListCtrl:OnNoteChange()

@@ -48,7 +48,10 @@ function SoldierRecommendCharItemCtrl:OnDestroy()
   self._fnClickCallback = nil
 end
 
-function SoldierRecommendCharItemCtrl:SetRecommendData(mapCharData, nPosition)
+function SoldierRecommendCharItemCtrl:SetRecommendData(mapCharData, nPosition, trEquipRoot, bInSoldier)
+  if trEquipRoot then
+    self:RefreshEquipment(trEquipRoot, mapCharData, bInSoldier)
+  end
   if mapCharData == nil or mapCharData.nId == nil or mapCharData.nId == 0 then
     self.nCharId = nil
     self._nRecommendPosition = nil
@@ -66,6 +69,53 @@ function SoldierRecommendCharItemCtrl:SetRecommendData(mapCharData, nPosition)
   self:SetStar(mapCharData.nStar or 0)
   self._nRecommendPosition = nPosition
   self:SetAttribute(nPosition)
+end
+
+function SoldierRecommendCharItemCtrl:ShowEquip(tr, cfg, nCharId)
+  local btn = tr:GetComponent("UIButton")
+  btn.enabled = true
+  btn.targetGraphic.enabled = true
+  local imgIcon = tr:Find("AnimRoot/iconMask/img_icon"):GetComponent("Image")
+  imgIcon.enabled = cfg.Icon ~= nil and cfg.Icon ~= ""
+  if imgIcon.enabled then
+    self:SetPngSprite(imgIcon, cfg.Icon)
+  end
+  tr:Find("AnimRoot/img_Empty"):GetComponent("Image").raycastTarget = true
+  self:SetPngSprite(tr:Find("AnimRoot/img_rarity"):GetComponent("Image"), AllEnum.SoldierEquipmentRarityIcon[cfg.Rarity])
+  btn.onClick:RemoveAllListeners()
+  btn.onClick:AddListener(function()
+    local tbTargets = CacheTable.GetData("_SoldierBaseEquipment", cfg.Id)
+    if cfg.EquipType == GameEnum.SoldierEquipType.Common and tbTargets and 0 < #tbTargets then
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierBasicPropsTipsPanel, tr, cfg.Id)
+    else
+      EventManager.Hit(EventId.OpenPanel, PanelId.SoldierEquipmentTips, tr, cfg.Id, nCharId)
+    end
+  end)
+end
+
+function SoldierRecommendCharItemCtrl:RefreshEquipment(trRoot, mapCharData, bInSoldier)
+  local tbIds = mapCharData and mapCharData.tbEquipIds
+  local bShow = tbIds ~= nil and 0 < #tbIds
+  if bShow then
+    if bInSoldier then
+      local level = PlayerData.SoldierData:GetCurLevelData()
+      bShow = level ~= nil and level:CheckEquipmentUnlock()
+    else
+      bShow = PlayerData.SoldierData:CheckEquipSystemUnlock()
+    end
+  end
+  trRoot.gameObject:SetActive(bShow)
+  if not bShow then
+    return
+  end
+  for i = 1, 3 do
+    local tr = trRoot:Find("tc_EquipItem" .. i)
+    local cfg = tbIds[i] and ConfigTable.GetData("SoldierEquipment", tbIds[i])
+    tr.gameObject:SetActive(cfg ~= nil)
+    if cfg then
+      self:ShowEquip(tr, cfg, mapCharData.nId)
+    end
+  end
 end
 
 function SoldierRecommendCharItemCtrl:SetCharConfig(nCharId)

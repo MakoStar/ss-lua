@@ -40,6 +40,19 @@ function DiscUpgradeSucCtrl:RefreshContent()
       table.insert(self.tbAni, goItemObj.transform:GetComponent("Animator"))
     end
   end
+  local nEftBefore = self._panel.mapData.nCompositeEftBefore or 0
+  local nEftAfter = self._panel.mapData.nCompositeEftAfter or 0
+  if 0 < nEftBefore or 0 < nEftAfter then
+    local goItemObj = instantiate(self._mapNode.goProperty, self._mapNode.trBg)
+    goItemObj:SetActive(true)
+    local ctrlItem = self:BindCtrlByNode(goItemObj, "Game.UI.TemplateEx.TemplatePropertyCtrl")
+    if nEftBefore ~= nEftAfter then
+      ctrlItem:SetEffectProperty(nEftBefore, nEftAfter)
+    else
+      ctrlItem:SetEffectProperty(nEftBefore)
+    end
+    table.insert(self.tbAni, goItemObj.transform:GetComponent("Animator"))
+  end
 end
 
 function DiscUpgradeSucCtrl:Awake()

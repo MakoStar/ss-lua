@@ -2,6 +2,7 @@ local PlayerHeadData = class("PlayerHeadData")
 
 function PlayerHeadData:Init()
   self.tbHeadList = {}
+  self.tbFrameList = {}
   self:InitConfig()
 end
 
@@ -14,6 +15,12 @@ function PlayerHeadData:InitConfig()
   end
   
   ForEachTableLine(DataTable.PlayerHead, foreachHead)
+  
+  local function foreachFrame(mapData)
+    self.tbFrameList[mapData.Id] = {mapCfg = mapData, bUnlock = false}
+  end
+  
+  ForEachTableLine(DataTable.PlayerHeadFrame, foreachFrame)
 end
 
 function PlayerHeadData:DelHeadId(nId)
@@ -81,17 +88,83 @@ function PlayerHeadData:SendGetHeadListMsg(callback)
   HttpNetHandler.SendMsg(NetMsgId.Id.player_head_icon_info_req, {}, nil, netCallback)
 end
 
-function PlayerHeadData:SendPlayerHeadIconSetReq(nHeadIconId, callback)
-  local msgData = {HeadIcon = nHeadIconId}
+function PlayerHeadData:SendPlayerHeadIconSetReq(nHeadIconId, nHeadFrameId, callback)
+  local msgData = {HeadIcon = nHeadIconId, AvatarFrame = nHeadFrameId}
   
   local function successCallback(_, mapMainData)
     PlayerData.Base:ChangePlayerHeadId(nHeadIconId)
+    PlayerData.Base:ChangePlayerHeadFrameId(nHeadFrameId)
     if callback then
       callback(mapMainData)
     end
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.player_head_icon_set_req, msgData, nil, successCallback)
+end
+
+function PlayerHeadData:ChangeAvatarFrame(mapData)
+  if not mapData then
+    return
+  end
+  for _, v in pairs(mapData) do
+    if self.tbFrameList[v.Tid] ~= nil then
+      self.tbFrameList[v.Tid].bUnlock = true
+    end
+    RedDotManager.SetValid(RedDotDefine.Friend_Frame_Item, v.Tid, true)
+  end
+end
+
+function PlayerHeadData:GetAvatarFrameUnlock(nId)
+  local mapFrame = self.tbFrameList[nId]
+  return mapFrame ~= nil and mapFrame.bUnlock
+end
+
+function PlayerHeadData:GetAvatarFrameList(nCurId)
+  local tbFrameList = {}
+  for nId, v in pairs(self.tbFrameList) do
+    if v.bUnlock or v.mapCfg.IsLockShow then
+      table.insert(tbFrameList, {
+        nId = nId,
+        mapCfg = v.mapCfg,
+        nUnlock = v.bUnlock and 1 or 0,
+        nSort = nCurId ~= nil and nId == nCurId and 1 or 0
+      })
+    end
+  end
+  table.sort(tbFrameList, function(a, b)
+    if a.nSort == b.nSort then
+      if a.nUnlock == b.nUnlock then
+        return a.nId < b.nId
+      end
+      return a.nUnlock > b.nUnlock
+    end
+    return a.nSort > b.nSort
+  end)
+  return tbFrameList
+end
+
+function PlayerHeadData:SendGetAvatarFrameListMsg(callback)
+  local function netCallback(_, netMsgData)
+    local tbUnlock = {}
+    
+    if netMsgData ~= nil and netMsgData.Values ~= nil then
+      for _, nId in ipairs(netMsgData.Values) do
+        tbUnlock[nId] = true
+      end
+    end
+    for nId, v in pairs(self.tbFrameList) do
+      v.bUnlock = tbUnlock[nId] == true
+      local bRedDot = RedDotManager.GetValid(RedDotDefine.Friend_Frame_Item, nId)
+      if bRedDot and not v.bUnlock then
+        RedDotManager.SetValid(RedDotDefine.Friend_Frame_Item, nId, false)
+      end
+    end
+    if callback ~= nil then
+      callback(netMsgData)
+    end
+  end
+  
+  HttpNetHandler.SendMsg(NetMsgId.Id.player_avatar_frame_info_req, {}, nil, netCallback)
 end
 
 return PlayerHeadData

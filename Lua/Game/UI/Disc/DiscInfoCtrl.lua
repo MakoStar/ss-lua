@@ -222,14 +222,14 @@ function DiscInfoCtrl:RefreshSubSkill()
           NovaAPI.SetTMPText(self._mapNode.txtSubSkillName[i], mapCfg.Name)
           local sDesc = UTILS.ParseParamDesc(mapCfg.Desc, mapCfg)
           NovaAPI.SetTMPText(self._mapNode.txtSubSkillDesc[i], sDesc)
-          local tbActiveNote = decodeJson(mapCfg.NeedSubNoteSkills)
+          local tbActiveNote = UTILS.ParseSortedNeedNotes(mapCfg.NeedSubNoteSkills)
           local j = 1
           for nNeed = 1, 3 do
             self._mapNode["imgNeedNoteBg" .. i .. "_"][nNeed]:SetActive(false)
           end
-          for k, v in pairs(tbActiveNote) do
-            local nNoteId = tonumber(k)
-            local nNoteCount = tonumber(v)
+          for _, mapNeed in ipairs(tbActiveNote) do
+            local nNoteId = mapNeed.nId
+            local nNoteCount = mapNeed.nCount
             if nNoteId then
               local mapNote = ConfigTable.GetData("SubNoteSkill", nNoteId)
               if mapNote then
@@ -271,14 +271,19 @@ function DiscInfoCtrl:RefreshInfo()
 end
 
 function DiscInfoCtrl:RefreshProperty()
+  local nCompositeEftId = self.mapDisc:GetCompositeEffect()
+  local nAttrCount = 0 < nCompositeEftId and 1 or 2
   local tbAttr = self.mapDisc.mapAttrBase
   local i = 1
   for _, mapAttachAttr in pairs(AllEnum.AttachAttr) do
     local mapAttr = tbAttr[mapAttachAttr.sKey]
-    if mapAttr.Value > 0 then
+    if nAttrCount >= i and 0 < mapAttr.Value then
       self._mapNode.goProperty[i]:SetItemProperty(mapAttr.Key, mapAttr.Value, nil, true)
       i = i + 1
     end
+  end
+  if 0 < nCompositeEftId then
+    self._mapNode.goProperty[2]:SetEffectProperty(nCompositeEftId)
   end
 end
 

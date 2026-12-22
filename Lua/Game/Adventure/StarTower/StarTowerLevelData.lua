@@ -39,7 +39,8 @@ local mapEventConfig = {
   AbandonStarTower = "OnEvent_AbandonStarTower",
   [EventId.StarTowerDepot] = "OnEvent_OpenStarTowerDepot",
   [EventId.StarTowerLeave] = "OnEvent_StarTowerLeave",
-  ReplayShopRoomBGM = "ReplayShopBGM"
+  ReplayShopRoomBGM = "ReplayShopBGM",
+  StarTowerGiveUpFailed = "OnEvent_GiveUpFailed"
 }
 
 local function EncodeTempDataJson(mapData)
@@ -217,6 +218,8 @@ function StarTowerLevelData:ctor(parent, nStarTowerId)
 end
 
 function StarTowerLevelData:Exit()
+  self.bEnd = true
+  EventManager.Hit("StarTowerExplorationEnding", self)
   self:UnBindEvent()
   if self.curRoom ~= nil then
     self.curRoom:Exit()
@@ -249,9 +252,10 @@ function StarTowerLevelData:UnBindEvent()
 end
 
 function StarTowerLevelData:Init(mapMeta, mapRoom, mapBag, lastId)
+  self._mapPotentialRemain = mapMeta.PotentialRemain
+  
   local function GetCharacterAttr(tbTeam, mapDisc)
     local ret = {}
-    
     for idx, nTid in ipairs(tbTeam) do
       local stActorInfo = self:CalCharFixedEffect(nTid, idx == 1, mapDisc)
       ret[nTid] = stActorInfo
@@ -581,7 +585,7 @@ function StarTowerLevelData:StarTowerClear(nCaseId)
 end
 
 function StarTowerLevelData:EnterRoom(nCaseId, nRoomType)
-  if self.bEnd then
+  if self.bEnd or self._bGiveUpPending then
     return
   end
   if self.curRoom ~= nil then
@@ -667,13 +671,28 @@ function StarTowerLevelData:EnterRoom(nCaseId, nRoomType)
 end
 
 function StarTowerLevelData:StarTowerInteract(mapMsgData, callback)
-  if self.bEnd then
+  if self.bEnd or self._bGiveUpPending then
     return
   end
   
   local function NetCallback(_, mapNetData)
+    if self.bEnd then
+      if mapNetData.Change ~= nil then
+        HttpNetHandler.ProcChangeInfo(UTILS.DecodeChangeInfo(mapNetData.Change))
+      end
+      return
+    end
+    local _, nLuckyBefore = self:GetPotentialRemainCounts()
+    if mapNetData.Data then
+      self._mapPotentialRemain = mapNetData.Data.PotentialRemain
+    end
     local mapChangeNote, mapChangeSecondarySkill = self:ProcessTowerChangeData(mapNetData.Data)
-    local tbChangeFateCard, mapItemChange, mapPotentialChange = self:ProcessChangeInfo(mapNetData.Change)
+    local _, nLuckyAfter = self:GetPotentialRemainCounts()
+    local nTriggeredLuckyRemain
+    if nLuckyAfter and 0 < nLuckyAfter and nLuckyBefore and nLuckyBefore > nLuckyAfter then
+      nTriggeredLuckyRemain = nLuckyAfter
+    end
+    local tbChangeFateCard, mapItemChange, mapPotentialChange = self:ProcessChangeInfo(mapNetData.Change, nTriggeredLuckyRemain)
     local nExpChange = 0
     local nLevelChange = 0
     local nBagCount = self._mapItem[AllEnum.CoinItemId.FixedRogCurrency]
@@ -902,21 +921,27 @@ function StarTowerLevelData:OnEvent_OpenStarTowerDepot(nTog, nParam)
 end
 
 function StarTowerLevelData:OnEvent_AbandonStarTower()
-  if self.bEnd then
+  if self.bEnd or self._bGiveUpPending then
     return
   end
-  self.bEnd = true
+  self._bGiveUpPending = true
   
   local function callback(_, msgData)
+    self._bGiveUpPending = false
+    self.bEnd = true
+    EventManager.Hit("StarTowerExplorationEnding", self)
     self:StarTowerFailed(msgData.Change, msgData.Build, msgData.TotalTime, msgData.Reward, msgData.TowerRewards, msgData.NpcInteraction)
   end
   
   HttpNetHandler.SendMsg(NetMsgId.Id.star_tower_give_up_req, {}, nil, callback)
 end
 
+function StarTowerLevelData:OnEvent_GiveUpFailed()
+  self._bGiveUpPending = false
+end
+
 function StarTowerLevelData:OnEvent_StarTowerLeave()
-  Actor2DManager.ClearAll()
-  if self.bEnd then
+  if self.bEnd or self._bGiveUpPending then
     return
   end
   PanelManager.InputDisable()
@@ -931,6 +956,7 @@ function StarTowerLevelData:OnEvent_StarTowerLeave()
     
     self.bEnd = true
     self.parent:StarTowerEnd()
+    Actor2DManager.ClearAll()
     local nRecon = PlayerData.State:GetStarTowerRecon()
     local mapStateInfo = {
       Id = self.nTowerId,
@@ -981,6 +1007,7 @@ function StarTowerLevelData:OnEvent_StarTowerLeave()
   end
   
   local function confirmGray()
+    PanelManager.InputEnable()
     EventManager.Hit(EventId.OpenMessageBox, ConfigTable.GetUIText("StarTower_CantLeaveHint") or "")
   end
   
@@ -1393,7 +1420,7 @@ function StarTowerLevelData:CalCharacterAttrBattle(nCharId, stAttr, bMainChar, m
   return 0
 end
 
-function StarTowerLevelData:ProcessChangeInfo(mapChangeData)
+function StarTowerLevelData:ProcessChangeInfo(mapChangeData, nTriggeredLuckyRemain)
   local mapData = UTILS.DecodeChangeInfo(mapChangeData)
   local tbChangeFateCard = {}
   local mapRewardChange = {}
@@ -1454,7 +1481,11 @@ function StarTowerLevelData:ProcessChangeInfo(mapChangeData)
         end
         local nCurLevel = self._mapPotential[nCharId][mapPotentialInfo.Tid]
         local nNextLevel = self._mapPotential[nCharId][mapPotentialInfo.Tid] + mapPotentialInfo.Level
-        mapPotentialChange[mapPotentialInfo.Tid] = {nLevel = nCurLevel, nNextLevel = nNextLevel}
+        mapPotentialChange[mapPotentialInfo.Tid] = {
+          nLevel = nCurLevel,
+          nNextLevel = nNextLevel,
+          nTriggeredLuckyRemain = nTriggeredLuckyRemain
+        }
         self._mapPotential[nCharId][mapPotentialInfo.Tid] = nNextLevel
         self:ChangePotentialCount(mapPotentialInfo.Tid, nNextLevel - nCurLevel)
         self:ChangePotential(mapPotentialInfo.Tid)
@@ -1490,6 +1521,15 @@ function StarTowerLevelData:ProcessChangeInfo(mapChangeData)
   local nScore = self:CalBuildScore()
   EventManager.Hit("StarTowerRefreshBuildScore", nScore)
   return tbChangeFateCard, mapRewardChange, mapPotentialChange
+end
+
+function StarTowerLevelData:GetPotentialRemainCounts()
+  local mapRemain = self._mapPotentialRemain
+  if not mapRemain then
+    return nil, nil
+  end
+  local mapExtraLvUp, mapLucky = mapRemain.ExtraLvUp, mapRemain.Lucky
+  return mapExtraLvUp and (mapExtraLvUp.Count or 0), mapLucky and (mapLucky.Count or 0)
 end
 
 function StarTowerLevelData:ProcessTowerChangeData(mapChange)
@@ -1704,12 +1744,21 @@ function StarTowerLevelData:ChangeNote()
       if self.mapDiscEft[nDiscId] == nil then
         self.mapDiscEft[nDiscId] = {}
       else
-        for _, tbEft in pairs(self.mapDiscEft[nDiscId]) do
-          for _, tbEftData in ipairs(tbEft) do
-            UTILS.RemoveEffect(tbEftData[1], tbEftData[2])
+        local nCompositeEftId = mapDiscData:GetCompositeEffect()
+        local tbCompositeEft
+        for nEftId, tbEft in pairs(self.mapDiscEft[nDiscId]) do
+          if 0 < nCompositeEftId and nEftId == nCompositeEftId then
+            tbCompositeEft = tbEft
+          else
+            for _, tbEftData in ipairs(tbEft) do
+              UTILS.RemoveEffect(tbEftData[1], tbEftData[2])
+            end
           end
         end
         self.mapDiscEft[nDiscId] = {}
+        if tbCompositeEft ~= nil then
+          self.mapDiscEft[nDiscId][nCompositeEftId] = tbCompositeEft
+        end
       end
       local tbDiscEft = mapDiscData:GetSkillEffect(self._mapNote)
       for _, mapEft in ipairs(tbDiscEft) do
@@ -2213,9 +2262,15 @@ function StarTowerLevelData:ResetEffect()
   end
   local mapDiscEffect = {}
   for nDiscId, mapDiscData in pairs(self.mapDiscData) do
-    if table.indexof(self.tbDisc, nDiscId) <= 3 then
+    local nIndex = table.indexof(self.tbDisc, nDiscId)
+    if nIndex <= 3 then
       local tbDiscEft = mapDiscData:GetSkillEffect(self._mapNote)
-      mapDiscEffect[mapDiscData.nId] = tbDiscEft
+      mapDiscEffect[mapDiscData.nId] = mapDiscData:GetCompositeEffectList(tbDiscEft)
+    else
+      local tbDiscEft = mapDiscData:GetCompositeEffectList()
+      if next(tbDiscEft) ~= nil then
+        mapDiscEffect[mapDiscData.nId] = tbDiscEft
+      end
     end
   end
   local mapFateCardEffect = {}
@@ -2561,33 +2616,7 @@ function StarTowerLevelData:GetPotenRecommendStatus()
 end
 
 function StarTowerLevelData:GetRecommendList(tbPotential)
-  local tbRecommend = {}
-  if self.mapPreselectionData ~= nil then
-    for k, v in ipairs(self.mapPreselectionData.tbCharPotential) do
-      if k == 1 then
-        if self.tbTeam[k] == v.nCharId then
-          for _, potential in ipairs(v.tbPotential) do
-            if table.indexof(tbPotential, potential.nId) > 0 then
-              table.insert(tbRecommend, {
-                nId = potential.nId,
-                nLevel = potential.nLevel
-              })
-            end
-          end
-        end
-      elseif 1 < table.indexof(self.tbTeam, v.nCharId) then
-        for _, potential in ipairs(v.tbPotential) do
-          if table.indexof(tbPotential, potential.nId) > 0 then
-            table.insert(tbRecommend, {
-              nId = potential.nId,
-              nLevel = potential.nLevel
-            })
-          end
-        end
-      end
-    end
-  end
-  return tbRecommend
+  return PlayerData.StarTower:GetPresetRecommendList(self.mapPreselectionData, self.tbTeam, tbPotential)
 end
 
 function StarTowerLevelData:GetRecommondPotential(tbPotentialData)

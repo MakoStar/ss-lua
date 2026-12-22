@@ -86,14 +86,7 @@ function BuildModifierNoteSkillListGridCtrl:Refresh(mapSkillOrigin, mapSkillAfte
       end
       local nOriginCount = mapNoteCur[tbActiveNote[i][1]] == nil and 0 or mapNoteCur[tbActiveNote[i][1]]
       local nCurCount = mapNoteAfter[tbActiveNote[i][1]] == nil and 0 or mapNoteAfter[tbActiveNote[i][1]]
-      local sCount = ""
-      if nOriginCount > nCurCount then
-        sCount = orderedFormat(ConfigTable.GetUIText("StarTower_Depot_Note_Change_5"), nCurCount, tbActiveNote[i][2])
-      elseif nOriginCount == nCurCount then
-        sCount = orderedFormat(ConfigTable.GetUIText("StarTower_Depot_Note_Change_1"), nCurCount, tbActiveNote[i][2])
-      else
-        sCount = orderedFormat(ConfigTable.GetUIText("StarTower_Depot_Note_Change_3"), nCurCount, tbActiveNote[i][2])
-      end
+      local sCount = orderedFormat(ConfigTable.GetUIText("StarTower_Depot_Note_Change_1"), nCurCount, tbActiveNote[i][2])
       local sCountMask = orderedFormat(ConfigTable.GetUIText("StarTower_Depot_Note_Change_1"), nCurCount, tbActiveNote[i][2])
       NovaAPI.SetTMPText(self._mapNode.txtNum[i], sCount)
       NovaAPI.SetTMPText(self._mapNode.txtNumMask[i], sCountMask)
@@ -106,9 +99,9 @@ function BuildModifierNoteSkillListGridCtrl:Refresh(mapSkillOrigin, mapSkillAfte
   local nLevelBefore = mapSkillOrigin.nCurLevel
   local sColor = "#FAFAFA"
   if nLevelCur > nLevelBefore then
-    sColor = "#8cac59"
+    sColor = "#FAFAFA"
   elseif nLevelCur < nLevelBefore then
-    sColor = "#fa4e6c"
+    sColor = "#FAFAFA"
   end
   NovaAPI.SetTMPText(self._mapNode.txtQuestDesc2, orderedFormat(ConfigTable.GetUIText("Disc_Skill_LevelLong"), orderedFormat("<color={0}>{1}</color>", sColor, nLevelCur)))
   NovaAPI.SetTMPText(self._mapNode.txtQuestDesc2Mask, orderedFormat(ConfigTable.GetUIText("Disc_Skill_LevelLong"), orderedFormat("<color={0}>{1}</color>", sColor, nLevelCur)))

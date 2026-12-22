@@ -121,6 +121,19 @@ function DiscAdvanceCtrl:RefreshAttr(mapDisc)
       end
     end
   end
+  local nEftBefore = mapDisc:GetCompositeEffect()
+  local nEftAfter = mapDisc:GetCompositeEffectByLevel(mapDisc.nPhase + 1, mapDisc.nLevel)
+  self.nCompositeEftBefore, self.nCompositeEftAfter = nEftBefore, nEftAfter
+  if 0 < nEftBefore or 0 < nEftAfter then
+    local goItemObj = instantiate(self._mapNode.goPropertyLong, self._mapNode.trProperty)
+    goItemObj:SetActive(true)
+    local ctrlItem = self:BindCtrlByNode(goItemObj, "Game.UI.TemplateEx.TemplatePropertyCtrl")
+    if nEftBefore ~= nEftAfter then
+      ctrlItem:SetEffectProperty(nEftBefore, nEftAfter)
+    else
+      ctrlItem:SetEffectProperty(nEftBefore)
+    end
+  end
   self.tbUpgradeNote = PlayerData.Disc:GetUpgradeNote(self._panel.nId)
   for _, v in pairs(self.tbUpgradeNote) do
     local goItemObj = instantiate(self._mapNode.goPropertyLongNote, self._mapNode.trProperty)
@@ -247,6 +260,8 @@ function DiscAdvanceCtrl:OnBtnClick_Advance(btn)
       nLevelMax = self.nNextMaxLv,
       mapAttrBefore = self.mapAttrBefore,
       mapAttrAfter = self.mapAttrAfter,
+      nCompositeEftBefore = self.nCompositeEftBefore,
+      nCompositeEftAfter = self.nCompositeEftAfter,
       tbDesc = self.tbDesc,
       nPhase = mapDisc.nPhase,
       nMaxPhase = mapDisc.nMaxPhase,

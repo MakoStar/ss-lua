@@ -4,6 +4,9 @@ local BubbleVoiceManager = require("Game.Actor2D.BubbleVoiceManager")
 local LocalSettingData = require("GameCore.Data.LocalSettingData")
 local Actor2DManager = require("Game.Actor2D.Actor2DManager")
 local GamepadUIManager = require("GameCore.Module.GamepadUIManager")
+local AutoSpeed = require("Game.Adventure.StarTower.StarTowerAutoSpeed")
+local StarTowerAutoDecision = require("Game.Adventure.StarTower.StarTowerAutoDecision")
+local StarTowerSettingGate = require("Game.Adventure.StarTower.StarTowerSettingGate")
 local TimerManager = require("GameCore.Timer.TimerManager")
 local StarTowerShopCtrl = class("StarTowerShopCtrl", BaseCtrl)
 local _, GrayColor = ColorUtility.TryParseHtmlString("#94aac0")
@@ -139,7 +142,17 @@ StarTowerShopCtrl._mapNodeConfig = {
   imgOutfitSkillBg = {},
   lstOutfitSkillInfo = {
     sComponentName = "LoopScrollView"
-  }
+  },
+  goUpperRight = {},
+  btnNoteDetail = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_NoteDetail"
+  },
+  goNoteListBtn = {
+    sComponentName = "UIButton",
+    callback = "OnBtnClick_NoteDetail"
+  },
+  imgNote = {sComponentName = "Image", nCount = 9}
 }
 StarTowerShopCtrl._mapEventConfig = {
   OpenFixedRoguelikeShopBuyPanel = "OnEvent_OpenBuy",
@@ -291,6 +304,7 @@ function StarTowerShopCtrl:OnGridRefresh(goGrid, gridIndex)
     self.mapGoodCtrl[goGrid] = self:BindCtrlByNode(goGrid, "Game.UI.StarTower.StarTowerShop.StarTowerShopGridCtrl")
   end
   self.mapGoodCtrl[goGrid]:RefreshGrid(mapGoods, self.nCoin)
+  self.mapGoodCtrl[goGrid]:SetAutoSelection(self.bAutoShop, self.nAutoBuySid)
 end
 
 function StarTowerShopCtrl:Clear()
@@ -371,8 +385,11 @@ function StarTowerShopCtrl:OpenBuyPanel(bOpen, mapGoods, bUnable, bQuit)
   end
   if mapGoods.nType == 2 then
     self:SetNoteInfo(mapGoods.nGoodsId)
+    self._mapNode.goUpperRight:SetActive(true)
+    self:RefreshNoteList()
   else
     self._mapNode.imgOutfitSkillBg:SetActive(false)
+    self._mapNode.goUpperRight:SetActive(false)
     self._mapNode.goNoteHint:SetActive(false)
   end
 end
@@ -440,6 +457,10 @@ function StarTowerShopCtrl:OpenPanel()
   end
   self:PlayEnterShopNPCVoice()
   if self.bAutoShop then
+    local state = self.gameObject:GetComponent("Animator"):GetCurrentAnimatorStateInfo(0)
+    if state:IsName("StarTowerShopPanel_in") then
+      StarTowerSettingGate.Transition(self, state.length * (1 - state.normalizedTime))
+    end
     local callback = self.autoStartCallback
     self.autoStartCallback = nil
     callback()
@@ -501,6 +522,7 @@ end
 function StarTowerShopCtrl:OnEnable()
   NovaAPI.SetL2DTimeState(true)
   PanelManager.InputDisable()
+  self._bOwnInputPause = true
   EventManager.Hit("StarTowerSetButtonEnable", false, false)
   self:AddTimer(1, 0.1, "OpenPanel", true, true, true)
   GamepadUIManager.EnableGamepadUI("StarTowerShopCtrl", self.tbShopGamepadUINode)
@@ -509,6 +531,14 @@ function StarTowerShopCtrl:OnEnable()
 end
 
 function StarTowerShopCtrl:OnDisable()
+  self.nAutoBuySid = nil
+  StarTowerSettingGate.Clear(self)
+  if self._bOwnInputPause then
+    self._bOwnInputPause = false
+    PanelManager.InputEnable()
+    NovaAPI.SetL2DTimeState(false)
+    GamepadUIManager.DisableGamepadUI("StarTowerShopCtrl")
+  end
   self._timerAutoShopClose = nil
   self._autoShopCloseCallback = nil
   if self.mapGoodCtrl then
@@ -531,10 +561,7 @@ function StarTowerShopCtrl:OnDestroy()
 end
 
 function StarTowerShopCtrl:OnBtn_CloseShop()
-  PanelManager.InputEnable()
-  NovaAPI.SetL2DTimeState(false)
   EventManager.Hit("StarTowerSetButtonEnable", true, true)
-  GamepadUIManager.DisableGamepadUI("StarTowerShopCtrl")
   self:Clear()
   EventManager.Hit("CloseFRShopPanel")
   EventManager.Hit("ReplayShopRoomBGM")
@@ -704,7 +731,7 @@ function StarTowerShopCtrl:OnEvent_AutoShopComplete(completeCallback)
     if self._timerAutoShopClose ~= nil then
       return
     end
-    self._timerAutoShopClose = self:AddTimer(1, 1, function()
+    self._timerAutoShopClose = AutoSpeed.Wait(self, 1, function()
       self._timerAutoShopClose = nil
       local callback = self._autoShopCloseCallback
       self._autoShopCloseCallback = nil
@@ -716,7 +743,7 @@ function StarTowerShopCtrl:OnEvent_AutoShopComplete(completeCallback)
       if type(callback) == "function" then
         callback()
       end
-    end, true, true, true)
+    end, StarTowerSettingGate.CanAdvanceAuto)
   end
 end
 
@@ -725,6 +752,19 @@ function StarTowerShopCtrl:OnEvent_AutoDecisionStateChanged(mapState)
     return
   end
   self.bAutoShop = mapState.bEnabled == true and mapState.bPaused ~= true
+  local nBuySid = self.bAutoShop and mapState.nActionType == StarTowerAutoDecision.ActionType.ShopBuy and mapState.nTargetId or nil
+  if nBuySid ~= nil and nBuySid ~= self.nAutoBuySid then
+    for nIndex, mapGoods in ipairs(self.tbGoods or {}) do
+      if mapGoods.nSid == nBuySid then
+        self._mapNode.srGoodsList:SetScrollGridPos(nIndex - 1, 0, 1)
+        break
+      end
+    end
+  end
+  self.nAutoBuySid = nBuySid
+  for _, objCtrl in pairs(self.mapGoodCtrl or {}) do
+    objCtrl:SetAutoSelection(self.bAutoShop, nBuySid)
+  end
   if not self.bAutoShop then
     TimerManager.Remove(self._timerAutoShopClose, false)
     self._timerAutoShopClose = nil
@@ -808,7 +848,7 @@ function StarTowerShopCtrl:SetNoteInfo(nNoteId)
       if a[1] == nNoteId or b[1] == nNoteId then
         return a[1] == nNoteId
       end
-      return a[1] > b[1]
+      return a[1] < b[1]
     end
     
     if bCurrShow then
@@ -842,6 +882,51 @@ function StarTowerShopCtrl:SetNoteInfo(nNoteId)
   else
     self._mapNode.imgOutfitSkillBg:SetActive(false)
   end
+end
+
+function StarTowerShopCtrl:RefreshNoteList()
+  local tbShowNote = {}
+  local mapCfg = ConfigTable.GetData("StarTower", self.nStarTowerId)
+  if mapCfg ~= nil then
+    local tbNoteDrop = CacheTable.GetData("_SubNoteSkillDropGroup", mapCfg.SubNoteSkillDropGroupId)
+    for _, v in ipairs(tbNoteDrop or {}) do
+      table.insert(tbShowNote, v.SubNoteSkillId)
+    end
+  end
+  table.sort(tbShowNote, function(a, b)
+    return a < b
+  end)
+  local mapNoteNeed = {}
+  for i = 1, 3 do
+    local nDiscId = self.tbOutfitId and self.tbOutfitId[i] or 0
+    local mapDiscData = nDiscId ~= 0 and PlayerData.Disc:GetDiscById(nDiscId) or nil
+    if mapDiscData ~= nil then
+      for _, mapNeedNote in ipairs(mapDiscData.tbSkillNeedNote or {}) do
+        mapNoteNeed[mapNeedNote.nId] = (mapNoteNeed[mapNeedNote.nId] or 0) + mapNeedNote.nCount
+      end
+    end
+  end
+  local mapNoteTarget = PlayerData.StarTower:GetPreselectionNoteTarget(nil, self.nStarTowerId)
+  for k, v in ipairs(self._mapNode.imgNote) do
+    local nNoteId = tbShowNote[k]
+    v.gameObject:SetActive(nNoteId ~= nil)
+    if nNoteId ~= nil then
+      local mapNoteCfg = ConfigTable.GetData("SubNoteSkill", nNoteId)
+      if mapNoteCfg ~= nil then
+        local sIconPath = mapNoteCfg.Icon .. AllEnum.DiscSkillIconSurfix.Small
+        if 0 < (mapNoteNeed[nNoteId] or 0) then
+          sIconPath = mapNoteCfg.Icon .. AllEnum.DiscSkillIconSurfix.S_Light
+        end
+        self:SetPngSprite(v, sIconPath)
+      end
+      local tmpCount = v.gameObject.transform:Find("txtNoteCount"):GetComponent("TMP_Text")
+      NovaAPI.SetTMPText(tmpCount, PlayerData.StarTower:GetNoteCountText(nNoteId, self.mapNoteCount[nNoteId], mapNoteTarget))
+    end
+  end
+end
+
+function StarTowerShopCtrl:OnBtnClick_NoteDetail()
+  EventManager.Hit(EventId.OpenPanel, PanelId.NoteSkillInfo, self.mapNoteCount)
 end
 
 function StarTowerShopCtrl:OnDiscSkillInfoGridRefresh(goGrid, nIdx)

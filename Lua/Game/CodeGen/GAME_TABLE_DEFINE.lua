@@ -117,7 +117,14 @@ GameTableDefine.CommonTable = {
     Lang = {"Title", "StoryTime"}
   },
   ActivityStoryCondition = {Key = true},
-  ActivityStoryEvidence = {Key = true},
+  ActivityStoryEvidence = {
+    Key = true,
+    Lang = {
+      "Name",
+      "Desc",
+      "UnlockDesc"
+    }
+  },
   ActivityStoryLine = {
     Key = true,
     Lang = {"Title"}
@@ -441,6 +448,7 @@ GameTableDefine.CommonTable = {
     Lang = {"Title"}
   },
   Disc = {Key = true},
+  DiscCompositeAttribute = {Key = true},
   DiscExtraAttribute = {Key = true},
   DiscIP = {
     Key = true,
@@ -485,7 +493,10 @@ GameTableDefine.CommonTable = {
   },
   DormReward = {Key = true},
   DormRole = {Key = true},
-  DormRoleSkin = {Key = true},
+  DormRoleSkin = {
+    Key = true,
+    Lang = {"Name", "Source"}
+  },
   DormRoom = {
     Key = true,
     Lang = {
@@ -495,7 +506,7 @@ GameTableDefine.CommonTable = {
   DormRoomLayout = {Key = true},
   DormRoomScene = {
     Key = true,
-    Lang = {"Desc"}
+    Lang = {"Desc", "GetWayDesc"}
   },
   DormRoomSize = {Key = true},
   Drop = {},
@@ -532,6 +543,7 @@ GameTableDefine.CommonTable = {
     Lang = {"Name"}
   },
   EventResult = {Key = true},
+  ExtraAddHonorItems = {Key = true},
   FactionRelation = {Key = true},
   FateCard = {
     Key = true,
@@ -589,7 +601,14 @@ GameTableDefine.CommonTable = {
   GamepadAction = {Key = true},
   GamepadButton = {Key = true},
   GingerbreadControl = {Key = true},
-  GingerbreadType = {Key = true},
+  GingerbreadQuest = {
+    Key = true,
+    Lang = {"QuestDes"}
+  },
+  GingerbreadType = {
+    Key = true,
+    Lang = {"Name", "Desc"}
+  },
   GMBuild = {Key = true},
   GMOrder = {},
   GMSuperman = {Key = true},
@@ -765,6 +784,10 @@ GameTableDefine.CommonTable = {
   },
   Mainline = {Key = true},
   MainlineFloor = {Key = true},
+  MainScreenBGM = {
+    Key = true,
+    Lang = {"BGMName"}
+  },
   MainScreenCG = {
     Key = true,
     Lang = {"Name"}
@@ -995,6 +1018,10 @@ GameTableDefine.CommonTable = {
     Key = true,
     Lang = {"Desc"}
   },
+  PlayerHeadFrame = {
+    Key = true,
+    Lang = {"Desc"}
+  },
   Plot = {
     Key = true,
     Lang = {"Name", "Desc"}
@@ -1128,6 +1155,16 @@ GameTableDefine.CommonTable = {
       "Desc"
     }
   },
+  SoldierEquipment = {
+    Key = true,
+    Lang = {
+      "TypeDesc",
+      "Name",
+      "ShortDesc",
+      "Desc",
+      "ExclusiveDesc"
+    }
+  },
   SoldierEventBattlePool = {
     Key = true,
     Lang = {"Title", "Name"}
@@ -1145,6 +1182,18 @@ GameTableDefine.CommonTable = {
   },
   SoldierLabelMark = {Key = true},
   SoldierNodePlan = {Key = true},
+  SoldierNotice = {
+    Key = true,
+    Lang = {"Subtitle1", "Desc"}
+  },
+  SoldierNoticeGroup = {
+    Key = true,
+    Lang = {"Title"}
+  },
+  SoldierNoticeMain = {
+    Key = true,
+    Lang = {"Title", "Desc"}
+  },
   SoldierOptionType = {
     Key = true,
     Lang = {"OptionDesc", "CostDesc"}
@@ -1187,6 +1236,14 @@ GameTableDefine.CommonTable = {
     Key = true,
     Lang = {"Name"}
   },
+  SoldierSpecialItem = {
+    Key = true,
+    Lang = {
+      "TypeDesc",
+      "Name",
+      "Desc"
+    }
+  },
   SoldierStarterCard = {
     Key = true,
     Lang = {
@@ -1223,6 +1280,7 @@ GameTableDefine.CommonTable = {
     Lang = {"Name", "Desc"}
   },
   SoldierTotalReward = {Key = true},
+  SoldierVersionOpen = {Key = true},
   StarTower = {
     Key = true,
     Lang = {"Name", "Desc"}
@@ -1504,6 +1562,12 @@ GameTableDefine.CommonTable = {
   TraceHuntScoreSwitch = {Key = true},
   TraceHuntSelfHuntExtraCost = {},
   TraceHuntStar = {Key = true},
+  TrainingFloor = {Key = true},
+  TrainingLevel = {
+    Key = true,
+    Lang = {"Name"}
+  },
+  TrainingSet = {Key = true},
   Trap = {Key = true},
   TrapAttribute = {Key = true},
   TravelerDuelBoss = {
@@ -1551,6 +1615,7 @@ GameTableDefine.CommonTable = {
     Lang = {"Title"}
   },
   TutorialLevelFloor = {Key = true},
+  UIDefaultBGM = {Key = true},
   UIText = {
     Key = true,
     Lang = {"Text"}
@@ -1603,6 +1668,7 @@ GameTableDefine.CommonTable = {
     Lang = {"Title", "Desc"}
   },
   WeeklyQuestActive = {Key = true},
+  WeeklyQuestActiveSeason = {Key = true},
   WeightParameter = {},
   Word = {
     Key = true,

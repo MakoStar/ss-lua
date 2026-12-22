@@ -1,5 +1,7 @@
 local MessageBoxManager = {}
-local objMessageBoxPanel, objPopupTipsPanel, objSideBannerPanel, objOrderWaitPanel
+local objMessageBoxPanel, objPopupTipsPanel, objSideBannerPanel
+local tbSideBannerQueue = {}
+local objOrderWaitPanel
 
 local function OnEvent_Open(_, mapMsg, sLanguageId)
   if type(mapMsg) == "string" then
@@ -59,22 +61,34 @@ local function OpenSideBannerPanel(mapMsg)
   objSideBannerPanel:_Enter()
 end
 
-local function OnEvent_CloseSideBanner(_)
+local function TryOpenNextSideBanner()
+  if objSideBannerPanel ~= nil then
+    return
+  end
+  local mapMsg = table.remove(tbSideBannerQueue, 1)
+  if mapMsg == nil then
+    return
+  end
+  OpenSideBannerPanel(mapMsg)
+end
+
+local function OnEvent_CloseSideBanner(_, bPlayNext)
   if objSideBannerPanel then
     objSideBannerPanel:_PreExit()
     objSideBannerPanel:_Exit()
     objSideBannerPanel:_Destroy()
     objSideBannerPanel = nil
   end
+  if bPlayNext == true then
+    TryOpenNextSideBanner()
+  else
+    tbSideBannerQueue = {}
+  end
 end
 
 local function OnEvent_OpenSideBanner(_, mapMsg)
-  if objSideBannerPanel == nil then
-    OpenSideBannerPanel(mapMsg)
-  else
-    OnEvent_CloseSideBanner()
-    OpenSideBannerPanel(mapMsg)
-  end
+  table.insert(tbSideBannerQueue, mapMsg)
+  TryOpenNextSideBanner()
 end
 
 local function OpenOrderWaitPanel(mapMsg)
@@ -107,6 +121,7 @@ local function Uninit(_)
   EventManager.Remove(EventId.CloseMessageBox, MessageBoxManager, OnEvent_CloseMessageBox)
   EventManager.Remove("OpenSideBanner", MessageBoxManager, OnEvent_OpenSideBanner)
   EventManager.Remove("CloseSideBanner", MessageBoxManager, OnEvent_CloseSideBanner)
+  tbSideBannerQueue = {}
   EventManager.Remove("OpenOrderWait", MessageBoxManager, OnEvent_OpenOrderWait)
   EventManager.Remove("CloseOrderWait", MessageBoxManager, OnEvent_CloseOrderWait)
   EventManager.Remove(EventId.CSLuaManagerShutdown, MessageBoxManager, Uninit)

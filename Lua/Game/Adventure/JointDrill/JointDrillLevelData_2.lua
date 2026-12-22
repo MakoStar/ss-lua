@@ -38,6 +38,7 @@ function JointDrillLevelData_2:Init(parent, nLevelId, nBuildId, nCurLevel, nLeve
   self.mapFloor = nil
   self.nGameTime = self.parent:GetGameTime()
   self.bInResult = false
+  self.bInRestart = false
   self.bAllBossDead = false
   self.bChangeLevel = self.nLevelType == AllEnum.JointDrillLevelStartType.ChangeLevel
   self.bRestart = self.nLevelType == AllEnum.JointDrillLevelStartType.Restart
@@ -461,6 +462,10 @@ function JointDrillLevelData_2:OnEvent_GiveUpBattle()
 end
 
 function JointDrillLevelData_2:OnEvent_RestartJointDrill()
+  if self.bInResult or self.bInRestart then
+    return
+  end
+  self.bInRestart = true
   self.bRestart = true
   self.bChangeLevel = false
   self.parent:SetGameTime(0)
@@ -483,7 +488,7 @@ function JointDrillLevelData_2:OnEvent_RetreatJointDrill()
 end
 
 function JointDrillLevelData_2:OnEvent_JointDrill_Result(nLevelState, nTotalTime, nDamageValue)
-  if self.bInResult then
+  if self.bInResult or self.bInRestart then
     return
   end
   nTotalTime = math.min(self.mapLevel.BattleTime * 1000, self:GetSyncGameTime(nTotalTime))
