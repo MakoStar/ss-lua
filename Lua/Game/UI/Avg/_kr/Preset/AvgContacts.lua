@@ -103,7 +103,7 @@ return {
     icon = "Icon/Head/head_12101_S",
     name = "카에데",
     landmark = "필리에 외곽 동부 숲 하나사키 여단",
-    signature = "별의 탑 탐색, 사람과 물건 찾기, 마물 토벌…… 각종 의뢰 받습니다.",
+    signature = "탐색, 물건 찾기, 토벌…… 각종 의뢰 받습니다~",
     ver = "2.2.0"
   },
   {
@@ -324,6 +324,14 @@ return {
     landmark = "필라니스",
     signature = "여기에 서명하라는데, 펜이 없는데 어떻게 서명하지?",
     ver = "2.0.0"
+  },
+  {
+    id = 166,
+    icon = "Icon/Head/head_16601_S",
+    name = "나즈나(이브)",
+    landmark = "필리에 외곽 동부 숲 하나사키 여단",
+    signature = "진실은 언제나 하나!",
+    ver = "2.3.0"
   },
   {
     id = 3136,
