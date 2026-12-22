@@ -84,7 +84,7 @@ return {
   {
     id = "avg1_109",
     name = "青叶",
-    name_bg_color = "#ffa8bf"
+    name_bg_color = "#a4dcee"
   },
   {
     id = "avg1_110",
@@ -357,14 +357,14 @@ return {
   },
   {
     id = "avg1_166",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "小禾",
+    name_bg_color = "#b4504c",
     ver = "2.3.0"
   },
   {
     id = "avg1_168",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "爱歌",
+    name_bg_color = "#ce5646",
     ver = "2.3.0"
   },
   {
@@ -387,6 +387,12 @@ return {
     id = "avg2_003",
     name = "树树鼠·掷弹兵",
     name_bg_color = "#0ABEC5"
+  },
+  {
+    id = "avg2_932",
+    name = "剧场萤辉",
+    name_bg_color = "#0ABEC5",
+    ver = "2.3.0"
   },
   {
     id = "avg2_933",
@@ -702,13 +708,15 @@ return {
     id = "avg3_100",
     name = "塞拉",
     name_bg_color = "#0ABEC5",
-    surfix = "女"
+    surfix = "女",
+    reuse = "avg3_100"
   },
   {
     id = "avg3_101",
     name = "塞拉",
     name_bg_color = "#0ABEC5",
-    surfix = "男"
+    surfix = "男",
+    reuse = "avg3_101"
   },
   {
     id = "avg3_102",
@@ -1360,25 +1368,25 @@ return {
   },
   {
     id = "avg3_238",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "薇拉",
+    name_bg_color = "#fcf7e7",
     ver = "2.3.0"
   },
   {
     id = "avg3_239",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "贝果",
+    name_bg_color = "#facda1",
     ver = "2.3.0"
   },
   {
     id = "avg3_240",
-    name = "***",
-    name_bg_color = "#0ABEC5",
+    name = "艾瑞雅",
+    name_bg_color = "#61587f",
     ver = "2.3.0"
   },
   {
     id = "avg3_241",
-    name = "***",
+    name = "糯糯",
     name_bg_color = "#0ABEC5",
     ver = "2.3.0"
   },
@@ -3422,6 +3430,34 @@ return {
     name_bg_color = "#0ABEC5",
     reuse = "avg2_946",
     ver = "1.9.0"
+  },
+  {
+    id = "avg3_1351",
+    name = "奥菲尔A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg3_128",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1352",
+    name = "爱歌A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg1_168",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1353",
+    name = "小禾A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg1_166",
+    ver = "2.3.0"
+  },
+  {
+    id = "avg3_1354",
+    name = "艾瑞雅A",
+    name_bg_color = "#0ABEC5",
+    reuse = "avg3_240",
+    ver = "2.3.0"
   },
   {
     id = "avg4_100",

@@ -326,6 +326,14 @@ return {
     ver = "2.0.0"
   },
   {
+    id = 166,
+    icon = "Icon/Head/head_16601_S",
+    name = "小禾（圣夜）",
+    landmark = "菲莱城外东部森林花令旅团驻地",
+    signature = "真相只有一个！",
+    ver = "2.3.0"
+  },
+  {
     id = 3136,
     icon = "Icon/Head/head_npc13601_S",
     name = "红宝石",

@@ -46,5 +46,8 @@ return {
   },
   SkipBETips = "跳过结局后，将返回到上一个选项处。是否确认？==RT==（后续您可以随时回看已解锁的结局）",
   SkipTips = "确定跳过这个剧情吗？",
-  SkipWinTitle = "跳过剧情"
+  SkipWinTitle = "跳过剧情",
+  LoopChoiceTips = "请选定搜查目标",
+  LoopChoosed = "已选择",
+  Clue = "线索"
 }
