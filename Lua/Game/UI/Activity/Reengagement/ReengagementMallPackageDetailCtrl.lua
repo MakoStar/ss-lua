@@ -15,6 +15,9 @@ function ReengagementMallPackageDetailCtrl:Refresh(sPackageId)
     bPrioritizeDeList = true
   }
   self:PlayInAni()
+  self._mapNode.rtShow:SetActive(true)
+  self._mapNode.svCustom.gameObject:SetActive(false)
+  self._mapNode.txtBuyTips.gameObject:SetActive(false)
   self:RefreshInfo(mapCfg)
   self:RefreshPrice(mapCfg)
   self:RefreshLimit(mapCfg, mapData)
