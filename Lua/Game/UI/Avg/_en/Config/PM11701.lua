@@ -1010,7 +1010,7 @@ return {
       "",
       false,
       "",
-      "I'll immediate get everybody else on this as well!",
+      "I'll immediately get everybody else on this as well!",
       ""
     }
   },
@@ -2097,7 +2097,7 @@ return {
       "",
       false,
       "",
-      "You're making me feeling like I'm a kid!",
+      "You're making me feel like I'm a kid!",
       ""
     }
   },

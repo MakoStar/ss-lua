@@ -4,7 +4,7 @@ return {
     param = {
       "ep_mainline_001",
       "Act Two",
-      "Detective, Assistant, Wishing Star",
+      "Detective, Assistant, Wishing Star (Part II)",
       "Case #2! Grandma Rowan's big crisis: beware the danger in the snow!",
       0
     }

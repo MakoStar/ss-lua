@@ -2202,7 +2202,7 @@ return {
       "",
       false,
       "",
-      "No worries. I have this kind of thoughts all the time.",
+      "No worries. I have these kinds of thoughts all the time.",
       ""
     }
   },

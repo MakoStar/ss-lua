@@ -1049,7 +1049,7 @@ return {
       "",
       false,
       "",
-      "Some time ago, I bought some seeds at the market and plan to trying my hand at gardening",
+      "Some time ago, I bought some seeds at the market and plan to try my hand at gardening",
       ""
     }
   },
