@@ -1401,7 +1401,7 @@ return {
   },
   {
     id = "avg3_241",
-    name = "노노",
+    name = "모찌모찌",
     name_bg_color = "#0ABEC5",
     ver = "2.3.0"
   },
