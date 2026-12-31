@@ -1,6 +1,9 @@
 local BuildGeneratorResultCtrl = class("BuildGeneratorResultCtrl", BaseCtrl)
 BuildGeneratorResultCtrl._mapNodeConfig = {
-  txtTitle = {sComponentName = "TMP_Text", sLanguageId = ""},
+  txtTitle = {
+    sComponentName = "TMP_Text",
+    sLanguageId = "BuildGenerator_ResultTitle"
+  },
   BuildDetail = {
     sCtrlName = "Game.UI.BuildGenerator.BuildGeneratorResultPanel.StarTowerBuildDetailItemCtrl"
   },

@@ -1653,18 +1653,25 @@ function VampireSurvivorLevelData:AddExp(nExp)
   end
 end
 
+function VampireSurvivorLevelData:GetChestReportWave(nType, nWave)
+  if self.isFirstHalf or nType <= -3 then
+    return nWave
+  end
+  local mapVampireFloorData = ConfigTable.GetData("VampireFloor", self.floorId)
+  if mapVampireFloorData == nil then
+    return nil
+  end
+  return nWave + mapVampireFloorData.WaveCount[1]
+end
+
 function VampireSurvivorLevelData:GetChest(nType, nWave)
   if self.bHandleChest or self.bHandleFateCard then
     table.insert(self.tbChest, {nType, nWave})
     return
   end
-  if not self.isFirstHalf and -3 < nType then
-    local mapVampireFloorData = ConfigTable.GetData("VampireFloor", self.floorId)
-    if mapVampireFloorData == nil then
-      return
-    end
-    local tbWaveCount = mapVampireFloorData.WaveCount
-    nWave = nWave + tbWaveCount[1]
+  local nReportWave = self:GetChestReportWave(nType, nWave)
+  if nReportWave == nil then
+    return
   end
   local mapRewardCard
   
@@ -1694,10 +1701,11 @@ function VampireSurvivorLevelData:GetChest(nType, nWave)
       local tbParam = table.remove(self.tbChest, 1)
       local msg = {
         EventType = 0 - tbParam[1],
-        Number = tbParam[2]
+        Number = self:GetChestReportWave(tbParam[1], tbParam[2])
       }
       
       local function netMsgCallback(_, msgData)
+        mapRewardCard = msgData.ExtraCards
         if panelCallback ~= nil and type(panelCallback) == "function" then
           panelCallback(1, msgData.ChestCards, {CanReRoll = false, ReRollPrice = 0}, 0, true, self.mapFateCard)
         end
@@ -1721,7 +1729,7 @@ function VampireSurvivorLevelData:GetChest(nType, nWave)
   
   local msg = {
     EventType = 0 - nType,
-    Number = nWave
+    Number = nReportWave
   }
   
   local function msgCallback(_, msgData)

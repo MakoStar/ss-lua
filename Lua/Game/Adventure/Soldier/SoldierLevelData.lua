@@ -1185,6 +1185,31 @@ function SoldierLevelData:EffectShowChess(mapMsgData)
   end
 end
 
+function SoldierLevelData:EffectGainRandomChessByCostAndOnShopUpgrade(mapMsgData, tbChange)
+  if mapMsgData == nil or mapMsgData.Status ~= SoldierEffectStatus.Active then
+    return
+  end
+  if (mapMsgData.ChessTid or 0) <= 0 or tbChange == nil or tbChange.tbChessChangeStep == nil then
+    return
+  end
+  for _, step in ipairs(tbChange.tbChessChangeStep) do
+    for _, chess in ipairs(step.tbObtain or {}) do
+      if chess.nTid == mapMsgData.ChessTid then
+        local reward = {
+          UID = chess.nUid,
+          Tid = chess.nTid,
+          Star = chess.nStar,
+          Slot = chess.nSlot
+        }
+        self:EffectShowChess({
+          Chess = {reward}
+        })
+        return
+      end
+    end
+  end
+end
+
 function SoldierLevelData:EffectUnlockEquipmentSystem(mapMsgData)
   if mapMsgData == nil then
     return
@@ -3357,6 +3382,7 @@ function SoldierLevelData:UpdateEffect(mapEffect, tbChange)
     self:EffectShopRarity(v.Rarity)
     self:EffectShopPurchaseExpDiscount(v.PurchaseExpDiscount)
     self:EffectShowChess(v.ShowChess)
+    self:EffectGainRandomChessByCostAndOnShopUpgrade(v.GainRandomChessByCostAndOnShopUpgrade, tbChange)
     self:EffectClientHarvest(v.ClientHarvest)
     self:EffectInterest(v.Interest)
     self:EffectCardReRoll(v.CardReRoll)

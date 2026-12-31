@@ -353,7 +353,7 @@ SoldierSandtableCtrl._mapEventConfig = {
   SoldierSandtableRefreshStep = "OnEvent_SoldierSandtableRefreshStep",
   RefreshPurchaseExpPrice = "OnEvent_PurchaseExpPrice",
   SoldierGMRefresh = "OnEvent_SoldierGMRefresh",
-  Guide_CloseSoldierShop = "OnBtnClick_CloseShop",
+  Guide_CloseSoldierShop = "OnEvent_GuideCloseSoldierShop",
   [EventId.ClosePanel] = "OnEvent_CloseDic"
 }
 SoldierSandtableCtrl._mapRedDotConfig = {}
@@ -1860,6 +1860,12 @@ end
 
 function SoldierSandtableCtrl:OnBtnClick_CloseShop()
   self:OpenShop(false)
+end
+
+function SoldierSandtableCtrl:OnEvent_GuideCloseSoldierShop(bImmediateClose)
+  if self._mapNode.SoldierShopComponent:IsShopOpen() then
+    self:OpenShop(false, bImmediateClose)
+  end
 end
 
 function SoldierSandtableCtrl:OnBtnClick_GO()

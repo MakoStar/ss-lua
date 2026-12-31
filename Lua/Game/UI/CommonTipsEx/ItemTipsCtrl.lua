@@ -235,7 +235,7 @@ function ItemTipsCtrl:OnEnable()
       if 0 < mapFurnitureConfig.ActorSD_Id then
         if mapFurnitureConfig.ActorSD_Id == 1 then
           local bIsMale = PlayerData.Base:GetPlayerSex() == true
-          local nSkinId = bIsMale and PlayerData.PlayerDormData:GetDormCharSkin(9101) or PlayerData.PlayerDormData:GetDormCharSkin(9100)
+          local nSkinId = bIsMale and 910101 or 910001
           local mapCharSkin = ConfigTable.GetData("DormRoleSkin", nSkinId)
           if mapCharSkin ~= nil then
             self:SetPngSprite(self._mapNode.imgActiveRoleIcon[1], mapCharSkin.Icon .. AllEnum.CharHeadIconSurfix.S)

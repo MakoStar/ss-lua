@@ -82,6 +82,7 @@ function GuideGroup_511:Step_1()
     self.parent:ClearCurGuide(true)
     return
   end
+  EventManager.Hit("Guide_CloseSoldierShop", true)
   self.msg = {
     BindIcon = "SoldierSandtablePanel/----SafeAreaRoot----",
     Deviation = {0, 0},
