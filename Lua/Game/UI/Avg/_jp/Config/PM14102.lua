@@ -1051,8 +1051,8 @@ return {
   {
     cmd = "SetPhoneMsg",
     param = {
-      0,
-      "avg1_141",
+      1,
+      "avg3_100",
       "",
       "0",
       "",
